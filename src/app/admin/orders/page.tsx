@@ -134,36 +134,6 @@ const formatMAD = (amount: number) => {
   return new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD', maximumFractionDigits: 0 }).format(amount);
 };
 
-const isTestOrder = (order: any): boolean => {
-  if (!order) return false;
-  const name = (order.customerName || '').toLowerCase();
-  const email = (order.customerEmail || '').toLowerCase();
-  const num = (order.orderNumber || '').toUpperCase();
-  const phone = (order.customerPhone || '').replace(/\D/g, '');
-  const addr = (order.shippingAddress || '').toLowerCase();
-  const city = (order.shippingCity || '').toLowerCase();
-
-  return (
-    name.includes('test') ||
-    name.includes('fake') ||
-    name.includes('essai') ||
-    name.includes('demo') ||
-    email.includes('test') ||
-    email.includes('fake') ||
-    email.includes('example.com') ||
-    email.endsWith('.test') ||
-    num.includes('TEST') ||
-    phone === '0000000000' ||
-    phone === '0600000000' ||
-    phone === '123456789' ||
-    addr.includes('test address') ||
-    addr.includes('adresse test') ||
-    addr.includes('123 boulevard test') ||
-    city === 'test' ||
-    order.status === 'test'
-  );
-};
-
 const parseOrderItemsSafe = (itemsString?: string): OrderItem[] => {
   try {
     return JSON.parse(itemsString || '[]');
@@ -235,10 +205,9 @@ function OrdersPageContent() {
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
   const [isBulkProcessing, setIsBulkProcessing] = useState<boolean>(false);
 
-  // Deletion and Test Orders State
+  // Deletion State
   const [orderToDelete, setOrderToDelete] = useState<any | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
-  const [showDeleteTestModal, setShowDeleteTestModal] = useState<boolean>(false);
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState<boolean>(false);
   const [deleteSuccessMessage, setDeleteSuccessMessage] = useState<string | null>(null);
 
@@ -684,9 +653,6 @@ function OrdersPageContent() {
     return Array.from(set).sort();
   }, [orders]);
 
-  // Detected Test Orders (Fake, Demo, Test names, test emails, or test numbers)
-  const testOrders = useMemo(() => orders.filter(isTestOrder), [orders]);
-
   // Tab counts
   const tabCounts = useMemo(() => {
     return {
@@ -698,9 +664,8 @@ function OrdersPageContent() {
       DELIVERED: orders.filter((o) => o.status === 'delivered').length,
       ISSUES: orders.filter((o) => o.status === 'refused' || o.status === 'returned').length,
       TO_CONFIRM_COMBINED: orders.filter((o) => o.status === 'pending' || o.status === 'unconfirmed').length,
-      TEST: testOrders.length,
     };
-  }, [orders, testOrders]);
+  }, [orders]);
 
   // Filtered & sorted orders
   const filteredOrders = useMemo(() => {
@@ -734,7 +699,6 @@ function OrdersPageContent() {
       }
 
       if (activeTab === 'ALL') return true;
-      if (activeTab === 'TEST') return isTestOrder(o);
       if (activeTab === 'TO_CONFIRM') return o.status === 'pending' || o.status === 'unconfirmed';
       if (activeTab === 'PENDING') return o.status === 'pending';
       if (activeTab === 'UNCONFIRMED') return o.status === 'unconfirmed';
@@ -1016,38 +980,6 @@ function OrdersPageContent() {
     } finally {
       setIsDeleting(false);
       setOrderToDelete(null);
-    }
-  };
-
-  // Delete all detected test orders
-  const handleConfirmDeleteAllTestOrders = async () => {
-    setIsDeleting(true);
-    try {
-      const res = await fetch('/api/admin/orders', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deleteTestOnly: true }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const deletedIds = data.deletedIds || [];
-        setOrders((prev) => prev.filter((o) => !deletedIds.includes(o.id)));
-        setSelectedOrderIds((prev) => prev.filter((id) => !deletedIds.includes(id)));
-        if (editingOrder && deletedIds.includes(editingOrder.id)) {
-          setEditingOrder(null);
-        }
-        setDeleteSuccessMessage(`${data.deletedCount || testOrders.length} commande(s) test nettoyée(s) avec succès.`);
-        setTimeout(() => setDeleteSuccessMessage(null), 5000);
-      } else {
-        const data = await res.json().catch(() => ({}));
-        alert(data.error || 'Erreur lors de la suppression des commandes tests');
-      }
-    } catch (err) {
-      console.error(err);
-      alert('Erreur réseau lors de la suppression');
-    } finally {
-      setIsDeleting(false);
-      setShowDeleteTestModal(false);
     }
   };
 
@@ -1775,21 +1707,6 @@ function OrdersPageContent() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            {testOrders.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('TEST')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === 'TEST'
-                    ? 'bg-rose-600 text-white shadow-xs'
-                    : 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/25 hover:bg-rose-100'
-                }`}
-              >
-                <AlertTriangle size={12} />
-                <span>Tests ({testOrders.length})</span>
-              </button>
-            )}
-
             <button
               type="button"
               onClick={() => setActiveTab('ALL')}
@@ -2187,47 +2104,6 @@ function OrdersPageContent() {
         </div>
       )}
 
-      {/* ── TEST ORDERS ALERT & CLEANUP BANNER ──────────────────────── */}
-      {testOrders.length > 0 && (
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#101626] border border-slate-200/90 dark:border-white/[0.08] border-l-[3px] border-l-amber-500 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/[0.1] text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0">
-              <AlertTriangle size={17} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                  {testOrders.length} commande{testOrders.length > 1 ? 's' : ''} test ou fictive{testOrders.length > 1 ? 's' : ''} détectée{testOrders.length > 1 ? 's' : ''}
-                </h4>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10">
-                  Nettoyage disponible
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Exemples : {testOrders.slice(0, 3).map(o => `#${o.orderNumber} (${o.customerName})`).join(', ')}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setActiveTab('TEST')}
-              className="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-white dark:bg-white/10 hover:bg-slate-100 dark:hover:bg-white/15 text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-white/10 transition-all cursor-pointer"
-            >
-              Voir la liste
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowDeleteTestModal(true)}
-              className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm shadow-rose-600/30 transition-all cursor-pointer"
-            >
-              <Trash2 size={14} />
-              <span>Nettoyer les commandes tests ({testOrders.length})</span>
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* ── 5. SPOTLIGHT BANNER IF TARGET HIGHLIGHTED ──────────────── */}
       {highlightedOrderId && (
         <div className="bg-slate-950 dark:bg-[#101524] text-white p-3.5 rounded-2xl flex items-center justify-between text-xs shadow-lg border border-slate-800 dark:border-white/10">
@@ -2343,11 +2219,6 @@ function OrdersPageContent() {
                       <span className="font-mono text-xs font-extrabold text-slate-900 dark:text-white truncate">
                         #{order.orderNumber}
                       </span>
-                      {isTestOrder(order) && (
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-rose-500/15 text-rose-600 dark:text-rose-400">
-                          TEST
-                        </span>
-                      )}
                       <span className="text-[10px] font-mono text-slate-400 shrink-0">
                         {formattedDate}
                       </span>
@@ -2557,11 +2428,6 @@ function OrdersPageContent() {
                       <td className="py-3 px-2 whitespace-nowrap">
                         <div className="font-mono text-[11.5px] font-bold text-slate-900 dark:text-white flex items-center gap-1">
                           <span>#{order.orderNumber}</span>
-                          {isTestOrder(order) && (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">
-                              TEST
-                            </span>
-                          )}
                           <button
                             onClick={(e) => handleCopyRef(order.orderNumber, e)}
                             className="text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
@@ -3109,79 +2975,6 @@ function OrdersPageContent() {
                   <>
                     <Trash2 size={13} />
                     <span>Supprimer</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {/* ── MODAL 2: CONFIRM CLEAN ALL TEST ORDERS ────────────────── */}
-      {mounted && showDeleteTestModal && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity"
-            onClick={() => !isDeleting && setShowDeleteTestModal(false)}
-          />
-          <div className="relative w-full max-w-lg bg-white dark:bg-[#0c101c] rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-white/10 z-10 animate-in zoom-in-95 duration-150 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto border border-amber-500/30">
-              <AlertTriangle size={24} />
-            </div>
-
-            <div className="text-center space-y-1">
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                Nettoyer les {testOrders.length} commande(s) test ?
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Toutes les commandes créées lors des tests internes ou factices seront définitivement purgées de la base de données.
-              </p>
-            </div>
-
-            <div className="max-h-56 overflow-y-auto space-y-1.5 p-2 bg-slate-50 dark:bg-white/[0.03] rounded-2xl border border-slate-200/80 dark:border-white/10">
-              {testOrders.map((o) => (
-                <div key={o.id} className="flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-[#0a0e1a] border border-slate-200/60 dark:border-white/5 text-xs">
-                  <div className="min-w-0 pr-2">
-                    <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 font-mono truncate">
-                      <span>#{o.orderNumber}</span>
-                      <span className="text-[10px] text-amber-600 dark:text-amber-400 font-sans font-bold">({o.customerName})</span>
-                    </div>
-                    <div className="text-[10px] text-slate-400 font-mono mt-0.5 truncate">
-                      {o.customerPhone || 'Sans tél'} • {o.customerEmail}
-                    </div>
-                  </div>
-                  <div className="font-mono font-bold text-slate-800 dark:text-slate-200 shrink-0">
-                    {formatMAD(o.total)}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowDeleteTestModal(false)}
-                disabled={isDeleting}
-                className="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDeleteAllTestOrders}
-                disabled={isDeleting}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-md shadow-rose-600/30 flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
-              >
-                {isDeleting ? (
-                  <>
-                    <RefreshCw size={13} className="animate-spin" />
-                    <span>Nettoyage en cours...</span>
-                  </>
-                ) : (
-                  <>
-                    <Trash2 size={13} />
-                    <span>Nettoyer ({testOrders.length})</span>
                   </>
                 )}
               </button>

@@ -358,55 +358,9 @@ export async function DELETE(request: Request) {
     const { searchParams } = new URL(request.url);
     const id = body.id || searchParams.get('id');
     const ids: string[] = body.ids || (id ? [id] : []);
-    const deleteTestOnly = body.deleteTestOnly || searchParams.get('deleteTestOnly') === 'true';
+    const targetIds: string[] = Array.isArray(ids) ? ids.filter(Boolean) : [];
 
-    let targetIds: string[] = [];
-
-    if (deleteTestOnly) {
-      // Find all test/fake orders in the DB
-      const allOrders = await prisma.order.findMany({
-        select: {
-          id: true,
-          orderNumber: true,
-          customerName: true,
-          customerEmail: true,
-          customerPhone: true,
-          shippingAddress: true,
-          status: true,
-        },
-      });
-
-      const testOrders = allOrders.filter((order) => {
-        const name = (order.customerName || '').toLowerCase();
-        const email = (order.customerEmail || '').toLowerCase();
-        const num = (order.orderNumber || '').toUpperCase();
-        const phone = (order.customerPhone || '').replace(/\D/g, '');
-        const addr = (order.shippingAddress || '').toLowerCase();
-
-        return (
-          name.includes('test') ||
-          name.includes('fake') ||
-          name.includes('essai') ||
-          name.includes('demo') ||
-          email.includes('test') ||
-          email.includes('fake') ||
-          email.includes('example.com') ||
-          num.includes('TEST') ||
-          phone === '0000000000' ||
-          phone === '0600000000' ||
-          phone === '123456789' ||
-          addr.includes('test address') ||
-          addr.includes('adresse test') ||
-          order.status === 'test'
-        );
-      });
-
-      targetIds = testOrders.map((o) => o.id);
-    } else {
-      targetIds = ids;
-    }
-
-    if (!targetIds || targetIds.length === 0) {
+    if (targetIds.length === 0) {
       return NextResponse.json({ error: 'Aucune commande à supprimer trouvée.' }, { status: 400 });
     }
 
@@ -434,7 +388,7 @@ export async function DELETE(request: Request) {
     createAdminNotification({
       type: 'ORDER',
       title: 'Suppression de commandes 🗑️',
-      message: `${targetIds.length} commande(s) ${deleteTestOnly ? 'test / factice(s)' : ''} ont été définitivement supprimées par ${admin?.name || 'Admin'}.`,
+      message: `${targetIds.length} commande(s) ont été définitivement supprimées par ${admin?.name || 'Admin'}.`,
       link: '/admin/orders',
     }).catch(() => {});
 
