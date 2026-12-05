@@ -10,6 +10,7 @@ import React, {
 import Cookies from 'js-cookie';
 import { isProductInStock } from '@/lib/products';
 import { getTrueProductCapacity } from '@/lib/perfumeCapacity';
+import { trackTikTokAddToCart } from '@/lib/tiktok-pixel';
 
 export type CartItem = {
   id: number;
@@ -403,6 +404,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     const finalSize = getTrueProductCapacity(product.name, product.slug, candidateSize);
 
+
     setCart((prev) => {
       const existing = prev.find(
         (i) => i.id === product.id && i.size === finalSize
@@ -428,6 +430,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
         },
       ];
     });
+
+    trackTikTokAddToCart({
+      id: product.sku || product.id.toString(),
+      name: product.name,
+      price: priceNum,
+      quantity,
+    });
+
   };
 
   const removeFromCart = (id: number, size?: string) => {

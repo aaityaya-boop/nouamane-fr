@@ -9,6 +9,7 @@ import { useCart, calculatePromoDiscount } from '@/context/CartContext';
 import { formatMAD, MOROCCAN_CITIES } from '@/lib/products';
 import { ALL_COUNTRIES, POPULAR_COUNTRIES, CountryCode } from '@/lib/countryCodes';
 import { validateAndNormalizePhone, formatCheckoutPhone } from '@/lib/phone';
+import { trackTikTokInitiateCheckout, trackTikTokOrderCompleted } from '@/lib/tiktok-pixel';
 import Cookies from 'js-cookie';
 import {
   Lock,
@@ -269,15 +270,32 @@ function CheckoutPageInner() {
     }
   }, [customer]);
 
-  // Facebook Pixel InitiateCheckout event
+  // Facebook & TikTok Pixel InitiateCheckout event
+  const hasTrackedTikTokCheckoutRef = useRef(false);
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.fbq && effectiveCart.length > 0) {
+    if (effectiveCart.length === 0) return;
+
+    if (typeof window !== 'undefined' && window.fbq) {
       window.fbq('track', 'InitiateCheckout', {
         content_ids: effectiveCart.map((item) => item.sku || item.id.toString()),
         content_type: 'product',
         value: Math.max(Number(subtotal.toFixed(2)), 0.01),
         currency: 'MAD',
         num_items: effectiveCart.length,
+      });
+    }
+
+    if (!hasTrackedTikTokCheckoutRef.current) {
+      hasTrackedTikTokCheckoutRef.current = true;
+      trackTikTokInitiateCheckout({
+        items: effectiveCart.map((item) => ({
+          content_id: item.sku || item.id.toString(),
+          content_type: 'product',
+          content_name: item.name,
+          quantity: item.quantity,
+          price: item.price,
+        })),
+        value: subtotal,
       });
     }
   }, [effectiveCart.length, subtotal]);
@@ -518,6 +536,20 @@ function CheckoutPageInner() {
           })),
         });
       }
+
+      trackTikTokOrderCompleted({
+        orderNumber,
+        items: trackingCart.map((item) => ({
+          content_id: item.sku || item.id.toString(),
+          content_type: 'product',
+          content_name: item.name,
+          quantity: item.quantity,
+          price: item.price,
+        })),
+        value: trackingTotal,
+        email: trimmedEmail,
+        phone: fullPhoneNumber,
+      });
 
       // Simple clean crossfade transition into confirmation & order tracking
       const targetUrl = `/${locale}/order-confirmation?order=${encodeURIComponent(orderNumber)}`;

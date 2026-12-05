@@ -9,6 +9,7 @@ import Footer from '@/components/Footer';
 import RecentlyViewed from '@/components/RecentlyViewed';
 import CartDrawer from '@/components/CartDrawer';
 import ProductCard from '@/components/ProductCard';
+import { trackTikTokViewContent } from '@/lib/tiktok-pixel';
 import {
   Star,
   Plus,
@@ -216,6 +217,12 @@ export default function ProductClient({
         currency: 'MAD',
       });
     }
+
+    trackTikTokViewContent({
+      id: product.sku || product.id.toString(),
+      name: product.name,
+      price: product.price,
+    });
   }, [product.id, product.sku, product.name, product.price, addRecentlyViewed]);
 
   useEffect(() => {
