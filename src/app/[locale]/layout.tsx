@@ -14,6 +14,7 @@ import { DictionaryProvider } from "@/context/DictionaryContext";
 import { getDictionary } from "@/lib/dictionaries";
 import { AuthProvider } from "@/context/AuthContext";
 import FacebookPixel from "@/components/FacebookPixel";
+import TikTokPixel from "@/components/TikTokPixel";
 import { PreferencesProvider } from "@/context/PreferencesContext";
 import Script from "next/script";
 import { GoogleTagManager, GoogleTagManagerNoScript } from "@/components/analytics/GoogleTagManager";
@@ -199,6 +200,22 @@ export default async function LocaleLayout({
         <link rel="dns-prefetch" href="https://analytics.tiktok.com" />
         <link rel="dns-prefetch" href="https://connect.facebook.net" />
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
+        {/* TikTok Pixel Base Code */}
+        <script
+          id="tiktok-pixel"
+          dangerouslySetInnerHTML={{
+            __html: `
+              !function (w, d, t) {
+                w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(
+                var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script")
+                ;n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
+
+                ttq.load('DCA0CBJC77U6K0A44MC0');
+                ttq.page();
+              }(window, document, 'ttq');
+            `,
+          }}
+        />
         <Script
           id="third-party-analytics"
           strategy="afterInteractive"
@@ -225,19 +242,7 @@ export default async function LocaleLayout({
                     })(window, document, "clarity", "script", "yy42atx5jb");
                   } catch(e) {}
 
-                  // 2. TikTok Pixel
-                  try {
-                    !function (w, d, t) {
-                      w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(
-                      var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script")
-                      ;n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
-
-                      ttq.load('DA87OEJC77UES9745EC0');
-                      ttq.page();
-                    }(window, document, 'ttq');
-                  } catch(e) {}
-
-                  // 3. Google Customer Reviews
+                  // 2. Google Customer Reviews
                   try {
                     var s = document.createElement('script');
                     s.src = "https://www.gstatic.com/shopping/merchant/merchantwidget.js";
@@ -354,6 +359,7 @@ export default async function LocaleLayout({
                   <WishlistProvider>
                     <ComparisonProvider>
                       <FacebookPixel />
+                      <TikTokPixel />
                       <AnalyticsTracker />
                       {children}
                       <ComparisonTray />

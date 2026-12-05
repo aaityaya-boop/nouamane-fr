@@ -155,7 +155,7 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV !== 'production' ? " 'unsafe-eval'" : ''} https://connect.facebook.net https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.gstatic.com`,
+              `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV !== 'production' ? " 'unsafe-eval'" : ''} https://connect.facebook.net https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.gstatic.com https://analytics.tiktok.com`,
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' data: https://fonts.gstatic.com",
               "img-src 'self' data: blob: https:",
