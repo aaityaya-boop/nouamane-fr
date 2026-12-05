@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
+import { extractTikTokRequestContext, sendTikTokServerEvents } from '@/lib/tiktok-events-api';
 import { cookies } from 'next/headers';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
@@ -490,6 +491,62 @@ export async function POST(request: Request) {
         }
       }
     }
+
+    // Fire TikTok Events API v1.3 server-side conversion events after responding (exact deduplication via event_id)
+    const tiktokReqCtx = extractTikTokRequestContext(request);
+    const tiktokContents = finalItemsWithSKU.map((item: any) => ({
+      content_id: String(item.sku || item.id || item.name || 'product'),
+      content_type: 'product' as const,
+      content_name: String(item.name || ''),
+      quantity: Math.max(1, Number(item.quantity) || 1),
+      price: Number(item.price) || 0,
+    }));
+    const tiktokUser = {
+      email: cleanEmail || undefined,
+      phone: normalizedPhone || undefined,
+      externalId: customerId ? String(customerId) : sessionCookie || undefined,
+      ip: tiktokReqCtx.ip || clientIp,
+      userAgent: tiktokReqCtx.userAgent,
+      ttp: tiktokReqCtx.ttp,
+      ttclid: tiktokReqCtx.ttclid,
+    };
+    const tiktokEventTime = Math.floor(Date.now() / 1000);
+    const tiktokUrl = tiktokReqCtx.url || 'https://nayparfum.ma/fr/checkout';
+
+    after(async () => {
+      await sendTikTokServerEvents([
+        {
+          event: 'AddPaymentInfo',
+          eventId: `${created.orderNumber}_payment`,
+          eventTime: tiktokEventTime,
+          url: tiktokUrl,
+          value: verifiedTotal,
+          currency: 'MAD',
+          contents: tiktokContents,
+          user: tiktokUser,
+        },
+        {
+          event: 'PlaceAnOrder',
+          eventId: `${created.orderNumber}_place`,
+          eventTime: tiktokEventTime,
+          url: tiktokUrl,
+          value: verifiedTotal,
+          currency: 'MAD',
+          contents: tiktokContents,
+          user: tiktokUser,
+        },
+        {
+          event: 'Purchase',
+          eventId: created.orderNumber,
+          eventTime: tiktokEventTime,
+          url: tiktokUrl,
+          value: verifiedTotal,
+          currency: 'MAD',
+          contents: tiktokContents,
+          user: tiktokUser,
+        },
+      ]);
+    });
 
     // Generate secure invoice access token for the customer
     const invoiceToken = await createInvoiceToken(created.orderNumber);

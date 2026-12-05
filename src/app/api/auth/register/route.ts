@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
+import { extractTikTokRequestContext, sendTikTokServerEvent } from '@/lib/tiktok-events-api';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { signCustomerToken } from '@/lib/security/jwt';
@@ -79,6 +80,23 @@ export async function POST(request: Request) {
       sameSite: 'lax',
       path: '/',
       maxAge: 60 * 60 * 24 * 30 // 30 days
+    });
+
+    const tiktokReqCtx = extractTikTokRequestContext(request);
+    after(async () => {
+      await sendTikTokServerEvent({
+        event: 'CompleteRegistration',
+        eventId: `reg_${customer.id}`,
+        url: tiktokReqCtx.url || 'https://nayparfum.ma/fr/login',
+        user: {
+          email: customer.email,
+          externalId: String(customer.id),
+          ip: tiktokReqCtx.ip || clientIp,
+          userAgent: tiktokReqCtx.userAgent,
+          ttp: tiktokReqCtx.ttp,
+          ttclid: tiktokReqCtx.ttclid,
+        },
+      });
     });
 
     return response;

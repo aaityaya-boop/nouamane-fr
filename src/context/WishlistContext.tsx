@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { trackTikTokAddToWishlist } from '@/lib/tiktok-pixel';
 
 type WishlistContextType = {
   wishlist: string[];
@@ -57,19 +58,22 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
 
   const toggleWishlist = useCallback((slug: string) => {
     if (!slug) return;
-    setWishlist((prev) => {
-      if (prev.includes(slug)) {
-        return prev.filter((s) => s !== slug);
-      } else {
-        return [...prev, slug];
-      }
-    });
-  }, []);
+    const isAlreadyIn = wishlist.includes(slug);
+    if (!isAlreadyIn) {
+      trackTikTokAddToWishlist({ id: slug, name: slug });
+    }
+    setWishlist((prev) =>
+      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
+    );
+  }, [wishlist]);
 
   const addToWishlist = useCallback((slug: string) => {
     if (!slug) return;
+    if (!wishlist.includes(slug)) {
+      trackTikTokAddToWishlist({ id: slug, name: slug });
+    }
     setWishlist((prev) => (prev.includes(slug) ? prev : [...prev, slug]));
-  }, []);
+  }, [wishlist]);
 
   const removeFromWishlist = useCallback((slug: string) => {
     if (!slug) return;
