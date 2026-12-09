@@ -16,6 +16,7 @@ import {
   type Brand,
   type Gender,
 } from '@/lib/products';
+import { getBaseSubcategoryFromFamily } from '@/lib/olfactiveFamilies';
 import { useSearchParams, usePathname, useRouter } from 'next/navigation';
 import { SlidersHorizontal, X, Star, ChevronDown, Check, Search, RotateCcw } from 'lucide-react';
 
@@ -238,7 +239,20 @@ function ShopCatalogInner({
     if (lockedGender) list = list.filter((p) => p.gender === lockedGender);
     else if (gender !== 'all') list = list.filter((p) => p.gender === gender);
 
-    if (subcategory !== 'all') list = list.filter((p) => p.subcategory === subcategory);
+    if (subcategory !== 'all') {
+      list = list.filter((p) => {
+        if (p.subcategory === subcategory) return true;
+        if (
+          (p.subcategory as string) === 'master-copier' &&
+          subcategory !== 'master-copier' &&
+          subcategory !== 'coffrets' &&
+          p.subcategoryLabel
+        ) {
+          return getBaseSubcategoryFromFamily(p.subcategoryLabel, '') === subcategory;
+        }
+        return false;
+      });
+    }
 
     if (inStockOnly) {
       list = list.filter((p) => p.inStock !== false && (p.stock === undefined || p.stock > 0));

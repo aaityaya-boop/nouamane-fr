@@ -1,8 +1,8 @@
 import React from 'react';
 
 export const metadata = {
-  title: 'Command Center Visibilité IA (GEO) — NAY Parfums Maroc',
-  description: 'Optimisation de la présence et des recommandations de NAY Parfums sur ChatGPT, Google Gemini, Perplexity et Claude.',
+  title: 'Référencement SEO — Maison NAY Parfums',
+  description: 'Référencement naturel et audit SEO Maison NAY Parfums Maroc.',
 };
 
 export default function AiVisibilityLayout({

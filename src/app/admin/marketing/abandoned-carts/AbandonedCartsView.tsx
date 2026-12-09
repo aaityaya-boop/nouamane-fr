@@ -15,7 +15,7 @@ import {
   User, 
   Phone, 
   Package, 
-  Sparkles, 
+  Gem, 
   AlertCircle,
   TrendingDown,
   Flame
@@ -131,7 +131,7 @@ export default function AbandonedCartsView({
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">PANIER MOYEN</span>
             <div className="p-1.5 rounded-lg bg-sky-50 text-[#0284c7]">
-              <Sparkles size={15} />
+              <Gem size={15} />
             </div>
           </div>
           <div className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">{formatMAD(avgValue)}</div>

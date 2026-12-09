@@ -8,7 +8,6 @@ import {
   ArrowRight, 
   ChevronRight, 
   ShieldCheck, 
-  Sparkles, 
   Star, 
   BadgeCheck, 
   Truck, 
@@ -195,7 +194,7 @@ export default function MobileConceptCHome({
 
               {/* Arch Top Keyhole Badge */}
               <div className="relative z-10 text-[8.5px] font-bold tracking-[0.26em] uppercase text-[#0284c7] mt-1 flex items-center gap-1.5">
-                <Sparkles size={11} className="text-[#0284c7]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0284c7]" />
                 <span>{isAr ? activeFlacon.badgeAr : activeFlacon.badge}</span>
               </div>
 
@@ -280,8 +279,8 @@ export default function MobileConceptCHome({
               href={`/${locale}/testeurs`}
               className="w-full py-3.5 bg-[#0D1722] hover:bg-[#1A2634] text-white rounded-full font-bold text-[11.5px] tracking-[0.14em] uppercase flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(13,23,34,0.18)] active:scale-[0.98] transition"
             >
-              <Sparkles size={13} className="text-[#38bdf8]" />
               <span>{isAr ? 'اكتشف تسترات VIP' : 'Découvrir les Testeurs VIP'}</span>
+              <ArrowRight size={13} className="text-[#38bdf8] rtl:rotate-180" />
             </Link>
 
             <Link

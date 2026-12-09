@@ -4,7 +4,6 @@ import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Sparkles,
   SlidersHorizontal,
   RotateCcw,
   Heart,
@@ -17,7 +16,6 @@ import {
   Users,
   User,
   Layers,
-  Sparkle,
   ShoppingBag
 } from 'lucide-react';
 import { QueueProduct, ScentMatchFilters, SwipeAction, GenderFilter } from '@/lib/scentMatch/types';
@@ -82,7 +80,7 @@ export default function ScentMatchDesktop({
     labelAr: string;
     icon: React.ComponentType<{ size?: number; className?: string }>;
   }> = [
-    { id: 'all', labelFr: 'Tous les Parfums', labelAr: 'جميع العطور', icon: Sparkles },
+    { id: 'all', labelFr: 'Tous les Parfums', labelAr: 'جميع العطور', icon: Compass },
     { id: 'men', labelFr: 'Pour Homme', labelAr: 'رجال', icon: User },
     { id: 'women', labelFr: 'Pour Femme', labelAr: 'نساء', icon: Heart },
     { id: 'unisex', labelFr: 'Unisexe', labelAr: 'للجنسين', icon: Layers }
@@ -406,7 +404,7 @@ export default function ScentMatchDesktop({
             /* Empty Queue State */
             <div className="p-10 rounded-[32px] bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-center space-y-4 max-w-md shadow-xl z-10">
               <div className="w-16 h-16 rounded-full bg-sky-50 dark:bg-sky-950 flex items-center justify-center text-sky-500 mx-auto shadow-2xs">
-                <Sparkles size={28} />
+                <Compass size={28} />
               </div>
               <h3 className="text-xl font-black text-slate-900 dark:text-white">
                 {isAr ? 'اكتملت جميع عطور هذه التصفية !' : 'Vous avez exploré cette sélection !'}
@@ -525,7 +523,7 @@ export default function ScentMatchDesktop({
           {/* Scent DNA Reveal Action Card */}
           <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white space-y-3.5 shadow-lg">
             <div className="flex items-center gap-2">
-              <Sparkles size={16} className="text-sky-400" />
+              <Compass size={16} className="text-sky-400" />
               <span className="text-xs font-black uppercase tracking-wider text-sky-400">
                 {isAr ? 'البصمة العطرية' : 'ADN Olfactif'}
               </span>
@@ -544,7 +542,7 @@ export default function ScentMatchDesktop({
                   : 'bg-white/10 text-white/40 cursor-not-allowed'
               }`}
             >
-              <Sparkles size={14} />
+              <Compass size={14} />
               <span>
                 {isAnalyzing
                   ? (isAr ? 'جارٍ التحليل...' : 'Analyse en cours...')

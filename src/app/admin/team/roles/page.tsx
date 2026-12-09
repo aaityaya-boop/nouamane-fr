@@ -22,7 +22,7 @@ import {
   UserPlus, 
   ChevronDown, 
   ChevronUp,
-  Sparkles
+  Gem
 } from 'lucide-react';
 
 export default function RolesDirectoryPage() {
@@ -73,7 +73,7 @@ export default function RolesDirectoryPage() {
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
             <ShieldCheck className="text-sky-600" size={26} />
-            <span>Annuaire des Rôles &amp; Matrice RBAC</span>
+            <span>Annuaire des Rôles &amp; Permissions</span>
           </h1>
           <p className="text-[13px] text-slate-500">
             Architecture complète des {ALL_ROLES.length} rôles opérationnels NAY Parfums classés par département avec leurs droits par défaut.
@@ -225,7 +225,7 @@ export default function RolesDirectoryPage() {
                 {/* Title & Description */}
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                    {isOwnerRole && <Sparkles size={14} className="text-sky-600 shrink-0" />}
+                    {isOwnerRole && <Gem size={14} className="text-sky-600 shrink-0" />}
                     <span>{role.name}</span>
                   </h3>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
@@ -252,7 +252,7 @@ export default function RolesDirectoryPage() {
                     </div>
                     {isOwnerRole ? (
                       <div className="text-xs text-sky-900 bg-sky-50 border border-sky-200 p-3 rounded-xl flex items-center gap-2">
-                        <Sparkles size={14} className="shrink-0 text-sky-600" />
+                        <Gem size={14} className="shrink-0 text-sky-600" />
                         <span>Accès irrévocable à 100% des modules, logs, finances et configuration système.</span>
                       </div>
                     ) : (

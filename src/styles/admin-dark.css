@@ -3764,3 +3764,678 @@ html.dark[data-admin-bg="editorial_grain"] .admin-shell-bg {
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.018) 0, rgba(255, 255, 255, 0.018) 1px, transparent 1px, transparent 6px),
     repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.014) 0, rgba(255, 255, 255, 0.014) 1px, transparent 1px, transparent 6px) !important;
 }
+
+/* ========================================================================== */
+/* NAY SIDEBAR ENGINE v2 — 10 NEW MATERIAL STYLES + 5 NEW STRUCTURAL SHAPES   */
+/* (Total: 24 Sidebar Surface Materials x 10 Architectural Geometries = 240)  */
+/* ========================================================================== */
+@media (min-width: 1024px) {
+  /* 1. Carbon Weave */
+  html[data-admin-sidebar="carbon_weave"] .admin-shell-bg aside.admin-sidebar {
+    background-color: #090b10 !important;
+    background-image:
+      repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 6px),
+      repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 0, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 6px),
+      linear-gradient(180deg, #0d1118 0%, #07090e 100%) !important;
+    border-color: rgba(148, 163, 184, 0.18) !important;
+    color: #f1f5f9 !important;
+  }
+
+  /* 2. Abyssal Teal */
+  html[data-admin-sidebar="abyssal_teal"] .admin-shell-bg aside.admin-sidebar {
+    background: linear-gradient(180deg, #061d24 0%, #0b2d36 55%, #06181e 100%) !important;
+    border-color: rgba(45, 212, 191, 0.22) !important;
+    color: #ecfeff !important;
+  }
+
+  /* 3. Indigo Velvet */
+  html[data-admin-sidebar="indigo_velvet"] .admin-shell-bg aside.admin-sidebar {
+    background: linear-gradient(180deg, #0f1230 0%, #171c47 55%, #0c0e24 100%) !important;
+    border-color: rgba(129, 140, 248, 0.24) !important;
+    color: #eef2ff !important;
+  }
+
+  /* 4. Slate Architect */
+  html[data-admin-sidebar="slate_architect"] .admin-shell-bg aside.admin-sidebar {
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important;
+    border-color: rgba(148, 163, 184, 0.22) !important;
+    color: #f8fafc !important;
+  }
+
+  /* 5. Cobalt Noir */
+  html[data-admin-sidebar="cobalt_noir"] .admin-shell-bg aside.admin-sidebar {
+    background: linear-gradient(180deg, #091638 0%, #102559 55%, #07112b 100%) !important;
+    border-color: rgba(56, 189, 248, 0.26) !important;
+    color: #f0f9ff !important;
+  }
+
+  /* 6. Rose Obsidian */
+  html[data-admin-sidebar="rose_obsidian"] .admin-shell-bg aside.admin-sidebar {
+    background: linear-gradient(180deg, #180d14 0%, #24111d 55%, #0e080d 100%) !important;
+    border-color: rgba(244, 63, 94, 0.24) !important;
+    color: #fff1f2 !important;
+  }
+
+  /* 7. Monochrome Matte OLED */
+  html[data-admin-sidebar="monochrome_matte"] .admin-shell-bg aside.admin-sidebar {
+    background: #000000 !important;
+    backdrop-filter: none !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+  }
+
+  /* Shared high-contrast text & inner surfaces for all dark material sidebars */
+  html[data-admin-sidebar="carbon_weave"] .admin-shell-bg aside.admin-sidebar .text-slate-950,
+  html[data-admin-sidebar="carbon_weave"] .admin-shell-bg aside.admin-sidebar .text-slate-900,
+  html[data-admin-sidebar="carbon_weave"] .admin-shell-bg aside.admin-sidebar .text-slate-700,
+  html[data-admin-sidebar="carbon_weave"] .admin-shell-bg aside.admin-sidebar .text-slate-600,
+  html[data-admin-sidebar="abyssal_teal"] .admin-shell-bg aside.admin-sidebar .text-slate-950,
+  html[data-admin-sidebar="abyssal_teal"] .admin-shell-bg aside.admin-sidebar .text-slate-900,
+  html[data-admin-sidebar="abyssal_teal"] .admin-shell-bg aside.admin-sidebar .text-slate-700,
+  html[data-admin-sidebar="abyssal_teal"] .admin-shell-bg aside.admin-sidebar .text-slate-600,
+  html[data-admin-sidebar="indigo_velvet"] .admin-shell-bg aside.admin-sidebar .text-slate-950,
+  html[data-admin-sidebar="indigo_velvet"] .admin-shell-bg aside.admin-sidebar .text-slate-900,
+  html[data-admin-sidebar="indigo_velvet"] .admin-shell-bg aside.admin-sidebar .text-slate-700,
+  html[data-admin-sidebar="indigo_velvet"] .admin-shell-bg aside.admin-sidebar .text-slate-600,
+  html[data-admin-sidebar="slate_architect"] .admin-shell-bg aside.admin-sidebar .text-slate-950,
+  html[data-admin-sidebar="slate_architect"] .admin-shell-bg aside.admin-sidebar .text-slate-900,
+  html[data-admin-sidebar="slate_architect"] .admin-shell-bg aside.admin-sidebar .text-slate-700,
+  html[data-admin-sidebar="slate_architect"] .admin-shell-bg aside.admin-sidebar .text-slate-600,
+  html[data-admin-sidebar="cobalt_noir"] .admin-shell-bg aside.admin-sidebar .text-slate-950,
+  html[data-admin-sidebar="cobalt_noir"] .admin-shell-bg aside.admin-sidebar .text-slate-900,
+  html[data-admin-sidebar="cobalt_noir"] .admin-shell-bg aside.admin-sidebar .text-slate-700,
+  html[data-admin-sidebar="cobalt_noir"] .admin-shell-bg aside.admin-sidebar .text-slate-600,
+  html[data-admin-sidebar="rose_obsidian"] .admin-shell-bg aside.admin-sidebar .text-slate-950,
+  html[data-admin-sidebar="rose_obsidian"] .admin-shell-bg aside.admin-sidebar .text-slate-900,
+  html[data-admin-sidebar="rose_obsidian"] .admin-shell-bg aside.admin-sidebar .text-slate-700,
+  html[data-admin-sidebar="rose_obsidian"] .admin-shell-bg aside.admin-sidebar .text-slate-600,
+  html[data-admin-sidebar="monochrome_matte"] .admin-shell-bg aside.admin-sidebar .text-slate-950,
+  html[data-admin-sidebar="monochrome_matte"] .admin-shell-bg aside.admin-sidebar .text-slate-900,
+  html[data-admin-sidebar="monochrome_matte"] .admin-shell-bg aside.admin-sidebar .text-slate-700,
+  html[data-admin-sidebar="monochrome_matte"] .admin-shell-bg aside.admin-sidebar .text-slate-600 {
+    color: rgba(248, 250, 252, 0.92) !important;
+  }
+
+  html[data-admin-sidebar="carbon_weave"] .admin-shell-bg aside.admin-sidebar .nay-sidebar-spine,
+  html[data-admin-sidebar="abyssal_teal"] .admin-shell-bg aside.admin-sidebar .nay-sidebar-spine,
+  html[data-admin-sidebar="indigo_velvet"] .admin-shell-bg aside.admin-sidebar .nay-sidebar-spine,
+  html[data-admin-sidebar="slate_architect"] .admin-shell-bg aside.admin-sidebar .nay-sidebar-spine,
+  html[data-admin-sidebar="cobalt_noir"] .admin-shell-bg aside.admin-sidebar .nay-sidebar-spine,
+  html[data-admin-sidebar="rose_obsidian"] .admin-shell-bg aside.admin-sidebar .nay-sidebar-spine,
+  html[data-admin-sidebar="monochrome_matte"] .admin-shell-bg aside.admin-sidebar .nay-sidebar-spine {
+    background: rgba(0, 0, 0, 0.34) !important;
+    border-right-color: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  html[data-admin-sidebar="carbon_weave"] .admin-shell-bg aside.admin-sidebar input,
+  html[data-admin-sidebar="abyssal_teal"] .admin-shell-bg aside.admin-sidebar input,
+  html[data-admin-sidebar="indigo_velvet"] .admin-shell-bg aside.admin-sidebar input,
+  html[data-admin-sidebar="slate_architect"] .admin-shell-bg aside.admin-sidebar input,
+  html[data-admin-sidebar="cobalt_noir"] .admin-shell-bg aside.admin-sidebar input,
+  html[data-admin-sidebar="rose_obsidian"] .admin-shell-bg aside.admin-sidebar input,
+  html[data-admin-sidebar="monochrome_matte"] .admin-shell-bg aside.admin-sidebar input {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #f8fafc !important;
+  }
+
+  /* 8. Arctic Porcelain (Crisp Ceramic Light / Frosted Deep Ceramic Dark) */
+  html:not(.dark)[data-admin-sidebar="arctic_porcelain"] .admin-shell-bg aside.admin-sidebar {
+    background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;
+    border-color: rgba(148, 163, 184, 0.32) !important;
+    box-shadow: 0 12px 34px -14px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+  }
+  html:not(.dark)[data-admin-sidebar="arctic_porcelain"] .admin-shell-bg aside.admin-sidebar .nay-sidebar-spine {
+    background: #e2e8f0 !important;
+    border-right-color: rgba(148, 163, 184, 0.35) !important;
+  }
+  html:not(.dark)[data-admin-sidebar="arctic_porcelain"] .admin-shell-bg aside.admin-sidebar .nay-sidebar-spine button,
+  html:not(.dark)[data-admin-sidebar="arctic_porcelain"] .admin-shell-bg aside.admin-sidebar .nay-sidebar-spine a {
+    color: #334155;
+  }
+  html.dark[data-admin-sidebar="arctic_porcelain"] .admin-shell-bg aside.admin-sidebar {
+    background: linear-gradient(180deg, #111827 0%, #0b0f19 100%) !important;
+    border-color: rgba(226, 232, 240, 0.14) !important;
+  }
+
+  /* 9. Titanium Brushed */
+  html:not(.dark)[data-admin-sidebar="titanium_brushed"] .admin-shell-bg aside.admin-sidebar {
+    background: linear-gradient(160deg, #e2e8f0 0%, #f8fafc 45%, #cbd5e1 100%) !important;
+    border-color: rgba(100, 116, 139, 0.32) !important;
+    box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.75), 0 14px 36px -14px rgba(15, 23, 42, 0.16) !important;
+  }
+  html.dark[data-admin-sidebar="titanium_brushed"] .admin-shell-bg aside.admin-sidebar {
+    background: linear-gradient(160deg, #1f242d 0%, #11151c 48%, #252b36 100%) !important;
+    border-color: rgba(203, 213, 225, 0.18) !important;
+    box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.12), 0 18px 42px -12px rgba(0, 0, 0, 0.65) !important;
+  }
+
+  /* 10. Cerulean Mist */
+  html:not(.dark)[data-admin-sidebar="cerulean_mist"] .admin-shell-bg aside.admin-sidebar {
+    background: linear-gradient(180deg, rgba(224, 242, 254, 0.88) 0%, rgba(240, 249, 255, 0.92) 100%) !important;
+    border-color: rgba(14, 165, 233, 0.25) !important;
+  }
+  html.dark[data-admin-sidebar="cerulean_mist"] .admin-shell-bg aside.admin-sidebar {
+    background: linear-gradient(180deg, rgba(8, 28, 48, 0.88) 0%, rgba(6, 17, 31, 0.92) 100%) !important;
+    border-color: rgba(56, 189, 248, 0.26) !important;
+  }
+
+  /* ── 5 NEW ARCHITECTURAL SIDEBAR SHAPES ─────────────────────────────── */
+
+  /* Shape 6: Split Island (Elevated Floating Mid-Height Console) */
+  html[data-admin-sidebar-shape="split_island"] .admin-shell-bg aside.admin-sidebar {
+    top: 1.75rem !important;
+    bottom: 1.75rem !important;
+    height: calc(100vh - 3.5rem) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 28px 65px -18px rgba(15, 23, 42, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  }
+  html[data-admin-sidebar-shape="split_island"]:not([data-admin-sidebar-pos="right"]) .admin-shell-bg aside.admin-sidebar {
+    left: 1.15rem !important;
+  }
+  html[data-admin-sidebar-shape="split_island"][data-admin-sidebar-pos="right"] .admin-shell-bg aside.admin-sidebar {
+    right: 1.15rem !important;
+  }
+
+  /* Shape 7: Architect Sharp (Swiss Bauhaus 0px Precision) */
+  html[data-admin-sidebar-shape="architect_sharp"] .admin-shell-bg aside.admin-sidebar {
+    top: 0 !important;
+    bottom: 0 !important;
+    height: 100vh !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  html[data-admin-sidebar-shape="architect_sharp"]:not([data-admin-sidebar-pos="right"]) .admin-shell-bg aside.admin-sidebar {
+    left: 0 !important;
+    border-right-width: 2px !important;
+  }
+  html[data-admin-sidebar-shape="architect_sharp"][data-admin-sidebar-pos="right"] .admin-shell-bg aside.admin-sidebar {
+    right: 0 !important;
+    border-left-width: 2px !important;
+  }
+
+  /* Shape 8: Curved Blade (Full-Height Outer Edge + Sculpted 28px Inner Sweep) */
+  html[data-admin-sidebar-shape="curved_blade"] .admin-shell-bg aside.admin-sidebar {
+    top: 0 !important;
+    bottom: 0 !important;
+    height: 100vh !important;
+  }
+  html[data-admin-sidebar-shape="curved_blade"]:not([data-admin-sidebar-pos="right"]) .admin-shell-bg aside.admin-sidebar {
+    left: 0 !important;
+    border-radius: 0 28px 28px 0 !important;
+  }
+  html[data-admin-sidebar-shape="curved_blade"][data-admin-sidebar-pos="right"] .admin-shell-bg aside.admin-sidebar {
+    right: 0 !important;
+    border-radius: 28px 0 0 28px !important;
+  }
+
+  /* Shape 9: Accent Rail (Continuous 3px Luminous Signature Edge) */
+  html[data-admin-sidebar-shape="accent_rail"] .admin-shell-bg aside.admin-sidebar {
+    border-radius: 18px !important;
+    top: 0.85rem !important;
+    bottom: 0.85rem !important;
+    height: calc(100vh - 1.7rem) !important;
+  }
+  html[data-admin-sidebar-shape="accent_rail"]:not([data-admin-sidebar-pos="right"]) .admin-shell-bg aside.admin-sidebar {
+    border-right: 3px solid var(--admin-accent, #0ea5e9) !important;
+  }
+  html[data-admin-sidebar-shape="accent_rail"][data-admin-sidebar-pos="right"] .admin-shell-bg aside.admin-sidebar {
+    border-left: 3px solid var(--admin-accent, #0ea5e9) !important;
+  }
+
+  /* Shape 10: Framed Glass (Double Optical Halo Frame) */
+  html[data-admin-sidebar-shape="framed_glass"] .admin-shell-bg aside.admin-sidebar {
+    top: 1rem !important;
+    bottom: 1rem !important;
+    height: calc(100vh - 2rem) !important;
+    border-radius: 20px !important;
+    outline: 1px solid rgba(14, 165, 233, 0.26);
+    outline-offset: 3px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 22px 48px -16px rgba(15, 23, 42, 0.26) !important;
+  }
+}
+
+/* ========================================================================== */
+/* NAY ANIMATED ICON ENGINE (ICONLY-PRO CURVED TWO-TONE MICRO-ANIMATIONS)     */
+/* ========================================================================== */
+.nay-ico * {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+@keyframes nayIcoSway {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-10deg); }
+  65% { transform: rotate(7deg); }
+}
+@keyframes nayIcoRing {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(15deg); }
+  45% { transform: rotate(-13deg); }
+  70% { transform: rotate(8deg); }
+  88% { transform: rotate(-4deg); }
+}
+@keyframes nayIcoBarBounce {
+  0%, 100% { transform: scaleY(1); }
+  45% { transform: scaleY(1.32); }
+}
+@keyframes nayIcoDotWave {
+  0%, 100% { transform: translateY(0); opacity: 0.55; }
+  50% { transform: translateY(-2.2px); opacity: 1; }
+}
+@keyframes nayIcoMist {
+  0% { transform: translate(0, 0) scale(0.8); opacity: 0.4; }
+  55% { transform: translate(1.4px, -2px) scale(1.25); opacity: 1; }
+  100% { transform: translate(2.2px, -3px) scale(0.7); opacity: 0.35; }
+}
+@keyframes nayIcoDrop {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(2.2px); }
+}
+@keyframes nayIcoFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.8px); }
+}
+
+/* Hover / Active Micro-Interactions */
+.group:hover .nay-ico-lift-tr,
+.nay-ico:hover .nay-ico-lift-tr,
+.nay-ico-active .nay-ico-lift-tr,
+[aria-current="page"] .nay-ico-lift-tr {
+  transform: translate(1.5px, -1.5px) scale(1.06);
+}
+
+.group:hover .nay-ico-shift-br,
+.nay-ico:hover .nay-ico-shift-br,
+.nay-ico-active .nay-ico-shift-br,
+[aria-current="page"] .nay-ico-shift-br {
+  transform: translate(1.4px, 1.4px);
+}
+
+.group:hover .nay-ico-sway,
+.nay-ico:hover .nay-ico-sway,
+.nay-ico-active .nay-ico-sway {
+  transform-origin: top center;
+  animation: nayIcoSway 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .nay-ico-ring,
+.nay-ico:hover .nay-ico-ring,
+.nay-ico-active .nay-ico-ring {
+  transform-origin: top center;
+  animation: nayIcoRing 640ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .nay-ico-bar-1,
+.nay-ico:hover .nay-ico-bar-1,
+[aria-current="page"] .nay-ico-bar-1 {
+  transform-origin: bottom center;
+  animation: nayIcoBarBounce 520ms ease 0ms;
+}
+.group:hover .nay-ico-bar-2,
+.nay-ico:hover .nay-ico-bar-2,
+[aria-current="page"] .nay-ico-bar-2 {
+  transform-origin: bottom center;
+  animation: nayIcoBarBounce 520ms ease 90ms;
+}
+.group:hover .nay-ico-bar-3,
+.nay-ico:hover .nay-ico-bar-3,
+[aria-current="page"] .nay-ico-bar-3 {
+  transform-origin: bottom center;
+  animation: nayIcoBarBounce 520ms ease 180ms;
+}
+
+.group:hover .nay-ico-lid,
+.nay-ico:hover .nay-ico-lid,
+[aria-current="page"] .nay-ico-lid {
+  transform: translateY(-1.8px) rotate(-4deg);
+}
+
+.group:hover .nay-ico-gear,
+.nay-ico:hover .nay-ico-gear,
+[aria-current="page"] .nay-ico-gear {
+  transform: rotate(55deg);
+}
+
+.group:hover .nay-ico-spin-pop,
+.nay-ico:hover .nay-ico-spin-pop,
+[aria-current="page"] .nay-ico-spin-pop {
+  transform: rotate(-18deg) scale(1.08);
+}
+
+.group:hover .nay-ico-slide-r,
+.nay-ico:hover .nay-ico-slide-r {
+  transform: translateX(2.2px);
+}
+.group:hover .nay-ico-slide-l,
+.nay-ico:hover .nay-ico-slide-l {
+  transform: translateX(-2.2px);
+}
+
+.group:hover .nay-ico-tilt-l,
+.nay-ico:hover .nay-ico-tilt-l {
+  transform: rotate(-8deg) scale(1.05);
+}
+.group:hover .nay-ico-tilt-r,
+.nay-ico:hover .nay-ico-tilt-r {
+  transform: rotate(8deg) scale(1.05);
+}
+
+.group:hover .nay-ico-wave,
+.nay-ico:hover .nay-ico-wave {
+  transform: translateX(1.6px) scale(1.12);
+}
+
+.group:hover .nay-ico-check,
+.nay-ico:hover .nay-ico-check,
+[aria-current="page"] .nay-ico-check {
+  transform: scale(1.12);
+}
+
+.group:hover .nay-ico-dot-1,
+.nay-ico:hover .nay-ico-dot-1 {
+  animation: nayIcoDotWave 520ms ease 0ms;
+}
+.group:hover .nay-ico-dot-2,
+.nay-ico:hover .nay-ico-dot-2 {
+  animation: nayIcoDotWave 520ms ease 110ms;
+}
+.group:hover .nay-ico-dot-3,
+.nay-ico:hover .nay-ico-dot-3 {
+  animation: nayIcoDotWave 520ms ease 220ms;
+}
+
+.group:hover .nay-ico-mist-1,
+.nay-ico:hover .nay-ico-mist-1,
+[aria-current="page"] .nay-ico-mist-1 {
+  animation: nayIcoMist 680ms ease 0ms;
+}
+.group:hover .nay-ico-mist-2,
+.nay-ico:hover .nay-ico-mist-2,
+[aria-current="page"] .nay-ico-mist-2 {
+  animation: nayIcoMist 680ms ease 140ms;
+}
+
+.group:hover .nay-ico-drop,
+.nay-ico:hover .nay-ico-drop {
+  animation: nayIcoDrop 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .nay-ico-float,
+.nay-ico:hover .nay-ico-float,
+[aria-current="page"] .nay-ico-float {
+  animation: nayIcoFloat 540ms ease;
+}
+
+.group:hover .nay-ico-draw,
+.nay-ico:hover .nay-ico-draw {
+  transform: scale(1.06);
+}
+
+/* ========================================================================== */
+/* NAY SIDEBAR ATELIER KINETICS & MAGNETIC SURFACE ENGINE                     */
+/* ========================================================================== */
+@keyframes naySbRadar {
+  0% { transform: scale(1); opacity: 0.7; }
+  75% { transform: scale(2.15); opacity: 0; }
+  100% { transform: scale(2.15); opacity: 0; }
+}
+
+@keyframes naySbRingSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes naySbIconPop {
+  0% { transform: scale(0.92); }
+  55% { transform: scale(1.1); }
+  100% { transform: scale(1.04); }
+}
+
+.nay-sb-spotlight {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 280ms ease;
+  background: radial-gradient(
+    260px circle at var(--sb-mx, 50%) var(--sb-my, 20%),
+    rgba(14, 165, 233, 0.085) 0%,
+    rgba(14, 165, 233, 0.02) 45%,
+    transparent 75%
+  );
+  z-index: 0;
+}
+.admin-sidebar:hover .nay-sb-spotlight {
+  opacity: 1;
+}
+html.dark .nay-sb-spotlight {
+  background: radial-gradient(
+    260px circle at var(--sb-mx, 50%) var(--sb-my, 20%),
+    rgba(56, 189, 248, 0.11) 0%,
+    rgba(14, 165, 233, 0.03) 45%,
+    transparent 75%
+  );
+}
+
+.nay-sb-spine-glow {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 260ms ease;
+  background: radial-gradient(
+    140px circle at 50% var(--sb-my, 25%),
+    rgba(56, 189, 248, 0.16) 0%,
+    transparent 72%
+  );
+}
+.nay-sidebar-spine:hover .nay-sb-spine-glow {
+  opacity: 1;
+}
+
+.nay-sb-icon-vessel {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 220ms ease,
+    border-color 180ms ease;
+}
+.nay-sb-icon-vessel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, transparent 55%);
+  opacity: 0;
+  transition: opacity 220ms ease;
+  pointer-events: none;
+}
+.group:hover .nay-sb-icon-vessel {
+  transform: translateY(-1px) scale(1.06);
+}
+.group:hover .nay-sb-icon-vessel::after,
+[aria-current="page"] .nay-sb-icon-vessel::after {
+  opacity: 1;
+}
+[aria-current="page"] .nay-sb-icon-vessel {
+  animation: naySbIconPop 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nay-sb-label-glide {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms ease;
+}
+.group:hover .nay-sb-label-glide {
+  transform: translateX(2px);
+}
+[aria-current="page"] .nay-sb-label-glide {
+  transform: translateX(0);
+}
+
+.nay-sb-live-radar {
+  position: relative;
+}
+.nay-sb-live-radar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: naySbRadar 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.nay-sb-emblem-orbit {
+  position: relative;
+}
+.nay-sb-emblem-orbit::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 15px;
+  padding: 1.5px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(56, 189, 248, 0.7) 70deg,
+    transparent 150deg,
+    rgba(255, 255, 255, 0.25) 260deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.45;
+  transition: opacity 240ms ease;
+  animation: naySbRingSpin 9s linear infinite;
+  pointer-events: none;
+}
+.nay-sb-emblem-orbit:hover::before {
+  opacity: 1;
+}
+
+/* ── 12 Sidebar Motion CSS Kinematics (Hover & Perspective Physics) ── */
+html[data-admin-sb-motion="flip_deck"] .admin-sidebar nav {
+  perspective: 900px;
+}
+html[data-admin-sb-motion="magnetic_pop"] .admin-sidebar .group:hover .nay-sb-icon-vessel {
+  transform: translateY(-2px) scale(1.12);
+}
+html[data-admin-sb-motion="elastic_bounce"] .admin-sidebar .group:hover .nay-sb-icon-vessel {
+  transform: translateY(-2.5px) scale(1.13) rotate(-4deg);
+}
+html[data-admin-sb-motion="swing_pendulum"] .admin-sidebar .group:hover .nay-sb-icon-vessel {
+  transform: rotate(-7deg) scale(1.06);
+}
+html[data-admin-sb-motion="ribbon_sweep"] .admin-sidebar .group:hover .nay-sb-label-glide {
+  transform: translateX(5px);
+}
+html[data-admin-sb-motion="cascade_wave"] .admin-sidebar .group:hover .nay-sb-icon-vessel {
+  transform: translateY(-2px) scale(1.07);
+}
+html[data-admin-sb-motion="blur_focus"] .admin-sidebar .nay-sb-icon-vessel {
+  transition: transform 280ms ease, filter 260ms ease, background-color 220ms ease;
+}
+html[data-admin-sb-motion="zoom_portal"] .admin-sidebar .group:hover .nay-sb-icon-vessel {
+  transform: scale(1.12);
+}
+html[data-admin-sb-motion="curtain_unfold"] .admin-sidebar .group:hover .nay-sb-label-glide {
+  transform: translateX(3px);
+}
+html[data-admin-sb-motion="zen_fade"] .admin-sidebar .group:hover .nay-sb-icon-vessel,
+html[data-admin-sb-motion="zen_fade"] .admin-sidebar .group:hover .nay-sb-label-glide {
+  transform: none;
+}
+html[data-admin-sb-motion="instant_swiss"] .admin-sidebar .nay-sb-icon-vessel,
+html[data-admin-sb-motion="instant_swiss"] .admin-sidebar .nay-sb-label-glide,
+html[data-admin-sb-motion="instant_swiss"] .admin-sidebar a,
+html[data-admin-sb-motion="instant_swiss"] .admin-sidebar button {
+  transition-duration: 90ms !important;
+}
+
+/* ── 12 Sidebar Visual Nav Styles (CSS Polish Helpers) ── */
+html[data-admin-sb-nav-style="glass_capsule"] .admin-sidebar a.nay-sb-nav-link {
+  border-radius: 9999px !important;
+}
+html[data-admin-sb-nav-style="underline_editorial"] .admin-sidebar a.nay-sb-nav-link {
+  border-radius: 6px !important;
+}
+html[data-admin-sb-nav-style="split_ribbon"] .admin-sidebar a.nay-sb-nav-link {
+  border-radius: 0 12px 12px 0 !important;
+  margin-left: -10px;
+  padding-left: 16px;
+}
+
+/* Respect Reduced Motion & Admin Motion Toggle */
+html[data-admin-motion="off"] .nay-ico *,
+html[data-admin-motion="off"] .nay-sb-icon-vessel,
+html[data-admin-motion="off"] .nay-sb-live-radar::after,
+html[data-admin-motion="off"] .nay-sb-emblem-orbit::before {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nay-ico *,
+  .nay-sb-icon-vessel,
+  .nay-sb-live-radar::after,
+  .nay-sb-emblem-orbit::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   PHONE-NATIVE ADMIN ERGONOMICS & TOUCH EXPERIENCE (< 1024px)
+   ========================================================================== */
+.admin-shell-bg .scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.admin-shell-bg .scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .admin-shell-bg {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+
+  .admin-shell-bg button,
+  .admin-shell-bg a,
+  .admin-shell-bg [role="button"] {
+    touch-action: manipulation;
+  }
+
+  /* Prevent iOS Safari auto-zoom on text inputs & selects while keeping clean scale */
+  .admin-shell-bg input[type="text"],
+  .admin-shell-bg input[type="search"],
+  .admin-shell-bg input[type="email"],
+  .admin-shell-bg input[type="tel"],
+  .admin-shell-bg input[type="number"],
+  .admin-shell-bg input[type="password"],
+  .admin-shell-bg textarea,
+  .admin-shell-bg select {
+    font-size: max(16px, 0.875rem);
+  }
+
+  /* Smooth momentum horizontal scrolling on data tables & filter pills */
+  .admin-shell-bg .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+  }
+
+  /* Disable hover-lift jitter on touch screens */
+  .admin-shell-bg .spatial-card:hover,
+  html:not(.dark) .admin-shell-bg .bg-white:not(aside):not(header):hover {
+    transform: none !important;
+  }
+
+  /* Safe-area bottom padding for full-height mobile drawer */
+  .admin-sidebar.is-open {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}

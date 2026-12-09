@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, ChevronRight, Check, Zap, ShieldCheck, Sparkles, Truck, PackageCheck } from 'lucide-react';
+import { ArrowRight, ChevronRight, Check, Zap, ShieldCheck, Truck, PackageCheck } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ProductCard from '@/components/ProductCard';

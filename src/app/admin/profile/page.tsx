@@ -10,7 +10,6 @@ import {
   KeyRound, 
   CheckCircle2, 
   AlertCircle, 
-  Sparkles, 
   Calendar, 
   Clock, 
   Globe, 

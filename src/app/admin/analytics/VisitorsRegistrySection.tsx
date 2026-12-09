@@ -6,20 +6,63 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {
   Users, Smartphone, Monitor, Tablet, MapPin, Eye, ShoppingCart,
-  ArrowRight, Search, Filter, RefreshCw, Download, ExternalLink,
+  ArrowRight, Search, RefreshCw, Download, ExternalLink,
   Clock, CheckCircle2, ShoppingBag, X, ChevronLeft, ChevronRight,
-  Sparkles, Compass, ShieldCheck, Flame, Share2, HelpCircle,
-  TrendingUp, Radio, AlertCircle, MessageCircle, Activity, Check,
-  Copy, Globe, Zap
+  Compass, MessageCircle, Activity, Check, Copy, Globe, Layers, Send
 } from 'lucide-react';
 import { formatMAD } from '@/lib/products';
-import { VisitorSession, VisitorJourneyStep } from './types';
+import { VisitorSession } from './types';
 
 interface VisitorsRegistrySectionProps {
   visitors: VisitorSession[];
   isRefreshing: boolean;
   onRefresh: () => void;
   periodLabel: string;
+  initialStatusFilter?: 'ALL' | 'ONLINE' | 'CART' | 'HOT' | 'PURCHASED' | 'MOBILE' | 'DESKTOP';
+}
+
+function computeIntentScore(v: VisitorSession): number {
+  if (v.hasPurchased) return 100;
+  let score = 10;
+  if (v.hasCheckout) score += 45;
+  if (v.hasCart || v.cartValue > 0) score += 30;
+  if (v.cartValue >= 500) score += 10;
+  score += Math.min(18, v.productsViewed.length * 6);
+  score += Math.min(12, Math.max(0, v.pageCount - 1) * 3);
+  if (v.durationSeconds >= 120) score += 8;
+  if (v.customerPhone || v.rawCustomerPhone) score += 7;
+  return Math.min(99, score);
+}
+
+function buildRecoveryTemplates(v: VisitorSession) {
+  const firstName = v.customerName ? ` ${v.customerName.split(' ')[0]}` : '';
+  const cartTotal = v.cartValue > 0 ? formatMAD(v.cartValue) : '';
+  const topProduct = v.cartItems?.[0]?.name || v.productsViewed?.[0]?.name || 'votre sélection';
+
+  return [
+    {
+      id: 'express',
+      label: 'Livraison Express',
+      text: `Bonjour${firstName}, nous avons bien conservé ${topProduct}${cartTotal ? ` (${cartTotal})` : ''} sur Maison NAY Parfums. Finalisez votre commande aujourd'hui et bénéficiez de la livraison express gratuite avec le code NAYEXPRESS : https://nayparfum.ma`,
+    },
+    {
+      id: 'discount',
+      label: 'Offre -10%',
+      text: `Bonjour${firstName}, merci pour votre visite sur Maison NAY Parfums. Votre sélection (${topProduct}) est toujours disponible en stock. Profitez de -10% immédiats avec le code PARFUM10 (paiement à la livraison après vérification) : https://nayparfum.ma`,
+    },
+    {
+      id: 'concierge',
+      label: 'Conseil & COD',
+      text: `Bonjour${firstName}, vous hésitez sur ${topProduct} ? Notre équipe reste disponible ici pour vous conseiller sur la tenue et les notes olfactives. Rappel : vous ouvrez et vérifiez votre colis avant de régler le livreur.`,
+    },
+  ];
+}
+
+function formatWaPhone(raw?: string | null): string | null {
+  if (!raw) return null;
+  const digits = raw.replace(/\D/g, '').replace(/^212/, '').replace(/^0/, '');
+  if (digits.length < 8) return null;
+  return `212${digits}`;
 }
 
 export default function VisitorsRegistrySection({
@@ -27,63 +70,90 @@ export default function VisitorsRegistrySection({
   isRefreshing,
   onRefresh,
   periodLabel,
+  initialStatusFilter,
 }: VisitorsRegistrySectionProps) {
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ONLINE' | 'CART' | 'PURCHASED' | 'MOBILE' | 'DESKTOP'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ONLINE' | 'CART' | 'HOT' | 'PURCHASED' | 'MOBILE' | 'DESKTOP'>('ALL');
   const [cityFilter, setCityFilter] = useState<string>('ALL');
-  const [sortBy, setSortBy] = useState<'recent' | 'pages' | 'duration' | 'cartValue'>('recent');
+  const [sourceFilter, setSourceFilter] = useState<string>('ALL');
+  const [sortBy, setSortBy] = useState<'recent' | 'intent' | 'pages' | 'duration' | 'cartValue'>('recent');
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 20;
 
-  // Selected visitor for journey inspection modal
   const [selectedVisitor, setSelectedVisitor] = useState<VisitorSession | null>(null);
   const [copiedId, setCopiedId] = useState(false);
+  const [copiedMessage, setCopiedMessage] = useState(false);
+  const [recoveryTemplateId, setRecoveryTemplateId] = useState<string>('express');
+  const [customRecoveryMessage, setCustomRecoveryMessage] = useState<string>('');
   const [mounted, setMounted] = useState(false);
+  const [nowMs, setNowMs] = useState<number>(0);
 
   useEffect(() => {
     setMounted(true);
+    setNowMs(Date.now());
+    const id = setInterval(() => setNowMs(Date.now()), 30000);
+    return () => clearInterval(id);
   }, []);
 
-  // Unique Moroccan cities from visitors
+  useEffect(() => {
+    if (initialStatusFilter) {
+      setStatusFilter(initialStatusFilter);
+      setCurrentPage(1);
+    }
+  }, [initialStatusFilter]);
+
+  useEffect(() => {
+    if (!selectedVisitor) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const templates = buildRecoveryTemplates(selectedVisitor);
+    setRecoveryTemplateId('express');
+    setCustomRecoveryMessage(templates[0].text);
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [selectedVisitor]);
+
+  const enrichedVisitors = useMemo(() => {
+    return visitors.map((v) => ({
+      ...v,
+      intentScore: computeIntentScore(v),
+    }));
+  }, [visitors]);
+
   const uniqueCities = useMemo(() => {
     const set = new Set<string>();
     visitors.forEach((v) => {
-      if (v.city && v.city !== 'Autre / Inconnu') {
-        set.add(v.city);
-      }
+      if (v.city && v.city !== 'Autre / Inconnu') set.add(v.city);
     });
     return Array.from(set).sort();
   }, [visitors]);
 
-  // Real-time statistics counters
-  const stats = useMemo(() => {
-    const total = visitors.length;
-    const online = visitors.filter((v) => v.isOnline).length;
-    const withCart = visitors.filter((v) => v.hasCart || v.cartValue > 0).length;
-    const purchased = visitors.filter((v) => v.hasPurchased).length;
-    const mobile = visitors.filter((v) => v.device === 'Mobile').length;
-    const desktop = visitors.filter((v) => v.device === 'Desktop').length;
-
-    const totalCartValue = visitors.reduce((sum, v) => sum + (v.cartValue || 0), 0);
-    const avgPages = total > 0 ? (visitors.reduce((sum, v) => sum + v.pageCount, 0) / total).toFixed(1) : '3.2';
-
-    return {
-      total,
-      online: Math.max(1, online),
-      withCart,
-      purchased,
-      mobile,
-      desktop,
-      totalCartValue,
-      avgPages,
-    };
+  const uniqueSources = useMemo(() => {
+    const set = new Set<string>();
+    visitors.forEach((v) => {
+      if (v.referrer) set.add(v.referrer);
+    });
+    return Array.from(set).sort();
   }, [visitors]);
 
-  // Filtered & sorted visitors
-  const filteredVisitors = useMemo(() => {
-    let list = [...visitors];
+  const stats = useMemo(() => {
+    const online = enrichedVisitors.filter((v) => v.isOnline).length;
+    const withCart = enrichedVisitors.filter((v) => (v.hasCart || v.cartValue > 0) && !v.hasPurchased).length;
+    const hotLeads = enrichedVisitors.filter((v) => !v.hasPurchased && v.intentScore >= 55).length;
+    const purchased = enrichedVisitors.filter((v) => v.hasPurchased).length;
+    const mobile = enrichedVisitors.filter((v) => v.device === 'Mobile').length;
+    const desktop = enrichedVisitors.filter((v) => v.device === 'Desktop').length;
+    const recoverableCarts = enrichedVisitors
+      .filter((v) => (v.hasCart || v.cartValue > 0) && !v.hasPurchased)
+      .sort((a, b) => b.cartValue - a.cartValue || b.intentScore - a.intentScore);
 
-    // Search query
+    return { online, withCart, hotLeads, purchased, mobile, desktop, recoverableCarts };
+  }, [enrichedVisitors]);
+
+  const filteredVisitors = useMemo(() => {
+    let list = [...enrichedVisitors];
+
     if (search.trim()) {
       const q = search.toLowerCase().trim();
       list = list.filter((v) =>
@@ -98,49 +168,40 @@ export default function VisitorsRegistrySection({
       );
     }
 
-    // Status filter
-    if (statusFilter === 'ONLINE') {
-      list = list.filter((v) => v.isOnline);
-    } else if (statusFilter === 'CART') {
-      list = list.filter((v) => v.hasCart || v.cartValue > 0);
-    } else if (statusFilter === 'PURCHASED') {
-      list = list.filter((v) => v.hasPurchased);
-    } else if (statusFilter === 'MOBILE') {
-      list = list.filter((v) => v.device === 'Mobile');
-    } else if (statusFilter === 'DESKTOP') {
-      list = list.filter((v) => v.device === 'Desktop');
-    }
+    if (statusFilter === 'ONLINE') list = list.filter((v) => v.isOnline);
+    else if (statusFilter === 'CART') list = list.filter((v) => (v.hasCart || v.cartValue > 0) && !v.hasPurchased);
+    else if (statusFilter === 'HOT') list = list.filter((v) => !v.hasPurchased && v.intentScore >= 55);
+    else if (statusFilter === 'PURCHASED') list = list.filter((v) => v.hasPurchased);
+    else if (statusFilter === 'MOBILE') list = list.filter((v) => v.device === 'Mobile');
+    else if (statusFilter === 'DESKTOP') list = list.filter((v) => v.device === 'Desktop');
 
-    // City filter
     if (cityFilter !== 'ALL') {
       list = list.filter((v) => v.city.toLowerCase() === cityFilter.toLowerCase());
     }
-
-    // Sorting
-    if (sortBy === 'pages') {
-      list.sort((a, b) => b.pageCount - a.pageCount);
-    } else if (sortBy === 'duration') {
-      list.sort((a, b) => b.durationSeconds - a.durationSeconds);
-    } else if (sortBy === 'cartValue') {
-      list.sort((a, b) => b.cartValue - a.cartValue);
-    } else {
-      // Recent
-      list.sort((a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime());
+    if (sourceFilter !== 'ALL') {
+      list = list.filter((v) => v.referrer.toLowerCase() === sourceFilter.toLowerCase());
     }
 
-    return list;
-  }, [visitors, search, statusFilter, cityFilter, sortBy]);
+    if (sortBy === 'intent') list.sort((a, b) => b.intentScore - a.intentScore);
+    else if (sortBy === 'pages') list.sort((a, b) => b.pageCount - a.pageCount);
+    else if (sortBy === 'duration') list.sort((a, b) => b.durationSeconds - a.durationSeconds);
+    else if (sortBy === 'cartValue') list.sort((a, b) => b.cartValue - a.cartValue);
+    else list.sort((a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime());
 
-  // Pagination slice
+    return list;
+  }, [enrichedVisitors, search, statusFilter, cityFilter, sourceFilter, sortBy]);
+
   const totalPages = Math.max(1, Math.ceil(filteredVisitors.length / pageSize));
   const paginatedVisitors = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return filteredVisitors.slice(start, start + pageSize);
   }, [filteredVisitors, currentPage, pageSize]);
 
-  // Format relative time
   const formatTimeAgo = (isoString: string) => {
-    const diff = Math.floor((Date.now() - new Date(isoString).getTime()) / 1000);
+    if (!nowMs) {
+      return new Date(isoString).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }
+    const diff = Math.floor((nowMs - new Date(isoString).getTime()) / 1000);
     if (diff < 60) return `Il y a ${Math.max(5, diff)}s`;
     if (diff < 3600) return `Il y a ${Math.floor(diff / 60)} min`;
     const hours = Math.floor(diff / 3600);
@@ -153,188 +214,152 @@ export default function VisitorsRegistrySection({
     });
   };
 
-  // Export visitors to CSV
   const handleExportVisitorsCSV = () => {
-    if (!visitors.length) return;
-
-    let csv = 'data:text/csv;charset=utf-8,';
-    csv += `REGISTRE DES VISITEURS & CLIENTS ENTRANTS - NAY PARFUMS (${periodLabel})\r\n\r\n`;
-    csv += 'ID Client,Ville,Pays,Appareil,Source Provenance,Date Premiere Entree,Derniere Activite,En Ligne,Pages Vues,Duree,Page Entree,Derniere Page,Panier (MAD),Statut\r\n';
-
+    if (!filteredVisitors.length) return;
+    let csv = '\uFEFF';
+    csv += `REGISTRE DES SESSIONS - MAISON NAY PARFUMS (${periodLabel})\r\n\r\n`;
+    csv += 'ID Client;Ville;Pays;Appareil;Canal;Score Intention;Pages Vues;Duree;Page Entree;Derniere Page;Panier (MAD);Statut\r\n';
     filteredVisitors.forEach((v) => {
-      csv += `"${v.customerName || v.ipHashShort}","${v.city}","${v.country}","${v.device}","${v.referrer}","${v.firstSeen}","${v.lastSeen}",${v.isOnline ? 'OUI' : 'NON'},${v.pageCount},"${v.durationFormatted}","${v.landingPage.pathname}","${v.currentPage.pathname}",${v.cartValue},"${v.status}"\r\n`;
+      csv += `"${v.customerName || v.ipHashShort}";"${v.city}";"${v.country}";"${v.device}";"${v.referrer}";${v.intentScore};${v.pageCount};"${v.durationFormatted}";"${v.landingPage.pathname}";"${v.currentPage.pathname}";${v.cartValue};"${v.status}"\r\n`;
     });
-
-    const encoded = encodeURI(csv);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = encoded;
-    a.download = `NAY_Clients_Visiteurs_Entrants_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
+    a.href = url;
+    a.download = `NAY_Sessions_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
-    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
 
+  const selectedWaPhone = selectedVisitor
+    ? formatWaPhone(selectedVisitor.rawCustomerPhone || selectedVisitor.customerPhone)
+    : null;
+
   return (
-    <div className="space-y-6">
-      {/* ── 1. REAL-TIME TELEMETRY RIBBON (SHOPIFY POLARIS LIVE PODS) ───────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {/* Stat 1: Live Now */}
-        <div className="rounded-xl p-4 sm:p-4.5 bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-white/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:border-slate-300 dark:hover:border-white/[0.16] transition-all flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5 text-[11px]">
-                <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-100 dark:border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <Radio size={14} strokeWidth={2.5} className="animate-pulse" />
+    <div className="space-y-5">
+      {/* ── 1. ACTIONABLE CART RECOVERY DESK (Only when active carts exist) ── */}
+      {stats.recoverableCarts.length > 0 && (
+        <div className="rounded-2xl bg-white dark:bg-[#0b0f18] border border-slate-200/90 dark:border-white/[0.08] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] p-4 sm:p-5 space-y-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-[#111827] border border-sky-200/80 dark:border-white/[0.09] text-[#0284c7] dark:text-[#38bdf8] flex items-center justify-center shrink-0">
+                <ShoppingCart size={15} />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                    File de relance prioritaire
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border border-sky-400/25">
+                    {stats.recoverableCarts.length} panier{stats.recoverableCarts.length > 1 ? 's' : ''} non finalisé{stats.recoverableCarts.length > 1 ? 's' : ''}
+                  </span>
                 </div>
-                En direct
-              </span>
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-              </span>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  Triés par montant et intention d&apos;achat — ouvrez une fiche pour personnaliser et envoyer la relance WhatsApp.
+                </p>
+              </div>
             </div>
-            <div className="text-2xl sm:text-[28px] font-mono font-black tracking-tight text-slate-900 dark:text-white tabular-nums leading-none mt-2">
-              {stats.online}
-            </div>
-            {/* Shopify Micro-Meter */}
-            <div className="w-full bg-slate-100 dark:bg-white/[0.06] h-[2.5px] rounded-full overflow-hidden mt-3">
-              <div
-                className="h-full bg-emerald-500 rounded-full transition-all duration-700"
-                style={{ width: `${Math.min(100, Math.max(15, stats.online * 20))}%` }}
-              />
-            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter(statusFilter === 'CART' ? 'ALL' : 'CART');
+                setSortBy('cartValue');
+                setCurrentPage(1);
+              }}
+              className="h-8 px-3 rounded-xl bg-slate-100 dark:bg-[#121826] hover:bg-sky-500/15 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.09] text-[11px] font-semibold cursor-pointer self-start sm:self-auto whitespace-nowrap"
+            >
+              {statusFilter === 'CART' ? 'Voir toutes les sessions' : `Filtrer les ${stats.recoverableCarts.length} paniers`}
+            </button>
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-2.5 pt-2 border-t border-slate-100 dark:border-white/[0.05] font-mono flex items-center justify-between">
-            <span>Visiteurs connectés</span>
-            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/10">Actif</span>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            {stats.recoverableCarts.slice(0, 3).map((cart) => {
+              const waPhone = formatWaPhone(cart.rawCustomerPhone || cart.customerPhone);
+              const firstTpl = buildRecoveryTemplates(cart)[0];
+              return (
+                <div
+                  key={`rec-${cart.id}`}
+                  onClick={() => setSelectedVisitor(cart)}
+                  className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.07] hover:border-sky-400/40 transition-colors cursor-pointer flex flex-col justify-between gap-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                          {cart.customerName || `Session #${cart.ipHashShort}`}
+                        </span>
+                      </div>
+                      <div className="text-[10.5px] text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">
+                        {cart.city} · {cart.referrer} · {formatTimeAgo(cart.lastSeen)}
+                      </div>
+                    </div>
+                    <span className="font-mono text-xs font-bold text-[#0284c7] dark:text-[#38bdf8] shrink-0 tabular-nums">
+                      {formatMAD(cart.cartValue)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60 dark:border-white/[0.05]">
+                    <span className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
+                      {cart.cartItems?.[0]?.name || cart.productsViewed?.[0]?.name || `${cart.pageCount} pages consultées`}
+                    </span>
+                    {waPhone ? (
+                      <a
+                        href={`https://wa.me/${waPhone}?text=${encodeURIComponent(firstTpl.text)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-semibold shrink-0 transition-colors"
+                      >
+                        <MessageCircle size={10} />
+                        <span>Relancer</span>
+                      </a>
+                    ) : (
+                      <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                        Score {cart.intentScore}/100
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
+      )}
 
-        {/* Stat 2: Active Carts */}
-        <div className="rounded-xl p-4 sm:p-4.5 bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-white/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:border-slate-300 dark:hover:border-white/[0.16] transition-all flex flex-col justify-between">
+      {/* ── 2. MAIN SESSIONS & BEHAVIOR REGISTRY ────────────────────────────── */}
+      <div className="rounded-2xl bg-white dark:bg-[#0b0f18] border border-slate-200/90 dark:border-white/[0.08] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] shadow-2xs overflow-hidden">
+        {/* Header */}
+        <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-white/[0.06] flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
           <div>
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5 text-[11px]">
-                <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-100 dark:border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                  <ShoppingCart size={14} strokeWidth={2.5} />
-                </div>
-                Paniers en cours
-              </span>
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                {stats.withCart} paniers
-              </span>
-            </div>
-            <div className="text-2xl sm:text-[28px] font-mono font-black tracking-tight text-slate-900 dark:text-white tabular-nums leading-none mt-2">
-              {formatMAD(stats.totalCartValue)}
-            </div>
-            {/* Shopify Micro-Meter */}
-            <div className="w-full bg-slate-100 dark:bg-white/[0.06] h-[2.5px] rounded-full overflow-hidden mt-3">
-              <div
-                className="h-full bg-amber-500 rounded-full transition-all duration-700"
-                style={{ width: `${Math.min(100, Math.max(10, (stats.withCart / Math.max(1, stats.total)) * 100))}%` }}
-              />
-            </div>
-          </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-2.5 pt-2 border-t border-slate-100 dark:border-white/[0.05] font-mono flex items-center justify-between">
-            <span>Valeur active</span>
-            <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold">À relancer</span>
-          </div>
-        </div>
-
-        {/* Stat 3: Moroccan Cities */}
-        <div className="rounded-xl p-4 sm:p-4.5 bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-white/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:border-slate-300 dark:hover:border-white/[0.16] transition-all flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5 text-[11px]">
-                <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-100 dark:border-sky-500/20 text-[#0ea5e9] dark:text-[#38bdf8] flex items-center justify-center shrink-0">
-                  <MapPin size={14} strokeWidth={2.5} />
-                </div>
-                Couverture Villes
-              </span>
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-sky-500/10 text-[#0ea5e9] dark:text-[#38bdf8] border border-sky-500/20">
-                Maroc MA
-              </span>
-            </div>
-            <div className="text-2xl sm:text-[28px] font-mono font-black tracking-tight text-slate-900 dark:text-white tabular-nums leading-none mt-2">
-              {uniqueCities.length} <span className="text-xs font-semibold text-slate-400 font-sans">villes</span>
-            </div>
-            {/* Shopify Micro-Meter */}
-            <div className="w-full bg-slate-100 dark:bg-white/[0.06] h-[2.5px] rounded-full overflow-hidden mt-3">
-              <div
-                className="h-full bg-sky-500 rounded-full transition-all duration-700"
-                style={{ width: `${Math.min(100, Math.max(20, (uniqueCities.length / 30) * 100))}%` }}
-              />
-            </div>
-          </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-2.5 pt-2 border-t border-slate-100 dark:border-white/[0.05] font-mono truncate">
-            {uniqueCities.slice(0, 3).join(', ') || 'Casablanca, Rabat...'}
-          </div>
-        </div>
-
-        {/* Stat 4: Pages / Session */}
-        <div className="rounded-xl p-4 sm:p-4.5 bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-white/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:border-slate-300 dark:hover:border-white/[0.16] transition-all flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5 text-[11px]">
-                <div className="w-7 h-7 rounded-lg bg-purple-50 dark:bg-purple-500/15 border border-purple-100 dark:border-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                  <Eye size={14} strokeWidth={2.5} />
-                </div>
-                Pages / session
-              </span>
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
-                Engagement
-              </span>
-            </div>
-            <div className="text-2xl sm:text-[28px] font-mono font-black tracking-tight text-slate-900 dark:text-white tabular-nums leading-none mt-2">
-              {stats.avgPages}
-            </div>
-            {/* Shopify Micro-Meter */}
-            <div className="w-full bg-slate-100 dark:bg-white/[0.06] h-[2.5px] rounded-full overflow-hidden mt-3">
-              <div
-                className="h-full bg-purple-500 rounded-full transition-all duration-700"
-                style={{ width: `${Math.min(100, Math.max(15, (parseFloat(stats.avgPages) / 8) * 100))}%` }}
-              />
-            </div>
-          </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-2.5 pt-2 border-t border-slate-100 dark:border-white/[0.05] font-mono truncate">
-            {stats.mobile} mobiles ({stats.total > 0 ? Math.round((stats.mobile / stats.total) * 100) : 0}%) · {stats.desktop} PC
-          </div>
-        </div>
-      </div>
-
-      {/* ── 2. MAIN REGISTRY TABLE CONTAINER ─────────────────────────────────── */}
-      <div className="rounded-xl bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-white/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.04)] overflow-hidden">
-        {/* Table Header & Controls */}
-        <div className="p-4 sm:p-5 border-b border-slate-200/80 dark:border-white/[0.06] flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-          <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Registre des sessions visiteurs
+                Sessions &amp; parcours clients
               </h3>
-              <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#1c2333] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08]">
-                {filteredVisitors.length} sessions
+              <span className="font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08] tabular-nums">
+                {filteredVisitors.length} affichée{filteredVisitors.length > 1 ? 's' : ''}
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Historique télémétrique des sessions en direct : provenance, géolocalisation, navigation et statut panier
+              Source d&apos;acquisition, ville, pages consultées, score d&apos;intention et valeur panier en temps réel.
             </p>
           </div>
 
-          {/* Quick Actions (Refresh & Export) */}
           <div className="flex items-center gap-2 w-full lg:w-auto">
             <button
+              type="button"
               onClick={onRefresh}
               disabled={isRefreshing}
-              className="h-8.5 px-3 rounded-lg border border-slate-200/90 dark:border-white/[0.1] bg-white dark:bg-[#151c2e] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1e2942] text-xs font-semibold transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-2xs"
-              title="Actualiser le flux des visiteurs"
+              className="h-8.5 px-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0e131f] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#151c2c] text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />
+              <RefreshCw size={13} className={isRefreshing ? 'animate-spin text-[#0ea5e9]' : 'text-slate-400'} />
               <span>Actualiser</span>
             </button>
 
             <button
+              type="button"
               onClick={handleExportVisitorsCSV}
-              className="h-8.5 px-3.5 rounded-lg bg-slate-900 hover:bg-black text-white dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100 text-xs font-bold transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="h-8.5 px-3.5 rounded-xl bg-[#0ea5e9] hover:bg-[#0284c7] text-white text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Download size={13} />
               <span>Exporter CSV</span>
@@ -342,305 +367,306 @@ export default function VisitorsRegistrySection({
           </div>
         </div>
 
-        {/* Filters & Search Row */}
-        <div className="p-3 sm:p-3.5 border-b border-slate-200/80 dark:border-white/[0.06] bg-slate-50/70 dark:bg-[#0c101c] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          {/* Search Bar */}
-          <div className="relative flex-1 max-w-sm">
-            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        {/* Search & Multi-Facet Filters */}
+        <div className="p-3 sm:p-4 border-b border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-[#080c14] flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2.5">
+          <div className="relative flex-1 max-w-md">
+            <Search size={13.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Filtrer par ville, provenance, page, ID..."
+              placeholder="Rechercher ville, source, parfum consulté, nom ou ID..."
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full h-8.5 pl-8 pr-7 rounded-lg border border-slate-200/90 dark:border-white/[0.1] bg-white dark:bg-[#151c2e] text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#0ea5e9] font-mono"
+              className="w-full h-9 pl-9 pr-8 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#070a11] text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0ea5e9]"
             />
             {search && (
               <button
+                type="button"
                 onClick={() => setSearch('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
               >
-                ✕
+                <X size={13} />
               </button>
             )}
           </div>
 
-          {/* City Filter & Sort Dropdowns */}
           <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={sourceFilter}
+              onChange={(e) => {
+                setSourceFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="h-9 px-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#070a11] text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0ea5e9] cursor-pointer font-medium"
+            >
+              <option value="ALL">Tous les canaux ({uniqueSources.length})</option>
+              {uniqueSources.map((src) => (
+                <option key={src} value={src}>{src}</option>
+              ))}
+            </select>
+
             <select
               value={cityFilter}
               onChange={(e) => {
                 setCityFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="h-8.5 px-3 rounded-lg border border-slate-200/90 dark:border-white/[0.1] bg-white dark:bg-[#151c2e] text-xs text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer font-medium"
+              className="h-9 px-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#070a11] text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0ea5e9] cursor-pointer font-medium"
             >
-              <option value="ALL">Toutes les villes</option>
+              <option value="ALL">Toutes les villes ({uniqueCities.length})</option>
               {uniqueCities.map((city) => (
-                <option key={city} value={city}>
-                  {city}
-                </option>
+                <option key={city} value={city}>{city}</option>
               ))}
             </select>
 
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="h-8.5 px-3 rounded-lg border border-slate-200/90 dark:border-white/[0.1] bg-white dark:bg-[#151c2e] text-xs text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer font-medium"
+              className="h-9 px-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#070a11] text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0ea5e9] cursor-pointer font-medium"
             >
-              <option value="recent">Plus récents d&apos;abord</option>
-              <option value="pages">Plus de pages vues</option>
-              <option value="duration">Plus longue durée</option>
+              <option value="recent">Plus récents</option>
+              <option value="intent">Intention d&apos;achat</option>
               <option value="cartValue">Panier le plus élevé</option>
+              <option value="pages">Plus de pages vues</option>
+              <option value="duration">Durée la plus longue</option>
             </select>
           </div>
         </div>
 
-        {/* Status Filter Segment Bar */}
-        <div className="px-3.5 py-2 border-b border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-[#111827] flex items-center gap-1.5 overflow-x-auto text-xs" style={{ scrollbarWidth: 'none' }}>
+        {/* Segment Pills */}
+        <div className="px-4 py-2.5 border-b border-slate-100 dark:border-white/[0.06] flex items-center gap-1.5 overflow-x-auto text-xs" style={{ scrollbarWidth: 'none' }}>
           {[
-            { id: 'ALL', label: `Tous (${visitors.length})` },
-            { id: 'ONLINE', label: `En direct (${stats.online})` },
-            { id: 'CART', label: `Paniers (${stats.withCart})` },
-            { id: 'PURCHASED', label: `Acheteurs (${stats.purchased})` },
-            { id: 'MOBILE', label: `Mobiles (${stats.mobile})` },
+            { id: 'ALL', label: `Toutes (${visitors.length})` },
+            { id: 'ONLINE', label: `En ligne (${stats.online})` },
+            { id: 'CART', label: `Paniers à relancer (${stats.withCart})` },
+            { id: 'HOT', label: `Forte intention (${stats.hotLeads})` },
+            { id: 'PURCHASED', label: `Convertis (${stats.purchased})` },
+            { id: 'MOBILE', label: `Mobile (${stats.mobile})` },
             { id: 'DESKTOP', label: `Desktop (${stats.desktop})` },
-          ].map((pill) => (
-            <button
-              key={pill.id}
-              onClick={() => {
-                setStatusFilter(pill.id as any);
-                setCurrentPage(1);
-              }}
-              className={`h-7.5 px-3 rounded-lg text-xs font-mono transition-all whitespace-nowrap cursor-pointer ${
-                statusFilter === pill.id
-                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.05]'
-              }`}
-            >
-              {pill.label}
-            </button>
-          ))}
+          ].map((pill) => {
+            const active = statusFilter === pill.id;
+            return (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(pill.id as any);
+                  setCurrentPage(1);
+                }}
+                className={`h-7.5 px-3 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer border ${
+                  active
+                    ? pill.id === 'CART'
+                      ? 'bg-[#0ea5e9] text-white border-[#0ea5e9]'
+                      : pill.id === 'PURCHASED'
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 border-slate-900 dark:border-white'
+                    : 'bg-slate-50 dark:bg-white/[0.03] text-slate-600 dark:text-slate-400 border-slate-200/80 dark:border-white/[0.08] hover:border-sky-400/40'
+                }`}
+              >
+                {pill.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* ── 3. VISITOR DATA TABLE ────────────────────────────────────────── */}
+        {/* Data Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-200/80 dark:border-white/[0.06] bg-slate-50/80 dark:bg-white/[0.02] text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <th className="py-3 px-3.5">Session / Client</th>
-                <th className="py-3 px-3">Localisation</th>
-                <th className="py-3 px-3">Acquisition</th>
-                <th className="py-3 px-3">Page d&apos;entrée ➔ Actuelle</th>
-                <th className="py-3 px-3 text-center">Pages / Durée</th>
-                <th className="py-3 px-3 text-center">Panier & Intention</th>
-                <th className="py-3 px-3.5 text-right">Action</th>
+              <tr className="border-b border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th className="py-3 px-4">Session / Client</th>
+                <th className="py-3 px-3">Ville</th>
+                <th className="py-3 px-3">Canal</th>
+                <th className="py-3 px-3">Parcours (Entrée → Actuelle)</th>
+                <th className="py-3 px-3 text-center">Engagement</th>
+                <th className="py-3 px-3 text-center">Intention &amp; Panier</th>
+                <th className="py-3 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.04] text-slate-700 dark:text-slate-300">
+            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05] text-slate-700 dark:text-slate-300">
               {paginatedVisitors.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400 font-mono">
-                    <Users size={24} className="mx-auto mb-2 opacity-30 text-slate-400" />
-                    <p className="font-semibold text-xs">Aucun visiteur ne correspond à ces critères</p>
-                    <p className="text-[11px] mt-1 text-slate-500">Essayez d&apos;ajuster vos filtres de recherche ou de période</p>
+                  <td colSpan={7} className="py-14 text-center text-slate-400">
+                    <Users size={22} className="mx-auto mb-2 opacity-35" />
+                    <p className="font-semibold text-xs text-slate-600 dark:text-slate-300">Aucune session ne correspond à ces filtres</p>
+                    <p className="text-[11px] mt-1 text-slate-500">Modifiez votre période ou réinitialisez les filtres actifs.</p>
                   </td>
                 </tr>
               ) : (
-                paginatedVisitors.map((v) => (
-                  <tr
-                    key={v.id}
-                    onClick={() => setSelectedVisitor(v)}
-                    className="hover:bg-slate-50/90 dark:hover:bg-[#161f33] transition-colors cursor-pointer group"
-                  >
-                    {/* Column 1: Client & Status */}
-                    <td className="py-3 px-3.5">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
-                          {v.device === 'Mobile' ? (
-                            <Smartphone size={13} />
-                          ) : v.device === 'Tablet' ? (
-                            <Tablet size={13} />
-                          ) : (
-                            <Monitor size={13} />
-                          )}
-                        </div>
-
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-xs font-semibold text-slate-900 dark:text-white group-hover:text-[#0ea5e9] transition-colors">
-                              {v.customerName ? v.customerName : `#${v.ipHashShort}`}
-                            </span>
-                            {v.customerPhone && (
-                              <span className="text-[10px] text-slate-400 font-mono">
-                                ({v.customerPhone})
-                              </span>
-                            )}
+                paginatedVisitors.map((v) => {
+                  const waPhone = formatWaPhone(v.rawCustomerPhone || v.customerPhone);
+                  return (
+                    <tr
+                      key={v.id}
+                      onClick={() => setSelectedVisitor(v)}
+                      className="hover:bg-sky-500/[0.03] dark:hover:bg-white/[0.025] transition-colors cursor-pointer group"
+                    >
+                      {/* Session */}
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#111827] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0">
+                            {v.device === 'Mobile' ? <Smartphone size={13} /> : v.device === 'Tablet' ? <Tablet size={13} /> : <Monitor size={13} />}
                           </div>
-
-                          <div className="flex items-center gap-1.5 mt-0.5">
-                            {v.isOnline ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                LIVE
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono text-xs font-semibold text-slate-900 dark:text-white group-hover:text-[#0ea5e9] transition-colors">
+                                {v.customerName ? v.customerName : `#${v.ipHashShort}`}
                               </span>
-                            ) : (
-                              <span className="text-[10px] text-slate-400 font-mono">
-                                {formatTimeAgo(v.lastSeen)}
-                              </span>
-                            )}
-
-                            <span className="text-slate-300 dark:text-slate-600 font-mono">·</span>
-                            <span className="text-[10px] text-slate-400 font-mono">
-                              {v.device}
-                            </span>
+                              {v.customerPhone && (
+                                <span className="text-[10px] text-slate-400 font-mono">({v.customerPhone})</span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-0.5 text-[10px] font-mono text-slate-400">
+                              {v.isOnline ? (
+                                <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                  Actif
+                                </span>
+                              ) : (
+                                <span>{formatTimeAgo(v.lastSeen)}</span>
+                              )}
+                              <span>·</span>
+                              <span>{v.device}</span>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    {/* Column 2: Moroccan City */}
-                    <td className="py-3 px-3">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-slate-900 dark:text-white text-xs">
-                          {v.city}
+                      {/* City */}
+                      <td className="py-3 px-3">
+                        <div className="font-semibold text-slate-900 dark:text-white text-xs">{v.city}</div>
+                        <div className="text-[10px] text-slate-400 font-mono">{v.country}</div>
+                      </td>
+
+                      {/* Channel */}
+                      <td className="py-3 px-3">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-medium border border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200">
+                          {v.referrer}
                         </span>
-                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">MA</span>
-                      </div>
-                      <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                        {v.country}
-                      </div>
-                    </td>
+                        <div className="text-[10px] text-slate-400 font-mono mt-0.5 truncate max-w-[130px]">
+                          {v.sourceCategory}
+                        </div>
+                      </td>
 
-                    {/* Column 3: Traffic Acquisition Source */}
-                    <td className="py-3 px-3">
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono border border-slate-200 dark:border-white/[0.08] bg-slate-100/80 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300">
-                        {v.referrer}
-                      </span>
-                      <div className="text-[10px] text-slate-400 font-mono mt-0.5 truncate max-w-[120px]">
-                        {v.sourceCategory}
-                      </div>
-                    </td>
-
-                    {/* Column 4: Landing Page & Current Page */}
-                    <td className="py-3 px-3 max-w-[240px]">
-                      <div className="space-y-0.5">
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate flex items-center gap-1">
-                          <span className="text-[9px] uppercase font-mono text-slate-400">in:</span>
-                          <span className="truncate">
+                      {/* Journey */}
+                      <td className="py-3 px-3 max-w-[250px]">
+                        <div className="space-y-0.5">
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            <span className="text-[9.5px] font-mono uppercase text-slate-400 mr-1">Entrée</span>
                             {v.landingPage.title}
-                          </span>
-                        </div>
-                        <div className="text-xs font-semibold text-slate-900 dark:text-white truncate flex items-center gap-1">
-                          <span className="text-[9px] uppercase font-mono text-[#0ea5e9]">now:</span>
-                          <span className="truncate text-slate-900 dark:text-slate-100">
+                          </div>
+                          <div className="text-xs font-medium text-slate-900 dark:text-slate-100 truncate">
+                            <span className="text-[9.5px] font-mono uppercase text-[#0ea5e9] mr-1">Actuelle</span>
                             {v.currentPage.title}
-                          </span>
+                          </div>
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    {/* Column 5: Page Views & Session Time */}
-                    <td className="py-3 px-3 text-center">
-                      <div className="font-mono font-semibold text-slate-900 dark:text-white text-xs">
-                        {v.pageCount} {v.pageCount > 1 ? 'pages' : 'page'}
-                      </div>
-                      <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                        {v.durationFormatted}
-                      </div>
-                    </td>
-
-                    {/* Column 6: Intent & Cart */}
-                    <td className="py-3 px-3 text-center">
-                      {v.hasPurchased ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-semibold border border-purple-200 dark:border-purple-900/60 bg-purple-500/10 text-purple-600 dark:text-purple-400">
-                          <CheckCircle2 size={10} />
-                          <span>Converti</span>
-                        </span>
-                      ) : v.hasCart || v.cartValue > 0 ? (
-                        <div className="flex flex-col items-center gap-1">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold border border-amber-200 dark:border-amber-900/60 bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                            <ShoppingCart size={10} />
-                            <span>{formatMAD(v.cartValue)}</span>
-                          </span>
-                          {(v.rawCustomerPhone || v.customerPhone) && (
-                            <a
-                              href={`https://wa.me/212${(v.rawCustomerPhone || v.customerPhone || '').replace(/\D/g, '').replace(/^212/, '').replace(/^0/, '')}?text=${encodeURIComponent(
-                                `Bonjour ${v.customerName || ''} ! Nous avons remarqué que vous n'avez pas finalisé votre panier sur NAY Parfums (${formatMAD(v.cartValue)}). Profitez aujourd'hui de la Livraison Express Gratuite avec le code NAYEXPRESS ! https://nayparfum.ma`
-                              )}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[9px] font-mono font-medium transition-colors"
-                              title="Relancer le panier sur WhatsApp"
-                            >
-                              <MessageCircle size={9} />
-                              <span>Relance</span>
-                            </a>
-                          )}
+                      {/* Engagement */}
+                      <td className="py-3 px-3 text-center">
+                        <div className="font-mono font-semibold text-slate-900 dark:text-white text-xs tabular-nums">
+                          {v.pageCount} {v.pageCount > 1 ? 'pages' : 'page'}
                         </div>
-                      ) : v.productsViewed.length > 0 ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-[#1c1c21] border border-slate-200 dark:border-slate-800">
-                          <Eye size={10} />
-                          <span>{v.productsViewed.length} parfums</span>
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-mono text-slate-400">
-                          Navigation
-                        </span>
-                      )}
-                    </td>
+                        <div className="text-[10px] text-slate-400 font-mono mt-0.5 tabular-nums">
+                          {v.durationFormatted}
+                        </div>
+                      </td>
 
-                    {/* Column 7: Inspect Action */}
-                    <td className="py-3 px-3.5 text-right">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedVisitor(v);
-                        }}
-                        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-slate-200/90 dark:border-white/[0.1] bg-white dark:bg-[#1a2338] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#222e48] hover:text-[#0ea5e9] dark:hover:text-[#38bdf8] text-xs font-semibold shadow-2xs transition-all active:scale-95 cursor-pointer"
-                      >
-                        <span>Détails</span>
-                        <ArrowRight size={10} />
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                      {/* Intent & Cart */}
+                      <td className="py-3 px-3 text-center">
+                        {v.hasPurchased ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
+                            <CheckCircle2 size={11} />
+                            <span>Commande validée</span>
+                          </span>
+                        ) : v.hasCart || v.cartValue > 0 ? (
+                          <div className="flex flex-col items-center gap-1">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-mono font-bold bg-sky-500/12 text-[#0284c7] dark:text-[#38bdf8] border border-sky-400/25 tabular-nums">
+                              <ShoppingCart size={10.5} />
+                              <span>{formatMAD(v.cartValue)}</span>
+                            </span>
+                            {waPhone && (
+                              <a
+                                href={`https://wa.me/${waPhone}?text=${encodeURIComponent(buildRecoveryTemplates(v)[0].text)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[9.5px] font-semibold transition-colors"
+                              >
+                                <MessageCircle size={9.5} />
+                                <span>Relancer WA</span>
+                              </a>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="inline-flex flex-col items-center gap-1">
+                            <div className="flex items-center gap-1.5 text-[10.5px] font-mono">
+                              <span className={`font-semibold tabular-nums ${v.intentScore >= 55 ? 'text-[#0284c7] dark:text-[#38bdf8]' : 'text-slate-500 dark:text-slate-400'}`}>
+                                {v.intentScore}/100
+                              </span>
+                              {v.productsViewed.length > 0 && (
+                                <span className="text-slate-400">· {v.productsViewed.length} fiche{v.productsViewed.length > 1 ? 's' : ''}</span>
+                              )}
+                            </div>
+                            <div className="w-16 h-1 rounded-full bg-slate-200 dark:bg-white/[0.08] overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${v.intentScore >= 55 ? 'bg-[#0ea5e9]' : 'bg-slate-400 dark:bg-slate-500'}`}
+                                style={{ width: `${v.intentScore}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </td>
+
+                      {/* Action */}
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedVisitor(v);
+                          }}
+                          className="inline-flex items-center gap-1 h-7.5 px-2.5 rounded-lg border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#111726] text-slate-700 dark:text-slate-200 hover:border-sky-400/50 hover:text-[#0ea5e9] text-[11px] font-semibold transition-colors cursor-pointer"
+                        >
+                          <span>Parcours</span>
+                          <ArrowRight size={11} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
 
-        {/* ── 4. PAGINATION BAR ──────────────────────────────────────────────── */}
+        {/* Pagination */}
         {filteredVisitors.length > pageSize && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 border-t border-slate-100 dark:border-white/[0.06] text-xs font-mono">
-            <div className="text-neutral-500 dark:text-neutral-400">
-              Affichage de <strong className="text-neutral-900 dark:text-white">{(currentPage - 1) * pageSize + 1}</strong> à{' '}
-              <strong className="text-neutral-900 dark:text-white">
-                {Math.min(currentPage * pageSize, filteredVisitors.length)}
-              </strong>{' '}
-              sur <strong className="text-neutral-900 dark:text-white">{filteredVisitors.length}</strong>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-100 dark:border-white/[0.06] text-xs font-mono">
+            <div className="text-slate-500 dark:text-slate-400">
+              <strong className="text-slate-900 dark:text-white">{(currentPage - 1) * pageSize + 1}</strong>–
+              <strong className="text-slate-900 dark:text-white">{Math.min(currentPage * pageSize, filteredVisitors.length)}</strong> sur{' '}
+              <strong className="text-slate-900 dark:text-white">{filteredVisitors.length}</strong>
             </div>
-
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <button
+                type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="h-7 px-2 rounded border border-slate-100 dark:border-white/[0.06] bg-white dark:bg-[#18181d] text-neutral-700 dark:text-neutral-300 disabled:opacity-40 cursor-pointer transition-colors hover:bg-neutral-50 dark:hover:bg-[#202026]"
+                className="h-7.5 px-2.5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0e131f] text-slate-700 dark:text-slate-300 disabled:opacity-40 cursor-pointer hover:border-sky-400/40"
               >
                 <ChevronLeft size={13} />
               </button>
-
-              <span className="px-2 text-xs font-mono text-neutral-600 dark:text-neutral-400">
+              <span className="px-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                 {currentPage} / {totalPages}
               </span>
-
               <button
+                type="button"
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
-                className="h-7 px-2 rounded border border-slate-100 dark:border-white/[0.06] bg-white dark:bg-[#18181d] text-neutral-700 dark:text-neutral-300 disabled:opacity-40 cursor-pointer transition-colors hover:bg-neutral-50 dark:hover:bg-[#202026]"
+                className="h-7.5 px-2.5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0e131f] text-slate-700 dark:text-slate-300 disabled:opacity-40 cursor-pointer hover:border-sky-400/40"
               >
                 <ChevronRight size={13} />
               </button>
@@ -649,233 +675,137 @@ export default function VisitorsRegistrySection({
         )}
       </div>
 
-      {/* ── 5. CLIENT JOURNEY INSPECTION SLIDE-OVER DRAWER (SHOPIFY POLARIS & VERCEL EXECUTIVE) ───── */}
+      {/* ── 3. SESSION JOURNEY & WHATSAPP RECOVERY DRAWER (Portaled z-[140]) ── */}
       {mounted && selectedVisitor && createPortal(
         <div
-          className="fixed inset-0 z-50 h-screen max-h-screen overflow-hidden bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex justify-end animate-in fade-in duration-200"
+          className="fixed inset-0 z-[140] h-screen max-h-screen overflow-hidden bg-slate-950/65 backdrop-blur-xs flex justify-end"
           onClick={() => setSelectedVisitor(null)}
         >
           <div
-            className="w-full sm:w-[580px] lg:w-[620px] h-screen max-h-screen bg-white dark:bg-[#0e1424] border-l border-slate-200/90 dark:border-white/[0.08] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] flex flex-col min-h-0 overflow-hidden animate-in slide-in-from-right duration-250"
+            className="w-full sm:w-[600px] lg:w-[640px] h-screen max-h-screen bg-[#f8fafc] dark:bg-[#070a11] border-l border-slate-200/90 dark:border-white/[0.08] shadow-2xl flex flex-col min-h-0 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Drawer Header */}
-            <div className="p-4 sm:p-5 border-b border-slate-200/80 dark:border-white/[0.08] bg-white/95 dark:bg-[#0e1424]/95 backdrop-blur-md flex items-center justify-between shrink-0">
+            {/* Header */}
+            <div className="px-5 py-4 border-b border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#0b0f18] flex items-center justify-between shrink-0 gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-50 to-indigo-50/70 dark:from-sky-500/10 dark:to-indigo-500/10 border border-sky-100 dark:border-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 shadow-xs">
-                  {selectedVisitor.device === 'Mobile' ? (
-                    <Smartphone size={18} className="stroke-[2.2]" />
-                  ) : (
-                    <Monitor size={18} className="stroke-[2.2]" />
-                  )}
+                <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-[#111827] border border-sky-200/80 dark:border-white/[0.09] text-[#0284c7] dark:text-[#38bdf8] flex items-center justify-center shrink-0">
+                  {selectedVisitor.device === 'Mobile' ? <Smartphone size={18} /> : <Monitor size={18} />}
                 </div>
-
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white font-mono tracking-tight truncate">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white font-mono truncate">
                       {selectedVisitor.customerName || `Session #${selectedVisitor.ipHashShort}`}
                     </h3>
-                    {selectedVisitor.isOnline && (
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        LIVE
-                      </span>
-                    )}
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-sky-500/12 text-[#0284c7] dark:text-[#38bdf8] border border-sky-400/25">
+                      Score {computeIntentScore(selectedVisitor)}/100
+                    </span>
                   </div>
-
-                  <div className="flex items-center gap-1.5 mt-1 text-[11px] font-mono flex-wrap">
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-300 border border-slate-200/60 dark:border-white/[0.06]">
-                      <MapPin size={10} className="text-slate-400" />
-                      <span>{selectedVisitor.city}, {selectedVisitor.country}</span>
+                  <div className="flex items-center gap-1.5 mt-1 text-[11px] font-mono text-slate-500 dark:text-slate-400 flex-wrap">
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin size={10} />
+                      {selectedVisitor.city}, {selectedVisitor.country}
                     </span>
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-50/80 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-100 dark:border-sky-500/20">
-                      <Globe size={10} className="text-sky-500" />
-                      <span className="truncate max-w-[150px]">{selectedVisitor.referrer}</span>
+                    <span>·</span>
+                    <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-200">
+                      <Globe size={10} className="text-[#0ea5e9]" />
+                      {selectedVisitor.referrer}
                     </span>
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-400 border border-slate-200/60 dark:border-white/[0.06]">
-                      {selectedVisitor.device}
-                    </span>
+                    <span>·</span>
+                    <span>{selectedVisitor.device}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                {selectedVisitor.cartValue > 0 && (selectedVisitor.rawCustomerPhone || selectedVisitor.customerPhone) && (
-                  <a
-                    href={`https://wa.me/212${(selectedVisitor.rawCustomerPhone || selectedVisitor.customerPhone || '').replace(/\D/g, '').replace(/^212/, '').replace(/^0/, '')}?text=${encodeURIComponent(
-                      `Bonjour ${selectedVisitor.customerName || ''} ! Nous avons remarqué que vous n'avez pas finalisé votre panier sur NAY Parfums (${formatMAD(selectedVisitor.cartValue)}). Profitez dès aujourd'hui de la Livraison Express Gratuite avec le code NAYEXPRESS ! https://nayparfum.ma`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 h-8 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-mono font-semibold transition-all shadow-xs hover:scale-[1.02]"
-                    title="Relancer le panier sur WhatsApp"
-                  >
-                    <MessageCircle size={13} className="stroke-[2.2]" />
-                    <span>WhatsApp</span>
-                  </a>
-                )}
-
-                <button
-                  onClick={() => setSelectedVisitor(null)}
-                  className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 bg-slate-100/80 dark:bg-white/[0.05] hover:bg-slate-200 dark:hover:bg-white/[0.1] transition-colors flex items-center justify-center cursor-pointer"
-                  title="Fermer"
-                >
-                  <X size={16} />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedVisitor(null)}
+                className="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white bg-slate-100 dark:bg-white/[0.06] flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X size={16} />
+              </button>
             </div>
 
-            {/* Drawer Body (Scrollable) */}
-            <div className="p-4 sm:p-5 overflow-y-auto min-h-0 space-y-4 flex-1 text-xs" style={{ scrollbarWidth: 'thin' }}>
-              {/* Quick KPIs strip - 4 Shopify Polaris Micro-Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {/* Pages vues */}
-                <div className="p-3 rounded-xl bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-white/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col justify-between">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">Pages vues</span>
-                    <div className="w-6 h-6 rounded-md bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                      <Eye size={12} className="stroke-[2.2]" />
-                    </div>
-                  </div>
-                  <div className="mt-2 flex items-baseline justify-between">
-                    <span className="text-lg font-mono font-bold tabular-nums text-slate-900 dark:text-white">
-                      {selectedVisitor.pageCount}
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-400">pages</span>
-                  </div>
-                  <div className="mt-2 w-full h-[2.5px] rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden">
-                    <div
-                      className="h-full bg-indigo-500 rounded-full transition-all duration-500"
-                      style={{ width: `${Math.min(100, Math.max(15, (selectedVisitor.pageCount / 8) * 100))}%` }}
-                    />
+            {/* Body */}
+            <div className="p-5 overflow-y-auto min-h-0 space-y-5 flex-1 text-xs">
+              {/* 4-Column Session Summary Strip */}
+              <div className="rounded-xl bg-white dark:bg-[#0b0f18] border border-slate-200/80 dark:border-white/[0.08] grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-white/[0.06]">
+                <div className="p-3.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Pages vues</div>
+                  <div className="text-lg font-mono font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+                    {selectedVisitor.pageCount}
                   </div>
                 </div>
-
-                {/* Durée */}
-                <div className="p-3 rounded-xl bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-white/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col justify-between">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">Durée</span>
-                    <div className="w-6 h-6 rounded-md bg-sky-50 dark:bg-sky-500/10 border border-sky-100 dark:border-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center">
-                      <Clock size={12} className="stroke-[2.2]" />
-                    </div>
-                  </div>
-                  <div className="mt-2">
-                    <span className="text-base font-mono font-bold tabular-nums text-slate-900 dark:text-white truncate block">
-                      {selectedVisitor.durationFormatted}
-                    </span>
-                  </div>
-                  <div className="mt-2 w-full h-[2.5px] rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden">
-                    <div
-                      className="h-full bg-sky-500 rounded-full transition-all duration-500"
-                      style={{ width: `${Math.min(100, Math.max(20, (selectedVisitor.durationSeconds / 300) * 100))}%` }}
-                    />
+                <div className="p-3.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Durée</div>
+                  <div className="text-base font-mono font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+                    {selectedVisitor.durationFormatted}
                   </div>
                 </div>
-
-                {/* Panier */}
-                <div className="p-3 rounded-xl bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-white/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col justify-between">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">Panier</span>
-                    <div className="w-6 h-6 rounded-md bg-amber-50 dark:bg-amber-500/10 border border-amber-100 dark:border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                      <ShoppingCart size={12} className="stroke-[2.2]" />
-                    </div>
-                  </div>
-                  <div className="mt-2">
-                    <span className={`text-base font-mono font-bold tabular-nums truncate block ${selectedVisitor.cartValue > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white'}`}>
-                      {selectedVisitor.cartValue > 0 ? formatMAD(selectedVisitor.cartValue) : '0 MAD'}
-                    </span>
-                  </div>
-                  <div className="mt-2 w-full h-[2.5px] rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden">
-                    <div
-                      className="h-full bg-amber-500 rounded-full transition-all duration-500"
-                      style={{ width: `${selectedVisitor.cartValue > 0 ? Math.min(100, Math.max(30, (selectedVisitor.cartValue / 1000) * 100)) : 0}%` }}
-                    />
+                <div className="p-3.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Panier</div>
+                  <div className={`text-base font-mono font-bold mt-1 tabular-nums ${selectedVisitor.cartValue > 0 ? 'text-[#0284c7] dark:text-[#38bdf8]' : 'text-slate-900 dark:text-white'}`}>
+                    {selectedVisitor.cartValue > 0 ? formatMAD(selectedVisitor.cartValue) : '0 MAD'}
                   </div>
                 </div>
-
-                {/* Statut */}
-                <div className="p-3 rounded-xl bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-white/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col justify-between">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">Statut</span>
-                    <div className="w-6 h-6 rounded-md bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                      <Activity size={12} className="stroke-[2.2]" />
-                    </div>
-                  </div>
-                  <div className="mt-2">
+                <div className="p-3.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Statut</div>
+                  <div className="mt-1.5">
                     {selectedVisitor.hasPurchased ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                        <CheckCircle2 size={11} className="stroke-[2.5]" />
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+                        <CheckCircle2 size={11} />
                         Converti
                       </span>
-                    ) : selectedVisitor.hasCart ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                        <ShoppingBag size={11} className="stroke-[2.5]" />
-                        Panier
-                      </span>
-                    ) : selectedVisitor.isOnline ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
-                        <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />
-                        En direct
+                    ) : selectedVisitor.hasCart || selectedVisitor.cartValue > 0 ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-sky-500/12 text-[#0284c7] dark:text-[#38bdf8]">
+                        <ShoppingBag size={11} />
+                        Panier actif
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-slate-100 dark:bg-white/[0.05] text-slate-500 dark:text-slate-400 border border-slate-200/60 dark:border-white/[0.06]">
-                        Terminé
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300">
+                        <Activity size={11} />
+                        Exploration
                       </span>
                     )}
-                  </div>
-                  <div className="mt-2 w-full h-[2.5px] rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${
-                        selectedVisitor.hasPurchased ? 'bg-emerald-500 w-full' :
-                        selectedVisitor.hasCart ? 'bg-amber-500 w-3/4' :
-                        selectedVisitor.isOnline ? 'bg-sky-500 w-1/2' : 'bg-slate-300 dark:bg-slate-700 w-1/4'
-                      }`}
-                    />
                   </div>
                 </div>
               </div>
 
-              {/* Cart Items if present */}
+              {/* Cart Items */}
               {selectedVisitor.cartItems && selectedVisitor.cartItems.length > 0 && (
-                <div className="p-4 rounded-xl border border-amber-200/80 dark:border-amber-500/20 bg-gradient-to-br from-amber-50/40 via-white to-amber-50/20 dark:from-amber-500/[0.04] dark:via-[#111827] dark:to-[#111827] shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-3">
+                <div className="p-4 rounded-xl bg-white dark:bg-[#0b0f18] border border-slate-200/80 dark:border-white/[0.08] space-y-3">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-amber-100/80 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-400 flex items-center justify-center">
-                        <ShoppingCart size={14} className="stroke-[2.2]" />
-                      </div>
-                      <span className="font-bold text-slate-900 dark:text-white text-xs">
-                        Panier actif ({selectedVisitor.cartItems.length} article{selectedVisitor.cartItems.length > 1 ? 's' : ''})
-                      </span>
-                    </div>
-                    <span className="font-mono font-bold text-amber-600 dark:text-amber-400 text-sm">
+                    <span className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-2">
+                      <ShoppingCart size={14} className="text-[#0ea5e9]" />
+                      Articles dans le panier ({selectedVisitor.cartItems.length})
+                    </span>
+                    <span className="font-mono font-bold text-[#0284c7] dark:text-[#38bdf8] text-sm tabular-nums">
                       {formatMAD(selectedVisitor.cartValue)}
                     </span>
                   </div>
-
                   <div className="space-y-2">
                     {selectedVisitor.cartItems.map((it: any, idx: number) => (
-                      <div key={idx} className="flex items-center justify-between bg-white dark:bg-[#141c30] p-3 rounded-lg border border-slate-200/80 dark:border-white/[0.08] shadow-xs">
+                      <div key={idx} className="flex items-center justify-between bg-slate-50 dark:bg-[#070a11] p-2.5 rounded-lg border border-slate-200/70 dark:border-white/[0.06]">
                         <div className="flex items-center gap-2.5 min-w-0">
                           {it.image ? (
-                            <div className="w-9 h-9 relative rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0 border border-slate-200 dark:border-slate-700">
+                            <div className="w-9 h-9 relative rounded-lg overflow-hidden bg-slate-100 dark:bg-[#111827] shrink-0 border border-slate-200 dark:border-white/[0.08]">
                               <Image src={it.image} alt={it.name || 'Parfum'} fill className="object-cover" />
                             </div>
                           ) : (
-                            <div className="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                              <ShoppingBag size={16} />
+                            <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-[#111827] text-slate-400 flex items-center justify-center shrink-0">
+                              <ShoppingBag size={15} />
                             </div>
                           )}
                           <div className="min-w-0">
-                            <div className="font-semibold text-slate-900 dark:text-white text-xs truncate max-w-[220px]">
-                              {it.name || 'Parfum de Luxe'}
+                            <div className="font-semibold text-slate-900 dark:text-white text-xs truncate max-w-[260px]">
+                              {it.name || 'Parfum'}
                             </div>
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                              Qté : {it.quantity || 1} · {it.size || '100ml'}
+                            <div className="text-[10px] text-slate-500 font-mono">
+                              Qté {it.quantity || 1} · {it.size || '100ml'}
                             </div>
                           </div>
                         </div>
-                        <div className="font-mono font-bold text-slate-900 dark:text-white text-xs shrink-0 pl-2">
-                          {formatMAD(it.price || 299)}
+                        <div className="font-mono font-bold text-slate-900 dark:text-white text-xs tabular-nums">
+                          {formatMAD(it.price || 0)}
                         </div>
                       </div>
                     ))}
@@ -883,65 +813,125 @@ export default function VisitorsRegistrySection({
                 </div>
               )}
 
-              {/* Step-by-Step Chronological Journey */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between pb-1.5 border-b border-slate-200/80 dark:border-white/[0.08]">
-                  <h4 className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-md bg-sky-50 dark:bg-sky-500/10 border border-sky-100 dark:border-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center">
-                      <Compass size={12} className="stroke-[2.2]" />
+              {/* Interactive WhatsApp Recovery Composer */}
+              {!selectedVisitor.hasPurchased && (
+                <div className="p-4 rounded-xl bg-white dark:bg-[#0b0f18] border border-slate-200/80 dark:border-white/[0.08] space-y-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2">
+                      <MessageCircle size={14} className="text-emerald-500" />
+                      <h4 className="font-bold text-slate-900 dark:text-white text-xs">
+                        Message de relance WhatsApp
+                      </h4>
                     </div>
+                    <div className="flex items-center gap-1">
+                      {buildRecoveryTemplates(selectedVisitor).map((tpl) => (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          onClick={() => {
+                            setRecoveryTemplateId(tpl.id);
+                            setCustomRecoveryMessage(tpl.text);
+                          }}
+                          className={`px-2 py-1 rounded-lg text-[10.5px] font-semibold cursor-pointer transition-colors ${
+                            recoveryTemplateId === tpl.id
+                              ? 'bg-[#0ea5e9] text-white'
+                              : 'bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                        >
+                          {tpl.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <textarea
+                    rows={3}
+                    value={customRecoveryMessage}
+                    onChange={(e) => setCustomRecoveryMessage(e.target.value)}
+                    className="w-full p-3 rounded-xl bg-slate-50 dark:bg-[#070a11] border border-slate-200 dark:border-white/[0.08] text-xs text-slate-800 dark:text-slate-200 leading-relaxed focus:outline-none focus:border-[#0ea5e9] resize-none"
+                  />
+
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(customRecoveryMessage);
+                        setCopiedMessage(true);
+                        setTimeout(() => setCopiedMessage(false), 2000);
+                      }}
+                      className="h-8 px-3 rounded-lg bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {copiedMessage ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                      <span>{copiedMessage ? 'Message copié' : 'Copier le message'}</span>
+                    </button>
+
+                    {selectedWaPhone ? (
+                      <a
+                        href={`https://wa.me/${selectedWaPhone}?text=${encodeURIComponent(customRecoveryMessage)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="h-8 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors"
+                      >
+                        <Send size={12} />
+                        <span>Envoyer sur WhatsApp</span>
+                      </a>
+                    ) : (
+                      <span className="text-[10.5px] text-slate-400">
+                        Numéro non renseigné — copiez le modèle pour votre CRM.
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Chronological Navigation Path */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between pb-1.5 border-b border-slate-200/80 dark:border-white/[0.07]">
+                  <h4 className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-2">
+                    <Compass size={13} className="text-[#0ea5e9]" />
                     <span>Parcours de navigation ({selectedVisitor.journey.length} étapes)</span>
                   </h4>
-                  <span className="text-[10px] text-slate-400 font-mono inline-flex items-center gap-1 bg-slate-100 dark:bg-white/[0.04] px-2 py-0.5 rounded-full border border-slate-200/60 dark:border-white/[0.06]">
-                    Entrée ➔ Dernière page
+                  <span className="text-[10px] font-mono text-slate-400">
+                    Entrée → Dernière page
                   </span>
                 </div>
 
-                <div className="relative pl-6 space-y-3">
-                  {/* Vertical Illuminated Gradient Line */}
-                  <div className="absolute left-[11px] top-3 bottom-3 w-0.5 bg-gradient-to-b from-sky-400 via-indigo-400 to-emerald-400 dark:from-sky-500 dark:via-indigo-500 dark:to-emerald-500 rounded-full" />
-
+                <div className="relative pl-6 space-y-2.5">
+                  <div className="absolute left-[11px] top-3 bottom-3 w-px bg-slate-200 dark:bg-white/[0.12]" />
                   {selectedVisitor.journey.map((step, idx) => {
                     const isFirst = idx === 0;
                     const isLast = idx === selectedVisitor.journey.length - 1;
-
                     return (
-                      <div key={idx} className="relative group">
-                        {/* Step Circle Pin */}
+                      <div key={idx} className="relative">
                         <div
-                          className={`absolute -left-6 top-2.5 w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-mono font-bold shadow-xs transition-transform group-hover:scale-110 z-10 ${
-                            isFirst
-                              ? 'bg-sky-500 text-white ring-4 ring-sky-100 dark:ring-sky-500/20'
-                              : isLast
-                              ? 'bg-emerald-500 text-white ring-4 ring-emerald-100 dark:ring-emerald-500/20 animate-pulse'
-                              : 'bg-white dark:bg-[#111827] border-2 border-indigo-400 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400'
+                          className={`absolute -left-6 top-2.5 w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-mono font-bold z-10 ${
+                            isLast
+                              ? 'bg-[#0ea5e9] text-white'
+                              : isFirst
+                              ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950'
+                              : 'bg-white dark:bg-[#0b0f18] border border-slate-300 dark:border-white/20 text-slate-500 dark:text-slate-300'
                           }`}
                         >
                           {step.step}
                         </div>
-
-                        {/* Step Card */}
-                        <div className="p-3.5 rounded-xl bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-white/[0.08] shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:border-sky-300 dark:hover:border-sky-500/40 hover:shadow-md transition-all space-y-2">
+                        <div className="p-3 rounded-xl bg-white dark:bg-[#0b0f18] border border-slate-200/80 dark:border-white/[0.07] space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-semibold text-slate-900 dark:text-white text-xs truncate">
                               {step.title}
                             </span>
-                            <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 font-mono bg-slate-50 dark:bg-white/[0.03] px-2 py-0.5 rounded border border-slate-100 dark:border-white/[0.04] shrink-0">
+                            <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 font-mono shrink-0">
                               <Clock size={9} />
                               {new Date(step.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                             </span>
                           </div>
-
-                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-white/[0.04] text-[10px]">
-                            <span className="font-mono text-slate-500 dark:text-slate-400 truncate max-w-[260px] bg-slate-100/70 dark:bg-white/[0.04] px-1.5 py-0.5 rounded">
-                              {step.pathname}
-                            </span>
+                          <div className="flex items-center justify-between gap-2 text-[10px]">
+                            <span className="font-mono text-slate-400 truncate max-w-[320px]">{step.pathname}</span>
                             <Link
                               href={step.pathname}
                               target="_blank"
-                              className="text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 font-mono font-medium flex items-center gap-1 hover:underline shrink-0"
+                              className="text-[#0284c7] dark:text-[#38bdf8] hover:underline font-mono inline-flex items-center gap-1 shrink-0"
                             >
-                              <span>Visiter</span>
+                              <span>Ouvrir</span>
                               <ExternalLink size={10} />
                             </Link>
                           </div>
@@ -952,57 +942,49 @@ export default function VisitorsRegistrySection({
                 </div>
               </div>
 
-              {/* Marketing Recommendation Box */}
-              <div className="p-4 rounded-xl border border-indigo-200/80 dark:border-indigo-500/20 bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/40 dark:from-indigo-950/25 dark:via-[#111827] dark:to-sky-950/15 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-md bg-indigo-100 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                      <Sparkles size={12} className="stroke-[2.2]" />
-                    </div>
-                    <span className="font-bold text-slate-900 dark:text-white text-xs">Diagnostic télémétrique</span>
+              {/* Products Viewed Tags */}
+              {selectedVisitor.productsViewed.length > 0 && (
+                <div className="p-4 rounded-xl bg-white dark:bg-[#0b0f18] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
+                  <div className="text-[10.5px] font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                    <Layers size={11} className="text-[#0ea5e9]" />
+                    <span>Parfums consultés ({selectedVisitor.productsViewed.length})</span>
                   </div>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
-                    LIVE
-                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedVisitor.productsViewed.map((pv) => (
+                      <Link
+                        key={pv.slug}
+                        href={`/fr/product/${pv.slug}`}
+                        target="_blank"
+                        className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.08] hover:border-sky-400/50 text-[11px] font-medium text-slate-800 dark:text-slate-200 inline-flex items-center gap-1"
+                      >
+                        <span>{pv.name}</span>
+                        <span className="text-[10px] text-slate-400">({pv.brand})</span>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-                <p className="text-slate-600 dark:text-slate-300 text-[11.5px] leading-relaxed">
-                  {selectedVisitor.hasPurchased
-                    ? 'Client acheteur confirmé. Parcours d\'achat fluide avec une excellente conversion depuis sa source d\'acquisition.'
-                    : selectedVisitor.hasCart
-                    ? 'Visiteur à fort potentiel d\'achat ayant placé des parfums au panier sans finaliser le paiement. Un message WhatsApp ou une offre spéciale peut déclencher la conversion.'
-                    : selectedVisitor.productsViewed.length > 0
-                    ? `Visiteur intéressé par la parfumerie (${selectedVisitor.productsViewed.map((p) => p.name).join(', ')}). Idéal pour le reciblage.`
-                    : 'Visiteur en phase de découverte générale de la marque.'}
-                </p>
-              </div>
+              )}
             </div>
 
-            {/* Drawer Footer */}
-            <div className="p-3.5 sm:p-4 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#0c101c]/90 backdrop-blur-md flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] text-slate-400 font-mono">
-                  Session ID :
-                </span>
-                <button
-                  onClick={() => {
-                    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                      navigator.clipboard.writeText(selectedVisitor.id);
-                      setCopiedId(true);
-                      setTimeout(() => setCopiedId(false), 2000);
-                    }
-                  }}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-300 font-mono text-[10px] border border-slate-200/70 dark:border-white/[0.08] transition-colors cursor-pointer"
-                  title="Copier l'ID de session"
-                >
-                  <span>{selectedVisitor.id.slice(0, 14)}...</span>
-                  {copiedId ? <Check size={10} className="text-emerald-500" /> : <Copy size={10} className="text-slate-400" />}
-                </button>
-              </div>
+            {/* Footer */}
+            <div className="px-5 py-3.5 border-t border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#0b0f18] flex items-center justify-between shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(selectedVisitor.id);
+                  setCopiedId(true);
+                  setTimeout(() => setCopiedId(false), 2000);
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-300 font-mono text-[10.5px] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer"
+              >
+                <span>ID : {selectedVisitor.id.slice(0, 14)}</span>
+                {copiedId ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
+              </button>
 
               <button
+                type="button"
                 onClick={() => setSelectedVisitor(null)}
-                className="h-8 px-4 bg-slate-900 hover:bg-black text-white dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100 rounded-lg text-xs font-semibold transition-all shadow-xs cursor-pointer"
+                className="h-8.5 px-4 bg-slate-900 hover:bg-black text-white dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200 rounded-xl text-xs font-semibold cursor-pointer"
               >
                 Fermer
               </button>

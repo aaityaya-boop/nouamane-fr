@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 import {
-  Sparkles,
+  Loader2,
   Award,
   Compass,
   ArrowRight,
@@ -78,7 +78,7 @@ export default function SharedResultPage({
         <Header />
         <main className="flex-1 flex items-center justify-center p-6">
           <div className="text-center space-y-3">
-            <Sparkles className="animate-spin text-sky-500 mx-auto" size={32} />
+            <Loader2 className="animate-spin text-sky-500 mx-auto" size={32} />
             <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
               {isAr ? 'جارٍ تحميل البصمة العطرية...' : 'Chargement de l\'ADN Olfactif...'}
             </p>

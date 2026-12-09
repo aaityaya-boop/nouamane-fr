@@ -1,9 +1,23 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
-import { X, Sparkles, ShoppingBag, Mail, Send, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X, ArrowRight, Check, ShoppingBag, Loader2 } from 'lucide-react';
+
+function broadcastFloatingWidgetsHidden(hidden: boolean) {
+  if (typeof window === 'undefined') return;
+  const w = window as unknown as { __nayOverlayCount?: number };
+  const current = w.__nayOverlayCount ?? 0;
+  const next = hidden ? current + 1 : Math.max(0, current - 1);
+  w.__nayOverlayCount = next;
+  document.body.dataset.hideFloatingWidgets = next > 0 ? 'true' : 'false';
+  window.dispatchEvent(
+    new CustomEvent('nay-floating-widgets-toggle', { detail: { hidden: next > 0 } })
+  );
+}
 
 export default function WelcomePopup() {
   const pathname = usePathname();
@@ -13,7 +27,6 @@ export default function WelcomePopup() {
   const dismissedRef = useRef(false);
 
   useEffect(() => {
-    // Check if user has dismissed the welcome popup in this session/device
     try {
       const hasSeenPopup = localStorage.getItem('nay_welcome_newsletter_seen_v3');
       if (hasSeenPopup) {
@@ -23,7 +36,6 @@ export default function WelcomePopup() {
       // Ignore private browsing storage errors
     }
 
-    // Allow manual open via query param ?offer=nayday or ?welcome=true
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
       if (urlParams.get('offer') === 'nayday' || urlParams.get('welcome') === 'true') {
@@ -32,24 +44,23 @@ export default function WelcomePopup() {
       }
     }
 
-    // Listen for custom trigger event
     const handleOpenModal = () => {
       dismissedRef.current = false;
       setIsOpen(true);
     };
     window.addEventListener('open-welcome-offer', handleOpenModal);
 
-    // Exclude automated audit bots from auto-timer/scroll popup
     if (typeof window !== 'undefined') {
       const isAudit =
         navigator.webdriver === true ||
-        /moto g|Lighthouse|PageSpeed|Chrome-Lighthouse|HeadlessChrome|PTST|Googlebot/i.test(navigator.userAgent);
-      if (isAudit) return;
+        /moto g|Lighthouse|PageSpeed|Chrome-Lighthouse|HeadlessChrome|PTST|Googlebot/i.test(
+          navigator.userAgent
+        );
+      if (isAudit) return () => window.removeEventListener('open-welcome-offer', handleOpenModal);
     }
 
-    let timer: NodeJS.Timeout | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-    // Show popup after user scrolls > 25% or after 6 seconds
     const handleScroll = () => {
       if (dismissedRef.current) return;
       const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
@@ -75,7 +86,7 @@ export default function WelcomePopup() {
     };
   }, []);
 
-  const closePopup = () => {
+  const closePopup = useCallback(() => {
     dismissedRef.current = true;
     setIsOpen(false);
     try {
@@ -83,17 +94,26 @@ export default function WelcomePopup() {
     } catch {
       // Ignore storage errors
     }
-  };
+  }, []);
 
-  // Close on Escape key press
+  // Lock body scroll, hide floating chat/WhatsApp widgets, and bind Escape while open
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    broadcastFloatingWidgetsHidden(true);
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closePopup();
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      broadcastFloatingWidgetsHidden(false);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, closePopup]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,173 +147,260 @@ export default function WelcomePopup() {
   const isEnglish = locale === 'en';
 
   const t = {
-    badge: isArabic ? 'عرض الترحيب الحصري' : isEnglish ? 'EXCLUSIVE WELCOME PRIVILEGE' : 'OFFRE PRIVILÈGE DE BIENVENUE',
-    title: isArabic ? 'عرض الترحيب' : isEnglish ? 'Welcome Privilege' : 'Offre de Bienvenue',
-    discount: '-10%',
-    discountSub: isArabic ? 'على طلبكم الخاص' : isEnglish ? 'ON YOUR ORDER' : 'SUR VOTRE COMMANDE',
-    condition: isArabic
-      ? 'اشترك في نشرتنا البريدية لتصلك قسيمة الترحيب الحصرية 10%- تلقائياً عبر بريدك الإلكتروني (ابتداءً من عطرين).'
+    maison: isArabic ? 'دار NAY للعطور · الدار البيضاء' : 'MAISON NAY PARFUMS · CASABLANCA',
+    eyebrow: isArabic ? 'دعوة خاصة' : isEnglish ? 'Private Invitation' : 'Invitation Privée',
+    discount: '−10%',
+    headline: isArabic
+      ? 'على اختيارك الأول من عطور الدار'
       : isEnglish
-      ? 'Subscribe to our newsletter to automatically receive your 10% privilege discount by email (from 2 fragrances).'
-      : 'Inscrivez-vous à notre newsletter et recevez automatiquement votre code privilège de -10% par e-mail (dès 2 parfums d\'exception).',
-    placeholder: isArabic ? 'عنوان بريدك الإلكتروني' : isEnglish ? 'Your email address' : 'Votre adresse e-mail',
-    button: isArabic ? 'أرسل لي كود 10%-' : isEnglish ? 'Receive My 10% Code' : 'Recevoir mon code -10%',
+      ? 'On your first curated fragrance order'
+      : 'Sur votre première sélection',
+    tierNote: isArabic
+      ? 'ابتداءً من عطرين · صالح فوراً'
+      : isEnglish
+      ? 'From 2 bottles · Immediate code'
+      : 'Dès 2 flacons · Code immédiat',
+    description: isArabic
+      ? 'انضم إلى قائمة الدار الخاصة لتصلك قسيمة الترحيب عبر البريد الإلكتروني، مع أولوية الوصول إلى الإصدارات الجديدة.'
+      : isEnglish
+      ? 'Join the NAY private list to receive your welcome code by email, along with early access to new arrivals.'
+      : 'Rejoignez le cercle privé NAY pour recevoir votre code par e-mail, ainsi que nos nouveautés en avant-première.',
+    placeholder: isArabic ? 'بريدك الإلكتروني' : isEnglish ? 'Enter your email address' : 'Votre adresse e-mail',
+    button: isArabic ? 'استلام دعوة الخصم' : isEnglish ? 'Claim my −10% code' : 'Recevoir mon code −10%',
     loading: isArabic ? 'جاري الإرسال...' : isEnglish ? 'Sending...' : 'Envoi en cours...',
-    successTitle: isArabic ? 'تحقق من بريدك الإلكتروني !' : isEnglish ? 'Check your email inbox!' : 'Vérifiez votre boîte e-mail !',
+    dismiss: isArabic ? 'لا شكراً، متابعة التصفح' : isEnglish ? 'No thanks, continue browsing' : 'Non merci, continuer ma visite',
+    successTitle: isArabic ? 'تم إرسال دعوتك بنجاح' : isEnglish ? 'Your invitation is on its way' : 'Votre invitation est envoyée',
     successMsg: isArabic
-      ? 'تم إرسال كود التخفيض 10%- تلقائياً إلى بريدك الإلكتروني. تفقد صندوق الوارد والرسائل الترويجية.'
+      ? 'تفقد بريدك الإلكتروني للحصول على كود الخصم 10%- واستعماله مباشرة في سلة المشتريات.'
       : isEnglish
-      ? 'Your 10% privilege code has been sent automatically to your inbox. Check your emails to use it.'
-      : 'Votre code privilège de -10% vous a été envoyé automatiquement par e-mail. Vérifiez votre boîte de réception (et vos spams).',
-    shopBtn: isArabic ? 'تصفح العطور' : isEnglish ? 'Discover fragrances' : 'Découvrir la boutique',
+      ? 'Check your inbox for your −10% code and apply it directly at checkout.'
+      : 'Consultez votre boîte de réception pour récupérer votre code −10% et l’appliquer au panier.',
+    shopBtn: isArabic ? 'استكشاف المجموعة' : isEnglish ? 'Explore the collection' : 'Découvrir la collection',
     existsMsg: isArabic
-      ? 'أنت مسجل بالفعل! تم إعادة إرسال كود التخفيض إلى بريدك الإلكتروني.'
+      ? 'أنت مسجل بالفعل — أعدنا إرسال كود −10% إلى بريدك الإلكتروني.'
       : isEnglish
-      ? 'You are already registered! We have re-sent the discount code to your email.'
-      : 'Votre adresse e-mail est déjà inscrite. Le code privilège de -10% vous a été renvoyé !',
-    errorMsg: isArabic ? 'حدث خطأ. يرجى التأكد من صحة البريد الإلكتروني.' : isEnglish ? 'An error occurred. Please try again.' : 'Une erreur est survenue. Veuillez vérifier votre adresse e-mail.',
-    inspectionNotice: isArabic
-      ? 'توصيل 24/48 ساعة · الدفع عند الاستلام · حق المعاينة مكفول'
+      ? 'You are already on our list — we have re-sent your −10% code.'
+      : 'Vous faites déjà partie du cercle — votre code −10% vient d’être renvoyé.',
+    errorMsg: isArabic
+      ? 'يرجى التحقق من صحة عنوان البريد الإلكتروني.'
       : isEnglish
-      ? '24/48h delivery · Cash on delivery · Inspection guaranteed'
-      : 'Livraison 24/48h · Paiement à la livraison · Droit d\'inspection garanti',
-    close: isArabic ? 'إغلاق' : isEnglish ? 'Close' : 'Fermer'
+      ? 'Please enter a valid email address.'
+      : 'Veuillez vérifier votre adresse e-mail.',
+    g1Top: '24/48h',
+    g1Sub: isArabic ? 'توصيل المغرب' : isEnglish ? 'Morocco Delivery' : 'Livraison Maroc',
+    g2Top: 'COD',
+    g2Sub: isArabic ? 'الدفع عند الاستلام' : isEnglish ? 'Cash on Delivery' : 'Paiement livraison',
+    g3Top: '100%',
+    g3Sub: isArabic ? 'حق المعاينة' : isEnglish ? 'Inspection Right' : 'Contrôle au colis',
+    close: isArabic ? 'إغلاق' : isEnglish ? 'Close' : 'Fermer',
   };
 
-  if (!isOpen || pathname?.includes('/invoice') || pathname?.includes('/admin')) return null;
+  if (pathname?.includes('/invoice') || pathname?.includes('/admin')) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-300 print:hidden cursor-pointer"
-      onClick={closePopup}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="welcome-modal-title"
-    >
-      <div
-        className="relative w-full max-w-[430px] bg-white overflow-hidden rounded-[28px] shadow-2xl border border-sky-100 p-6 sm:p-8 animate-in zoom-in-95 duration-300 cursor-default"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Close Button */}
-        <button
-          type="button"
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22 }}
+          dir={isArabic ? 'rtl' : 'ltr'}
+          className="fixed inset-0 z-[115] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md print:hidden"
           onClick={closePopup}
-          className="absolute top-4 right-4 rtl:right-auto rtl:left-4 z-20 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer active:scale-95"
-          aria-label={t.close}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="welcome-modal-title"
         >
-          <X size={16} />
-        </button>
-
-        {/* MODAL HEADER: CLEAN WHITE & BRAND SKY BLUE */}
-        <div className="text-center">
-          {/* Brand Sky Blue Icon Circle */}
-          <div className="w-14 h-14 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#0ea5e9] mx-auto mb-4 shadow-xs">
-            <Sparkles size={24} className="text-[#0ea5e9]" />
-          </div>
-
-          {/* Privilege Badge */}
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-200/80 text-[10px] font-bold tracking-wider uppercase text-[#0284c7] mb-2.5">
-            <span>{t.badge}</span>
-          </div>
-
-          {/* Title */}
-          <h2
-            id="welcome-modal-title"
-            className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight"
+          <motion.div
+            initial={{ opacity: 0, y: 18, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.97 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[420px] rounded-[28px] overflow-hidden bg-[#FAF9F6] shadow-[0_32px_90px_-20px_rgba(2,12,27,0.55)] border border-[#E7E2D8]"
           >
-            {t.title}
-          </h2>
+            {/* Subtle Top Sky Blue Signature Hairline */}
+            <div className="h-[3px] w-full bg-gradient-to-r from-[#0284c7] via-[#0ea5e9] to-[#38bdf8]" />
 
-          {/* Big Discount In Brand Sky Blue */}
-          <div className="text-4xl sm:text-5xl font-black text-[#0ea5e9] tracking-tight my-1">
-            {t.discount}
-          </div>
+            {/* Close Button */}
+            <button
+              type="button"
+              onClick={closePopup}
+              className="absolute top-4 right-4 rtl:right-auto rtl:left-4 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-slate-900 text-slate-600 hover:text-white border border-[#E5E0D6] flex items-center justify-center transition-colors cursor-pointer active:scale-95"
+              aria-label={t.close}
+            >
+              <X size={15} strokeWidth={2} />
+            </button>
 
-          <div className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-2">
-            {t.discountSub}
-          </div>
-
-          {/* Value Proposition Description */}
-          <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed max-w-sm mx-auto font-medium">
-            {t.condition}
-          </p>
-        </div>
-
-        {/* FORM OR SUCCESS SCREEN */}
-        <div className="mt-5 space-y-4">
-          {status === 'success' ? (
-            <div className="p-5 rounded-2xl bg-sky-50/70 border border-sky-200 text-center space-y-3 animate-in fade-in zoom-in-95">
-              <div className="w-12 h-12 rounded-full bg-[#0ea5e9] text-white flex items-center justify-center mx-auto shadow-sm">
-                <CheckCircle2 size={24} />
+            {/* ── TOP INVITATION SECTION (EDITORIAL ATELIER HEADER) ── */}
+            <div className="px-6 pt-6 pb-5 bg-[#FAF9F6]">
+              {/* Authentic Maison NAY Crest & Location Line */}
+              <div className="flex items-center justify-center gap-3 mb-5">
+                <span className="h-px w-8 bg-[#D8D1C4]" />
+                <div className="w-9 h-9 rounded-full bg-white border border-[#E5E0D6] flex items-center justify-center shadow-2xs p-1.5">
+                  <Image
+                    src="/images/nay/nay-emblem.png"
+                    alt="Maison NAY Parfums"
+                    width={22}
+                    height={22}
+                    className="object-contain"
+                  />
+                </div>
+                <span className="h-px w-8 bg-[#D8D1C4]" />
               </div>
-              <div>
-                <h4 className="text-sm font-black text-slate-900">
-                  {t.successTitle}
-                </h4>
-                <p className="text-xs text-slate-600 leading-relaxed mt-1 font-medium">
-                  {t.successMsg}
-                </p>
+
+              <div className="text-center text-[9.5px] font-bold tracking-[0.22em] uppercase text-[#7A746B]">
+                {t.maison}
               </div>
-              <Link
-                href={`/${locale}/shop`}
-                onClick={closePopup}
-                className="w-full py-3.5 px-4 rounded-xl bg-[#0ea5e9] hover:bg-[#0284c7] text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-md transition-all active:scale-98"
-              >
-                <ShoppingBag size={14} />
-                <span>{t.shopBtn}</span>
-              </Link>
+
+              {/* Architectural Typographic Offer Lockup */}
+              <div className="mt-4 rounded-2xl bg-white border border-[#EAE5DC] p-4.5 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="shrink-0">
+                    <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#0284c7]">
+                      {t.eyebrow}
+                    </div>
+                    <div
+                      dir="ltr"
+                      className="text-[42px] sm:text-[46px] font-black tracking-[-0.04em] text-[#0F172A] leading-none mt-1 tabular-nums"
+                    >
+                      {t.discount}
+                    </div>
+                  </div>
+
+                  <div className="h-12 w-px bg-[#EAE5DC] shrink-0" />
+
+                  <div className="min-w-0 flex-1">
+                    <h2
+                      id="welcome-modal-title"
+                      className="text-[14px] sm:text-[15px] font-extrabold text-[#111827] leading-snug"
+                    >
+                      {t.headline}
+                    </h2>
+                    <div className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0284c7]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#0ea5e9] shrink-0" />
+                      <span className="truncate">{t.tierNote}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <p className="mt-4 text-center text-[12.5px] text-[#5B564E] leading-relaxed px-1">
+                {t.description}
+              </p>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-3">
-              <div className="relative flex items-center">
-                <Mail size={16} className="absolute left-3.5 rtl:left-auto rtl:right-3.5 text-slate-400 pointer-events-none" />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t.placeholder}
-                  disabled={status === 'loading'}
-                  className="w-full bg-slate-50/70 border border-slate-200 rounded-xl py-3 pl-10 pr-3 rtl:pl-3 rtl:pr-10 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0ea5e9] focus:ring-2 focus:ring-sky-100 focus:bg-white transition-all font-medium"
-                />
+
+            {/* ── CREATIVE EMBOSSED INVITATION PERFORATION DIVIDER ── */}
+            <div className="relative flex items-center bg-gradient-to-b from-[#FAF9F6] to-white h-5">
+              <span
+                aria-hidden="true"
+                className="w-5 h-5 rounded-full bg-[#EAE5DC] border border-[#DDD6C9] -ml-2.5 shrink-0"
+              />
+              <div className="flex-1 border-t border-dashed border-[#D8D1C4] mx-2" />
+              <span
+                aria-hidden="true"
+                className="w-5 h-5 rounded-full bg-[#EAE5DC] border border-[#DDD6C9] -mr-2.5 shrink-0"
+              />
+            </div>
+
+            {/* ── BOTTOM ACTION & GUARANTEES SECTION ── */}
+            <div className="px-6 pt-5 pb-6 bg-white">
+              {status === 'success' ? (
+                <div className="text-center space-y-3.5 py-1">
+                  <div className="w-11 h-11 rounded-full bg-[#0ea5e9] text-white flex items-center justify-center mx-auto shadow-[0_8px_20px_-6px_rgba(14,165,233,0.7)]">
+                    <Check size={20} strokeWidth={2.5} />
+                  </div>
+                  <div>
+                    <h3 className="text-[15px] font-extrabold text-[#111827]">{t.successTitle}</h3>
+                    <p className="text-xs text-[#6B655D] leading-relaxed mt-1">{t.successMsg}</p>
+                  </div>
+                  <Link
+                    href={`/${locale}/shop`}
+                    onClick={closePopup}
+                    className="w-full h-12 rounded-xl bg-[#0ea5e9] hover:bg-[#0284c7] text-white text-xs font-extrabold uppercase tracking-[0.1em] flex items-center justify-center gap-2 transition-colors shadow-[0_10px_22px_-8px_rgba(14,165,233,0.65)]"
+                  >
+                    <ShoppingBag size={14} />
+                    <span>{t.shopBtn}</span>
+                  </Link>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-2.5">
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={t.placeholder}
+                    disabled={status === 'loading'}
+                    className="w-full h-12 px-4 rounded-xl bg-[#FAF9F6] border border-[#E2DDD3] text-[15px] sm:text-sm text-[#111827] placeholder:text-[#9A948A] focus:outline-none focus:border-[#0ea5e9] focus:bg-white focus:ring-2 focus:ring-[#0ea5e9]/15 transition-all font-medium"
+                  />
+
+                  {status === 'exists' && (
+                    <p className="text-[11.5px] font-semibold text-[#0284c7] bg-sky-50 border border-sky-200/80 rounded-xl px-3 py-2 text-center">
+                      {t.existsMsg}
+                    </p>
+                  )}
+
+                  {status === 'error' && (
+                    <p className="text-[11.5px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-center">
+                      {t.errorMsg}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={status === 'loading'}
+                    className="w-full h-12 px-5 rounded-xl bg-[#0ea5e9] hover:bg-[#0284c7] text-white text-xs font-extrabold uppercase tracking-[0.1em] flex items-center justify-center gap-2 transition-all disabled:opacity-55 shadow-[0_10px_24px_-8px_rgba(14,165,233,0.65)] active:scale-[0.98] cursor-pointer"
+                  >
+                    {status === 'loading' ? (
+                      <>
+                        <Loader2 size={15} className="animate-spin" />
+                        <span>{t.loading}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>{t.button}</span>
+                        <ArrowRight size={15} className="rtl:rotate-180" />
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={closePopup}
+                    className="w-full pt-1 text-center text-[11.5px] font-medium text-[#8A847A] hover:text-[#111827] transition-colors cursor-pointer"
+                  >
+                    {t.dismiss}
+                  </button>
+                </form>
+              )}
+
+              {/* Perfectly Aligned 3-Column Maison Guarantees */}
+              <div className="mt-5 pt-4 border-t border-[#F0ECE4] grid grid-cols-3 divide-x divide-[#EAE5DC] rtl:divide-x-reverse text-center">
+                <div className="px-1.5">
+                  <div className="text-[11.5px] font-black text-[#111827] tabular-nums">{t.g1Top}</div>
+                  <div className="text-[9.5px] font-medium text-[#7A746B] mt-0.5 leading-tight">
+                    {t.g1Sub}
+                  </div>
+                </div>
+                <div className="px-1.5">
+                  <div className="text-[11.5px] font-black text-[#0284c7]">{t.g2Top}</div>
+                  <div className="text-[9.5px] font-medium text-[#7A746B] mt-0.5 leading-tight">
+                    {t.g2Sub}
+                  </div>
+                </div>
+                <div className="px-1.5">
+                  <div className="text-[11.5px] font-black text-[#111827] tabular-nums">{t.g3Top}</div>
+                  <div className="text-[9.5px] font-medium text-[#7A746B] mt-0.5 leading-tight">
+                    {t.g3Sub}
+                  </div>
+                </div>
               </div>
-
-              {status === 'exists' && (
-                <p className="text-sky-800 text-xs text-center font-medium bg-sky-50 p-2.5 rounded-xl border border-sky-200">
-                  {t.existsMsg}
-                </p>
-              )}
-
-              {status === 'error' && (
-                <p className="text-rose-600 text-xs text-center font-medium bg-rose-50 p-2.5 rounded-xl border border-rose-200">
-                  {t.errorMsg}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={status === 'loading'}
-                className="w-full py-3.5 px-4 bg-[#0ea5e9] hover:bg-[#0284c7] text-white rounded-xl font-black text-xs uppercase tracking-wider transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-md hover:shadow-lg shadow-sky-500/20 active:scale-98 cursor-pointer"
-              >
-                {status === 'loading' ? (
-                  <span>{t.loading}</span>
-                ) : (
-                  <>
-                    <Send size={14} className="rtl:rotate-180" />
-                    <span>{t.button}</span>
-                  </>
-                )}
-              </button>
-            </form>
-          )}
-
-          {/* REASSURANCE FOOTER */}
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[11px] text-slate-400 font-medium text-center">
-            <ShieldCheck size={13} className="text-[#0ea5e9] shrink-0" />
-            <span>{t.inspectionNotice}</span>
-          </div>
-        </div>
-      </div>
-    </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

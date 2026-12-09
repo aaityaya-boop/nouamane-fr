@@ -18,7 +18,6 @@ import {
   AlertCircle,
   ArrowRight,
   RefreshCw,
-  Sparkles,
   ShoppingBag,
   Check,
   Copy,
@@ -449,7 +448,7 @@ export default function SuiviClient({
                     }}
                     className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#0284c7] hover:text-[#0369a1] transition hover:underline cursor-pointer"
                   >
-                    <Sparkles size={14} />
+                    <ShieldCheck size={14} />
                     <span>Visualiser un exemple de suivi en direct</span>
                   </button>
                 </div>
@@ -710,7 +709,7 @@ export default function SuiviClient({
                 {/* Sceau Officiel de Garantie NAY */}
                 <div className="p-4 sm:p-5 rounded-2xl bg-sky-50/70 border border-sky-200/80 space-y-1.5">
                   <div className="flex items-center gap-2 text-[#0284c7] font-bold text-[12px]">
-                    <Sparkles size={15} />
+                    <Package size={15} />
                     <span>Garantie Sérénité NAY : Essayez avant de payer</span>
                   </div>
                   <p className="text-[12px] text-[#555] leading-relaxed">

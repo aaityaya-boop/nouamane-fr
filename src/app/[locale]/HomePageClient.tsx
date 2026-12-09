@@ -32,7 +32,6 @@ import {
   ShieldCheck,
   Gift,
   BadgeCheck,
-  Sparkles,
   Flame,
   Leaf,
   Sun,

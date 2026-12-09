@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
-  Sparkles,
   Check,
   Droplets,
   ShieldCheck,
@@ -136,7 +135,7 @@ export default function ScentMatchDetailsModal({
             {/* Olfactory Pyramid (Full Notes Breakdown) */}
             <div className="space-y-4 bg-slate-50/80 dark:bg-slate-900/50 p-4 sm:p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800">
               <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                <Sparkles size={15} className="text-amber-500" />
+                <Droplets size={15} className="text-[#0284c7]" />
                 <span>{isAr ? 'الهرم العطري والتكوين' : 'Pyramide Olfactive Complète'}</span>
               </div>
 

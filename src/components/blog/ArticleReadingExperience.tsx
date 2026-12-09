@@ -9,8 +9,7 @@ import {
   ChevronDown,
   ChevronUp,
   Bookmark,
-  Clock,
-  Sparkles
+  Clock
 } from 'lucide-react';
 
 interface TocItem {

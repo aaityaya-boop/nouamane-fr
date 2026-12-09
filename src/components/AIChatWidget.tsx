@@ -15,7 +15,6 @@ import {
   ShieldCheck,
   Gem,
   Crown,
-  Sparkles,
   CheckCircle2,
   CornerDownLeft,
   ArrowRight,
@@ -345,7 +344,7 @@ export default function AIChatWidget() {
             {/* Top Cyan Glowing Line */}
             <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#0ea5e9] to-transparent shrink-0 opacity-80" />
 
-            {/* Header: HeyGen Minimal Utility Bar (+, Mode Pill, Close) */}
+            {/* Header: Maison NAY Concierge Utility Bar (+, Status Pill, Close) */}
             <div className="px-4 py-3 flex items-center justify-between border-b border-[#1b2434]/80 shrink-0">
               {/* New Conversation Button (+) */}
               <button
@@ -359,9 +358,11 @@ export default function AIChatWidget() {
               </button>
 
               {/* Center Mode / Status Pill */}
-              <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#161f2e]/80 border border-[#232f44] text-[11px] font-bold text-slate-300">
+              <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#161f2e]/80 border border-[#232f44] text-[11px] font-bold text-slate-200">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span className="tracking-wide">NAY AI Agent</span>
+                <span className="tracking-wide">
+                  {isArabic ? 'كونسيرج دار NAY' : isEnglish ? 'NAY Private Concierge' : 'Conciergerie NAY'}
+                </span>
               </div>
 
               {/* Close Button (✕) */}
@@ -378,23 +379,22 @@ export default function AIChatWidget() {
             {/* Messages & Hero Area */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               
-              {/* HEYGEN HERO GREETING WITH 3D MASCOT (Only shown at start) */}
+              {/* MAISON NAY CONCIERGE WELCOME (Only shown at start) */}
               {messages.length <= 1 && (
-                <div className="text-center pt-2 pb-2">
-                  {/* Glowing 3D Mascot Character */}
-                  <div className="relative mx-auto mb-3 flex items-center justify-center">
-                    <div className="absolute w-24 h-24 rounded-full bg-gradient-to-tr from-sky-500/25 via-cyan-400/20 to-amber-500/20 blur-xl pointer-events-none animate-pulse" />
-                    <div className="relative w-20 h-20 rounded-full overflow-hidden border-2 border-sky-400/60 shadow-[0_10px_30px_rgba(14,165,233,0.35)] bg-[#070e18]">
+                <div className="text-center pt-3 pb-2">
+                  {/* Authentic Maison NAY Crest Medallion */}
+                  <div className="relative mx-auto mb-3.5 flex items-center justify-center">
+                    <div className="relative w-16 h-16 rounded-2xl bg-white border border-sky-400/40 shadow-[0_12px_30px_-8px_rgba(14,165,233,0.45)] flex items-center justify-center p-3">
                       <Image
-                        src="/images/agent_avatar_head.png"
-                        alt="NAY AI Avatar"
-                        fill
-                        className="object-cover"
+                        src="/images/nay/nay-emblem.png"
+                        alt="Maison NAY Parfums"
+                        width={36}
+                        height={36}
+                        className="object-contain"
                         priority
                       />
                     </div>
-                    {/* Live Online Badge */}
-                    <span className="absolute bottom-0 right-1/2 translate-x-7 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-[#0c1017] shadow-xs" />
+                    <span className="absolute -bottom-1 right-1/2 translate-x-7 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0c1017] shadow-xs" />
                   </div>
 
                   {/* HeyGen-style Greeting Headline */}
@@ -449,13 +449,13 @@ export default function AIChatWidget() {
                       className={`flex gap-2.5 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
                       {m.role === 'assistant' && (
-                        <div className="w-7 h-7 rounded-full overflow-hidden relative border border-sky-400/60 shadow-xs shrink-0 mt-0.5 bg-[#070e18]">
+                        <div className="w-7 h-7 rounded-xl overflow-hidden relative border border-sky-400/40 shadow-xs shrink-0 mt-0.5 bg-white flex items-center justify-center p-1">
                           <Image
-                            src="/images/agent_avatar_head.png"
-                            alt="NAY AI"
-                            fill
-                            sizes="28px"
-                            className="object-cover"
+                            src="/images/nay/nay-emblem.png"
+                            alt="Maison NAY"
+                            width={18}
+                            height={18}
+                            className="object-contain"
                           />
                         </div>
                       )}
@@ -588,21 +588,21 @@ export default function AIChatWidget() {
                   {/* Typing Indicator */}
                   {isLoading && (
                     <div className="flex gap-2.5 justify-start items-center">
-                      <div className="w-7 h-7 rounded-full overflow-hidden relative border border-sky-400/60 shadow-xs shrink-0 bg-[#070e18]">
+                      <div className="w-7 h-7 rounded-xl overflow-hidden relative border border-sky-400/40 shadow-xs shrink-0 bg-white flex items-center justify-center p-1">
                         <Image
-                          src="/images/agent_avatar_head.png"
-                          alt="NAY AI"
-                          fill
-                          sizes="28px"
-                          className="object-cover"
+                          src="/images/nay/nay-emblem.png"
+                          alt="Maison NAY"
+                          width={18}
+                          height={18}
+                          className="object-contain"
                         />
                       </div>
                       <div className="px-4 py-2.5 rounded-2xl bg-[#131b28] border border-[#222f44] rounded-tl-xs flex items-center gap-2">
                         <div className="w-1.5 h-1.5 bg-sky-400 rounded-full animate-bounce" />
-                        <div className="w-1.5 h-1.5 bg-cyan-400 rounded-full animate-bounce [animation-delay:0.2s]" />
+                        <div className="w-1.5 h-1.5 bg-sky-300 rounded-full animate-bounce [animation-delay:0.2s]" />
                         <div className="w-1.5 h-1.5 bg-sky-400 rounded-full animate-bounce [animation-delay:0.4s]" />
                         <span className="text-[11.5px] text-slate-400 font-medium ml-1">
-                          {isArabic ? 'جارٍ إعداد الإجابة...' : 'NAY AI réfléchit...'}
+                          {isArabic ? 'جارٍ إعداد الإجابة...' : isEnglish ? 'Concierge is writing...' : 'Votre conseiller rédige...'}
                         </span>
                       </div>
                     </div>
@@ -743,9 +743,9 @@ export default function AIChatWidget() {
               </div>
 
               {/* Bottom Subtle Disclaimer & Privacy Disclosure */}
-              <div className="flex items-center justify-between text-[9.5px] text-slate-500 mt-2 px-1">
-                <span title="Assistance olfactive confidentielle - Aucune donnée personnelle n'est transmise aux modèles d'IA">
-                  {isArabic ? 'NAY AI · توجيه عطري محمي' : 'NAY AI · Conseil Olfactif Protégé'}
+              <div className="flex items-center justify-between text-[9.5px] text-slate-400 mt-2 px-1">
+                <span>
+                  {isArabic ? 'كونسيرج NAY · استشارة عطرية خاصة' : isEnglish ? 'NAY Concierge · Private Fragrance Advisory' : 'Conciergerie NAY · Conseil Olfactif Privé'}
                 </span>
                 <a
                   href={whatsappUrl}
@@ -768,7 +768,7 @@ export default function AIChatWidget() {
       </AnimatePresence>
 
       {/* ========================================================
-          LUXURY CIRCULAR FLOATING LAUNCHER (WHATSAPP-MATCHED AESTHETICS)
+          LUXURY CIRCULAR FLOATING CONCIERGE LAUNCHER
           ======================================================== */}
       <AnimatePresence>
         {!isOpen && !hiddenByOverlay && (
@@ -777,7 +777,7 @@ export default function AIChatWidget() {
               isProductPage ? 'hidden lg:flex' : 'flex'
             }`}
           >
-            {/* Flyout Luxury Tooltip on Hover (matching WhatsApp tooltip) */}
+            {/* Flyout Luxury Tooltip on Hover */}
             <AnimatePresence>
               {isLauncherHovered && (
                 <motion.div
@@ -789,52 +789,46 @@ export default function AIChatWidget() {
                   <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
                   <span>
                     {isArabic
-                      ? 'اسأل مستشار العطور الذكي'
+                      ? 'كونسيرج العطور · دار NAY'
                       : isEnglish
-                      ? 'Ask NAY AI Fragrance Concierge'
-                      : 'Conseiller IA Atelier NAY'}
+                      ? 'NAY Fragrance Concierge'
+                      : 'Conciergerie Atelier NAY'}
                   </span>
                 </motion.div>
               )}
             </AnimatePresence>
 
-            {/* Circular Floating Button (Identical Dimensions & Elegance to WhatsApp Button) */}
+            {/* Circular Floating Button with Authentic Maison NAY Crest */}
             <motion.button
               onClick={toggleChat}
               onMouseEnter={() => setIsLauncherHovered(true)}
               onMouseLeave={() => setIsLauncherHovered(false)}
-              aria-label="Ask NAY AI Agent"
-              className="relative flex items-center justify-center w-12 h-12 sm:w-[54px] sm:h-[54px] rounded-full bg-[#0c1017] hover:bg-[#0284c7] border border-[#232d42] hover:border-sky-400 shadow-[0_10px_28px_rgba(0,0,0,0.4)] text-white transition-colors duration-300 group cursor-pointer focus:outline-none"
+              aria-label={isArabic ? 'كونسيرج دار NAY' : isEnglish ? 'Open NAY Fragrance Concierge' : 'Ouvrir la Conciergerie NAY'}
+              className="relative flex items-center justify-center w-12 h-12 sm:w-[54px] sm:h-[54px] rounded-full bg-white hover:bg-sky-50 border border-[#E5E0D6] hover:border-[#0ea5e9] shadow-[0_10px_28px_rgba(15,23,42,0.18)] text-[#0F172A] transition-colors duration-300 group cursor-pointer focus:outline-none"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               initial={{ opacity: 0, scale: 0.5 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.4 }}
             >
-              {/* Subtle Concentric Pulse Ring (Matching WhatsApp animation) */}
-              <div className="absolute inset-0 rounded-full border border-sky-400/50 opacity-25 animate-ping pointer-events-none" />
-
-              {/* 3D Mascot Avatar Head */}
-              <div className="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden border border-sky-400/80 shrink-0 bg-[#070e18] shadow-xs">
+              {/* Authentic Maison NAY Crest */}
+              <div className="relative w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center">
                 <Image
-                  src="/images/agent_avatar_head.png"
-                  alt="NAY AI Avatar"
-                  fill
-                  sizes="32px"
+                  src="/images/nay/nay-emblem.png"
+                  alt="Maison NAY Concierge"
+                  width={26}
+                  height={26}
                   priority
-                  className="object-cover group-hover:scale-110 transition-transform duration-300"
+                  className="object-contain group-hover:scale-110 transition-transform duration-300"
                 />
               </div>
 
-              {/* Glowing Online Green Dot with Ping */}
-              <div className="absolute top-0 right-0 flex items-center justify-center">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0c1017]" />
-                <span className="absolute w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping opacity-75" />
-              </div>
+              {/* Subtle Live Online Indicator */}
+              <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-[#0ea5e9] ring-2 ring-white" />
 
               {/* Unread Notification Badge */}
               {hasUnread && (
-                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-rose-500 rounded-full border-2 border-[#0c1017]" />
+                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-rose-500 rounded-full border-2 border-white" />
               )}
             </motion.button>
           </div>

@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BookmarkPlus,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Code2,
+  Copy,
+  Cpu,
   Download,
-  Droplets,
   EyeOff,
   Layout,
   Loader2,
@@ -20,11 +23,14 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Share2,
+  Shuffle,
   Sliders,
-  Sparkles,
   Sun,
+  Terminal,
   Trash2,
   Type,
+  Undo2,
   Upload,
   UserCheck,
   Wrench,
@@ -45,11 +51,9 @@ import {
   AdminPillStyle,
   AdminRadiusStyle,
   AdminShadowLevel,
-  AdminSidebarPosition,
   AdminSidebarShape,
   AdminSidebarTone,
   AdminTableStyle,
-  AdminTaskbarPosition,
   AdminTaskbarStyle,
   useAdminTheme,
 } from '@/context/AdminThemeContext';
@@ -58,8 +62,12 @@ import {
   type PairedRecipeCategory,
   resolvePairedRecipePatch,
 } from './appearanceRecipes';
+import SidebarEnginePanel, {
+  SIDEBAR_MATERIALS,
+  SIDEBAR_SHAPES,
+} from './SidebarEnginePanel';
 
-type StudioTab = 'themes' | 'chrome' | 'ux' | 'comfort' | 'custom';
+type StudioTab = 'themes' | 'sidebar' | 'layout' | 'surfaces' | 'comfort' | 'custom';
 
 const FONT_OPTIONS: Array<{
   id: AdminFontChoice;
@@ -67,132 +75,179 @@ const FONT_OPTIONS: Array<{
   spec: string;
   previewFont: string;
 }> = [
-  { id: 'inter', label: 'Inter Précision', spec: 'Sans-serif SaaS', previewFont: 'var(--font-admin), sans-serif' },
+  { id: 'inter', label: 'Inter', spec: 'Sans-serif précision', previewFont: 'var(--font-admin), sans-serif' },
   { id: 'jakarta', label: 'Plus Jakarta Sans', spec: 'Géométrique moderne', previewFont: 'var(--font-admin-jakarta), sans-serif' },
-  { id: 'manrope', label: 'Manrope Studio', spec: 'Architectural épuré', previewFont: 'var(--font-admin-manrope), sans-serif' },
-  { id: 'dm_sans', label: 'DM Sans', spec: 'Minimalisme digital', previewFont: 'var(--font-admin-dm), sans-serif' },
-  { id: 'serif', label: 'Playfair Display', spec: 'Éditorial haute couture', previewFont: 'var(--font-admin-serif), Georgia, serif' },
-  { id: 'cormorant', label: 'Cormorant Garamond', spec: 'Luxe classique Maison', previewFont: 'var(--font-admin-cormorant), Georgia, serif' },
-  { id: 'mono', label: 'JetBrains Mono', spec: 'Tabulaire technique', previewFont: 'var(--font-admin-mono), monospace' },
+  { id: 'manrope', label: 'Manrope', spec: 'Architectural épuré', previewFont: 'var(--font-admin-manrope), sans-serif' },
+  { id: 'dm_sans', label: 'DM Sans', spec: 'Minimaliste net', previewFont: 'var(--font-admin-dm), sans-serif' },
+  { id: 'serif', label: 'Playfair Display', spec: 'Éditorial maison', previewFont: 'var(--font-admin-serif), Georgia, serif' },
+  { id: 'cormorant', label: 'Cormorant Garamond', spec: 'Haute parfumerie', previewFont: 'var(--font-admin-cormorant), Georgia, serif' },
+  { id: 'mono', label: 'JetBrains Mono', spec: 'Technique tabulaire', previewFont: 'var(--font-admin-mono), monospace' },
   { id: 'system', label: 'Système Natif', spec: 'SF Pro / Segoe UI', previewFont: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
 ];
 
-const SIZE_STEPS: Array<{ label: string; px: number }> = [
-  { label: 'Compact', px: 14 },
-  { label: 'Standard', px: 16 },
-  { label: 'Confort', px: 17 },
-  { label: 'Grand', px: 18 },
-];
-
-const BLUR_STEPS: Array<{ label: string; px: number }> = [
-  { label: 'Léger', px: 10 },
-  { label: 'Équilibré', px: 20 },
-  { label: 'Liquide iOS', px: 28 },
-  { label: 'Profond', px: 38 },
-];
-
-const OPACITY_STEPS: Array<{ label: string; pct: number }> = [
-  { label: 'Cristal Léger', pct: 38 },
-  { label: 'Porcelaine iOS', pct: 62 },
-  { label: 'Givré Doux', pct: 74 },
-  { label: 'Mat Satiné', pct: 86 },
+const LAYOUT_BLUEPRINTS: Array<{
+  id: string;
+  label: string;
+  desc: string;
+  patch: Partial<AdminDesignConfig>;
+  kind: 'floating' | 'docked' | 'right' | 'focus' | 'compact';
+}> = [
+  {
+    id: 'floating',
+    label: 'Flottant Moderne',
+    desc: 'Menu gauche détaché + en-tête flottant',
+    kind: 'floating',
+    patch: {
+      sidebarHidden: false,
+      sidebarPosition: 'left',
+      sidebarShape: 'floating',
+      headbarStyle: 'floating',
+      taskbarStyle: 'floating_dock',
+      taskbarShowOnDesktop: false,
+      contentWidth: 'wide',
+      density: 'comfortable',
+    },
+  },
+  {
+    id: 'docked',
+    label: 'Bureau Ancré',
+    desc: 'Barres collées bord à bord, zéro marge',
+    kind: 'docked',
+    patch: {
+      sidebarHidden: false,
+      sidebarPosition: 'left',
+      sidebarShape: 'docked',
+      headbarStyle: 'docked',
+      taskbarStyle: 'windows_bar',
+      taskbarShowOnDesktop: false,
+      contentWidth: 'wide',
+    },
+  },
+  {
+    id: 'right',
+    label: 'Navigation à Droite',
+    desc: 'Menu à droite, contenu principal à gauche',
+    kind: 'right',
+    patch: {
+      sidebarHidden: false,
+      sidebarPosition: 'right',
+      sidebarShape: 'floating',
+      headbarStyle: 'floating',
+      taskbarShowOnDesktop: false,
+    },
+  },
+  {
+    id: 'focus',
+    label: 'Focus Plein Écran',
+    desc: 'Sans barre latérale + dock discret en bas',
+    kind: 'focus',
+    patch: {
+      sidebarHidden: true,
+      headbarStyle: 'compact_slim',
+      taskbarStyle: 'floating_dock',
+      taskbarShowOnDesktop: true,
+      taskbarShowLabels: true,
+      contentWidth: 'full',
+    },
+  },
+  {
+    id: 'compact',
+    label: 'Poste Haute Densité',
+    desc: 'Largeur 100%, menu étroit et lignes denses',
+    kind: 'compact',
+    patch: {
+      sidebarHidden: false,
+      sidebarPosition: 'left',
+      sidebarShape: 'docked',
+      sidebarWidthPx: 242,
+      headbarStyle: 'compact_slim',
+      headbarHeightPx: 46,
+      taskbarStyle: 'none',
+      taskbarShowOnDesktop: false,
+      contentWidth: 'full',
+      density: 'compact',
+      rootFontSizePx: 14,
+      tableStyle: 'striped',
+    },
+  },
 ];
 
 const HEADBAR_OPTIONS: Array<{
   id: AdminHeadbarStyle;
   label: string;
   desc: string;
-  pillText: string;
-  previewKind: 'glass' | 'floating' | 'split' | 'docked' | 'dark' | 'accent' | 'slim' | 'minimal' | 'aurora' | 'double' | 'ink' | 'centerpill' | 'architect';
+  previewKind: 'glass' | 'floating' | 'split' | 'docked' | 'dark' | 'accent' | 'slim' | 'minimal' | 'double' | 'ink' | 'centerpill' | 'architect';
 }> = [
-  { id: 'liquid_glass', label: 'Liquid Glass iOS 27', desc: 'Verre réfracté, flou élevé & reflet spéculaire', pillText: 'Verre', previewKind: 'glass' },
-  { id: 'floating', label: 'Capsule Flottante', desc: 'Barre suspendue avec bordure givrée douce', pillText: 'Flottant', previewKind: 'floating' },
-  { id: 'capsule_split', label: 'Capsules Séparées', desc: 'En-tête léger transparent avec îlots détachés', pillText: 'Îlots', previewKind: 'split' },
-  { id: 'translucent_frosted', label: 'Cristal Givré Doux', desc: 'Verre laiteux haute transparence & aura fine', pillText: 'Givré', previewKind: 'glass' },
-  { id: 'glass_pill_center', label: 'Pilule Verre Centrée', desc: 'En-tête panoramique centré en pilule macOS', pillText: 'Centré', previewKind: 'centerpill' },
-  { id: 'gradient_aurora', label: 'Dégradé Aurore Accent', desc: 'Bandeau lumineux tricolore teinté par votre accent', pillText: 'Aurore', previewKind: 'aurora' },
-  { id: 'double_decker', label: 'Double Filet Signature', desc: 'Barre structurée avec soulignement accentué 3px', pillText: 'Double', previewKind: 'double' },
-  { id: 'docked', label: 'Ancrée Pleine Largeur', desc: 'Bord à bord rectiligne façon bureau classique', pillText: 'Ancré', previewKind: 'docked' },
-  { id: 'obsidian', label: 'Obsidienne Foncée', desc: 'Bandeau sombre à fort contraste permanent', pillText: 'Sombre', previewKind: 'dark' },
-  { id: 'accent_band', label: 'Bandeau Couleur Accent', desc: 'Barre pleine teintée par votre couleur signature', pillText: 'Signature', previewKind: 'accent' },
-  { id: 'monochrome_ink', label: 'Encre Éditoriale', desc: 'Papier ivoire ou noir pur avec filet encre net', pillText: 'Éditorial', previewKind: 'ink' },
-  { id: 'bordered_architect', label: 'Cadre Architecte Brut', desc: 'Trait épais structuré avec ombre décalée nette', pillText: 'Brutaliste', previewKind: 'architect' },
-  { id: 'compact_slim', label: 'Barre Fine Compacte', desc: 'Hauteur réduite pour maximiser la zone utile', pillText: 'Slim', previewKind: 'slim' },
-  { id: 'minimal', label: 'Ligne Minimaliste', desc: 'Surface transparente et filet inférieur discret', pillText: 'Épuré', previewKind: 'minimal' },
+  { id: 'floating', label: 'Capsule Flottante', desc: 'Suspendue avec bordure fine', previewKind: 'floating' },
+  { id: 'docked', label: 'Ancrée Pleine Largeur', desc: 'Bord à bord classique', previewKind: 'docked' },
+  { id: 'compact_slim', label: 'Barre Fine', desc: 'Hauteur réduite, gain d’espace', previewKind: 'slim' },
+  { id: 'minimal', label: 'Minimaliste', desc: 'Transparente + filet discret', previewKind: 'minimal' },
+  { id: 'obsidian', label: 'Obsidienne', desc: 'Bandeau sombre permanent', previewKind: 'dark' },
+  { id: 'translucent_frosted', label: 'Verre Givré', desc: 'Surface translucide douce', previewKind: 'glass' },
+  { id: 'liquid_glass', label: 'Verre Optique', desc: 'Flou prononcé & bord lumineux', previewKind: 'glass' },
+  { id: 'glass_pill_center', label: 'Pilule Centrée', desc: 'Barre panoramique centrée', previewKind: 'centerpill' },
+  { id: 'capsule_split', label: 'Îlots Séparés', desc: 'Groupes d’actions détachés', previewKind: 'split' },
+  { id: 'double_decker', label: 'Filet Signature', desc: 'Soulignée par votre accent', previewKind: 'double' },
+  { id: 'accent_band', label: 'Bandeau Accent', desc: 'Teintée par votre couleur', previewKind: 'accent' },
+  { id: 'monochrome_ink', label: 'Encre Éditoriale', desc: 'Papier ivoire ou noir mat', previewKind: 'ink' },
+  { id: 'bordered_architect', label: 'Cadre Architecte', desc: 'Contour net structuré', previewKind: 'architect' },
 ];
 
 const SIDEBAR_TONE_OPTIONS: Array<{
   id: AdminSidebarTone;
   label: string;
-  desc: string;
   swatch: string;
 }> = [
-  { id: 'liquid_glass', label: 'Liquid Glass iOS 27', desc: 'Cristal translucide avec réfraction & halo lumineux', swatch: 'linear-gradient(135deg,#e0f2fe,#ffffff)' },
-  { id: 'translucent', label: 'Verre Givré Fluide', desc: 'Voile léger laissant filtrer les nuances du fond', swatch: 'linear-gradient(135deg,#f1f5f9,#e2e8f0)' },
-  { id: 'auto', label: 'Adaptative au Thème', desc: 'Suit harmonieusement le mode clair ou sombre actif', swatch: '#ffffff' },
-  { id: 'obsidian', label: 'Noir Obsidienne', desc: 'Rail sombre luxe, icônes contrastées en permanence', swatch: '#0b1322' },
-  { id: 'midnight_blue', label: 'Bleu Nuit Profond', desc: 'Bleu marine velouté inspiré des studios horlogers', swatch: '#0f1d40' },
-  { id: 'espresso_lux', label: 'Expresso & Bois Noir', desc: 'Brun torréfié chaleureux pour maisons de parfum', swatch: '#2a1d17' },
-  { id: 'forest_velvet', label: 'Velours Forêt Pin', desc: 'Vert botanique profond & reflets émeraude subtils', swatch: '#0d2b20' },
-  { id: 'burgundy_atelier', label: 'Bordeaux Couture', desc: 'Lie-de-vin couture inspiré de la haute parfumerie', swatch: '#2e0f1c' },
-  { id: 'frosted_iris', label: 'Iris Givré Satiné', desc: 'Lavande cristalline douce en clair comme en nuit', swatch: 'linear-gradient(135deg,#e0e7ff,#f3e8ff)' },
-  { id: 'graphite_rail', label: 'Graphite Carbone', desc: 'Gris anthracite industriel ultra-lisible', swatch: '#181a1f' },
-  { id: 'linen_paper', label: 'Lin Naturel Papier', desc: 'Teinte parchemin chaud façon catalogue éditorial', swatch: '#f7f3ea' },
-  { id: 'tinted', label: 'Voile Teinté Accent', desc: 'Légère teinte pastel issue de la couleur accent', swatch: 'linear-gradient(135deg,#bae6fd,#f8fafc)' },
-  { id: 'accent_solid', label: 'Bloc Couleur Accent', desc: 'Colonne affirmée habillée de la couleur signature', swatch: '#0ea5e9' },
-  { id: 'minimal_border', label: 'Cadre Transparent', desc: 'Fond quasi invisible souligné par un filet pur', swatch: 'transparent' },
+  { id: 'auto', label: 'Adaptative', swatch: '#ffffff' },
+  { id: 'obsidian', label: 'Obsidienne', swatch: '#0b0f18' },
+  { id: 'graphite_rail', label: 'Graphite', swatch: '#181a1f' },
+  { id: 'midnight_blue', label: 'Bleu Nuit', swatch: '#0f1d40' },
+  { id: 'translucent', label: 'Verre Givré', swatch: 'linear-gradient(135deg,#f1f5f9,#cbd5e1)' },
+  { id: 'liquid_glass', label: 'Verre Optique', swatch: 'linear-gradient(135deg,#e0f2fe,#ffffff)' },
+  { id: 'forest_velvet', label: 'Forêt Pin', swatch: '#0d2b20' },
+  { id: 'burgundy_atelier', label: 'Bordeaux', swatch: '#2e0f1c' },
+  { id: 'espresso_lux', label: 'Expresso', swatch: '#2a1d17' },
+  { id: 'linen_paper', label: 'Lin Papier', swatch: '#f7f3ea' },
+  { id: 'frosted_iris', label: 'Brume Indigo', swatch: 'linear-gradient(135deg,#e0e7ff,#f3e8ff)' },
+  { id: 'tinted', label: 'Voile Accent', swatch: 'linear-gradient(135deg,#bae6fd,#f8fafc)' },
+  { id: 'accent_solid', label: 'Accent Plein', swatch: '#0ea5e9' },
+  { id: 'minimal_border', label: 'Transparente', swatch: 'transparent' },
 ];
 
-const SIDEBAR_SHAPE_OPTIONS: Array<{
-  id: AdminSidebarShape;
-  label: string;
-  desc: string;
-}> = [
-  { id: 'floating', label: 'Îlot Flottant', desc: 'Détaché des bords avec ombres douces' },
-  { id: 'docked', label: 'Ancré Au Bord', desc: 'Collé plein cadre du haut au bas' },
-  { id: 'pill_nav', label: 'Navigation Pilule', desc: 'Coins ultra-arrondis façon dock iOS' },
-  { id: 'inset_frame', label: 'Cadre Encastré', desc: 'Marges uniformes avec liseré intérieur' },
-  { id: 'icon_dock', label: 'Capsule Dock', desc: 'Silhouette capsule surélevée détachée' },
+const SIDEBAR_SHAPE_OPTIONS: Array<{ id: AdminSidebarShape; label: string; desc: string }> = [
+  { id: 'floating', label: 'Flottante', desc: 'Détachée des bords' },
+  { id: 'docked', label: 'Ancrée', desc: 'Pleine hauteur' },
+  { id: 'inset_frame', label: 'Encastrée', desc: 'Marges uniformes' },
+  { id: 'pill_nav', label: 'Arrondie', desc: 'Coins souples' },
+  { id: 'icon_dock', label: 'Capsule', desc: 'Silhouette compacte' },
 ];
 
 const TASKBAR_STYLE_OPTIONS: Array<{
   id: AdminTaskbarStyle;
   label: string;
   desc: string;
-  badge: string;
-  previewBg: string;
-  isDarkPreview?: boolean;
 }> = [
-  { id: 'floating_dock', label: 'Dock Flottant macOS', desc: 'Capsule vitrée centrée en bas avec ombres profondes', badge: 'Populaire', previewBg: 'rgba(255,255,255,0.88)' },
-  { id: 'windows_bar', label: 'Taskbar Pleine Largeur', desc: 'Barre bureau classique ancrée bord-à-bord', badge: 'Bureau', previewBg: '#f8fafc' },
-  { id: 'dynamic_island', label: 'Dynamic Island Noir', desc: 'Pilule sombre haute précision centrée façon Apple', badge: 'Îlot', previewBg: '#0b1120', isDarkPreview: true },
-  { id: 'glass_shelf', label: 'Étagère Verre iOS', desc: 'Tablette translucide spéculaire sur toute la base', badge: 'Glass', previewBg: 'linear-gradient(180deg,#ffffff,#e2e8f0)' },
-  { id: 'capsule_split', label: 'Double Capsule', desc: 'Groupe d’icônes isolées en pilule transparente', badge: 'Aéré', previewBg: 'rgba(241,245,249,0.92)' },
-  { id: 'obsidian_bar', label: 'Barre Obsidienne', desc: 'Socle sombre permanent à contraste optimal', badge: 'Nuit', previewBg: '#0f172a', isDarkPreview: true },
-  { id: 'accent_bar', label: 'Bande Signature Accent', desc: 'Barre colorée teintée par votre couleur accent', badge: 'Marque', previewBg: 'linear-gradient(135deg,#0ea5e9,#0284c7)', isDarkPreview: true },
-  { id: 'minimal_line', label: 'Filet Minimaliste', desc: 'Surface transparente et ligne supérieure ultra-fine', badge: 'Pur', previewBg: 'transparent' },
-  { id: 'ribbon_tab', label: 'Ruban Ligne Accent', desc: 'Barre sobre couronnée d’un trait signature 2px', badge: 'Éditorial', previewBg: '#ffffff' },
-  { id: 'neon_pulse', label: 'Dock Halo Néon', desc: 'Capsule sombre encadrée d’un liseré lumineux accent', badge: 'Studio', previewBg: '#090d18', isDarkPreview: true },
-  { id: 'compact_pills', label: 'Pilules Tactiles', desc: 'Boutons arrondis individuels pour prise en main rapide', badge: 'Tactile', previewBg: '#f1f5f9' },
-  { id: 'none', label: 'Désactivée (Masquée)', desc: 'Libère le bas d’écran — menu dans le Headbar mobile', badge: 'Off', previewBg: 'transparent' },
+  { id: 'floating_dock', label: 'Dock Flottant', desc: 'Capsule centrée en bas' },
+  { id: 'windows_bar', label: 'Barre Pleine', desc: 'Ancrée sur toute la largeur' },
+  { id: 'obsidian_bar', label: 'Barre Obsidienne', desc: 'Socle sombre contrasté' },
+  { id: 'glass_shelf', label: 'Étagère Verre', desc: 'Surface translucide continue' },
+  { id: 'minimal_line', label: 'Filet Discret', desc: 'Transparente + ligne fine' },
+  { id: 'ribbon_tab', label: 'Ruban Accent', desc: 'Filet supérieur coloré' },
+  { id: 'capsule_split', label: 'Capsules', desc: 'Boutons regroupés en pilule' },
+  { id: 'compact_pills', label: 'Pilules Tactiles', desc: 'Accès rapide mobile/tablette' },
+  { id: 'accent_bar', label: 'Bande Signature', desc: 'Habillée de votre accent' },
+  { id: 'none', label: 'Masquée', desc: 'Libère 100% du bas d’écran' },
 ];
 
-const CARD_STYLE_OPTIONS: Array<{
-  id: AdminCardStyle;
-  label: string;
-  desc: string;
-  badge?: string;
-}> = [
-  { id: 'real_glass', label: 'Verre Réel Optique', desc: 'Réfraction SVG, biseaux Fresnel & brillance courbe', badge: 'Optique' },
-  { id: 'frosted_crystal', label: 'Cristal Dépoli', desc: 'Verre satiné dépoli à flou élevé & liseré blanc', badge: 'Satiné' },
-  { id: 'prism_edge', label: 'Prisme Iridescent', desc: 'Dispersion optique cyan-indigo-rose sur cristal', badge: 'Prisme' },
-  { id: 'tinted_smoke', label: 'Verre Fumé Chrome', desc: 'Verre architectural fumé haute lisibilité', badge: 'Fumé' },
-  { id: 'liquid', label: 'Verre Liquide iOS', desc: 'Transparence, flou & reflets spéculaires' },
-  { id: 'glass', label: 'Cristal Givré Doux', desc: 'Fond translucide équilibré' },
-  { id: 'elevated', label: 'Élévation Douce', desc: 'Cartes blanches sur ombre diffuse' },
-  { id: 'neumorphic_soft', label: 'Relief Sculpté Doux', desc: 'Volume tactile 3D par double ombrage' },
-  { id: 'bordered', label: 'Trait Architecte', desc: 'Bordure nette sans effet de flou' },
-  { id: 'flat', label: 'Mat Uni', desc: 'Surface plane ultra-lisible' },
+const CARD_STYLE_OPTIONS: Array<{ id: AdminCardStyle; label: string; desc: string }> = [
+  { id: 'bordered', label: 'Bordure Architecte', desc: 'Contour net, zéro flou, très lisible' },
+  { id: 'flat', label: 'Mat Uni', desc: 'Surface plane sans ombre' },
+  { id: 'elevated', label: 'Élévation Douce', desc: 'Relief subtil sur ombre diffuse' },
+  { id: 'glass', label: 'Verre Givré', desc: 'Translucidité équilibrée' },
+  { id: 'frosted_crystal', label: 'Cristal Satiné', desc: 'Flou prononcé & liseré fin' },
+  { id: 'real_glass', label: 'Verre Optique', desc: 'Reflet spéculaire sur fond profond' },
+  { id: 'tinted_smoke', label: 'Verre Fumé', desc: 'Surface minérale teintée' },
+  { id: 'neumorphic_soft', label: 'Relief Sculpté', desc: 'Volume tactile par double ombrage' },
 ];
 
 const CHART_PALETTE_OPTIONS: Array<{
@@ -200,11 +255,61 @@ const CHART_PALETTE_OPTIONS: Array<{
   label: string;
   colors: [string, string, string];
 }> = [
-  { id: 'default', label: 'Multi-Spectre', colors: ['#0ea5e9', '#10b981', '#8b5cf6'] },
-  { id: 'luxury_gold', label: 'Or & Bronze', colors: ['#b45309', '#d97706', '#78350f'] },
+  { id: 'default', label: 'Céruléen & Émeraude', colors: ['#0ea5e9', '#10b981', '#6366f1'] },
   { id: 'emerald_pro', label: 'Sauge & Pin', colors: ['#059669', '#14b8a6', '#065f46'] },
-  { id: 'monochrome', label: 'Titane Gris', colors: ['#18181b', '#64748b', '#cbd5e1'] },
+  { id: 'monochrome', label: 'Graphite Pur', colors: ['#18181b', '#64748b', '#cbd5e1'] },
+  { id: 'luxury_gold', label: 'Terre & Bronze', colors: ['#92400e', '#b45309', '#78350f'] },
 ];
+
+// Real WCAG 2.1 contrast ratio helper so custom themes always stay readable
+function getLuminance(hex: string): number | null {
+  const clean = hex.replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  const rgb = [0, 2, 4].map((offset) => {
+    const c = parseInt(clean.slice(offset, offset + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
+function getContrastRatio(hexA: string, hexB: string): number | null {
+  const l1 = getLuminance(hexA);
+  const l2 = getLuminance(hexB);
+  if (l1 === null || l2 === null) return null;
+  const brightest = Math.max(l1, l2);
+  const darkest = Math.min(l1, l2);
+  return Number(((brightest + 0.05) / (darkest + 0.05)).toFixed(2));
+}
+
+function encodeShareCode(theme: 'light' | 'dark', design: AdminDesignConfig): string {
+  const payload = JSON.stringify({ t: theme, d: design });
+  const encoded = btoa(unescape(encodeURIComponent(payload)));
+  return `NAY-STYLE:${encoded}`;
+}
+
+function decodeShareCode(code: string): { theme?: 'light' | 'dark'; design: Partial<AdminDesignConfig> } | null {
+  const trimmed = code.trim();
+  const raw = trimmed.startsWith('NAY-STYLE:') ? trimmed.slice('NAY-STYLE:'.length) : trimmed;
+  try {
+    const jsonStr = decodeURIComponent(escape(atob(raw)));
+    const parsed = JSON.parse(jsonStr);
+    if (parsed?.d && typeof parsed.d === 'object') {
+      return {
+        theme: parsed.t === 'dark' ? 'dark' : parsed.t === 'light' ? 'light' : undefined,
+        design: parsed.d,
+      };
+    }
+    if (parsed?.design && typeof parsed.design === 'object') {
+      return {
+        theme: parsed.theme === 'dark' ? 'dark' : parsed.theme === 'light' ? 'light' : undefined,
+        design: parsed.design,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 function StudioToggleRow({
   title,
@@ -220,9 +325,9 @@ function StudioToggleRow({
   onToggle: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02]">
+    <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl border border-slate-200/80 dark:border-white/[0.07] bg-slate-50/60 dark:bg-[#070a11]">
       <div className="min-w-0">
-        <div className="text-xs font-bold text-slate-900 dark:text-white">{title}</div>
+        <div className="text-xs font-semibold text-slate-900 dark:text-white">{title}</div>
         {description && (
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{description}</div>
         )}
@@ -262,14 +367,14 @@ function FreeColorOverrideCard({
 }) {
   const isSet = /^#[0-9a-fA-F]{6}$/.test(value);
   return (
-    <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] space-y-2">
+    <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-white/[0.07] bg-slate-50/60 dark:bg-[#070a11] space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-bold text-slate-900 dark:text-white">{label}</span>
+        <span className="text-xs font-semibold text-slate-900 dark:text-white">{label}</span>
         {isSet && (
           <button
             type="button"
             onClick={onClear}
-            className="text-[10.5px] font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
+            className="text-[10.5px] font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline cursor-pointer"
           >
             Auto
           </button>
@@ -309,12 +414,48 @@ export default function AdminAppearanceStudio() {
     syncStatus,
   } = useAdminTheme();
 
-  const [activeTab, setActiveTab] = useState<StudioTab>('themes');
+  const [activeTab, setActiveTab] = useState<StudioTab>('sidebar');
+  const [inspectorMode, setInspectorMode] = useState<'viewport' | 'tokens'>('viewport');
+  const [historyStack, setHistoryStack] = useState<AdminDesignConfig[]>([]);
+  const [mixIndex, setMixIndex] = useState(0);
+  const [copiedCss, setCopiedCss] = useState(false);
   const [recipeCategory, setRecipeCategory] = useState<PairedRecipeCategory>('all');
+  const [showAllPalettes, setShowAllPalettes] = useState(false);
+  const [showAdvancedJson, setShowAdvancedJson] = useState(false);
   const [newProfileName, setNewProfileName] = useState('');
+  const [shareCodeInput, setShareCodeInput] = useState('');
+  const [copiedShare, setCopiedShare] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [rawJsonDraft, setRawJsonDraft] = useState<string>(() => JSON.stringify(design, null, 2));
+
+  const applyEngineDesign = (patch: Partial<AdminDesignConfig>) => {
+    setHistoryStack((prev) => [...prev.slice(-11), design]);
+    updateDesign(patch);
+  };
+
+  const handleUndo = () => {
+    if (historyStack.length === 0) return;
+    const previous = historyStack[historyStack.length - 1];
+    setHistoryStack((prev) => prev.slice(0, -1));
+    updateDesign(previous);
+    flashStatus('Dernière modification annulée');
+  };
+
+  const handleHarmonicMix = () => {
+    const curatedMixes: Array<{ name: string; patch: Partial<AdminDesignConfig> }> = [
+      { name: 'Carbone Lame Galbée', patch: { sidebarTone: 'carbon_weave', sidebarShape: 'curved_blade', accentColor: '#0ea5e9', cardStyle: 'bordered' } },
+      { name: 'Cobalt Rail Signature', patch: { sidebarTone: 'cobalt_noir', sidebarShape: 'accent_rail', accentColor: '#3b82f6', cardStyle: 'elevated' } },
+      { name: 'Velours Indigo Halo', patch: { sidebarTone: 'indigo_velvet', sidebarShape: 'framed_glass', accentColor: '#6366f1', cardStyle: 'frosted_crystal' } },
+      { name: 'Abysse Émeraude', patch: { sidebarTone: 'abyssal_teal', sidebarShape: 'split_island', accentColor: '#10b981', cardStyle: 'glass' } },
+      { name: 'Porcelaine Équerre 0px', patch: { sidebarTone: 'arctic_porcelain', sidebarShape: 'architect_sharp', accentColor: '#0284c7', cardStyle: 'bordered' } },
+      { name: 'Obsidienne Rose', patch: { sidebarTone: 'rose_obsidian', sidebarShape: 'floating', accentColor: '#e11d48', cardStyle: 'real_glass' } },
+    ];
+    const picked = curatedMixes[mixIndex % curatedMixes.length];
+    setMixIndex((i) => i + 1);
+    applyEngineDesign({ ...picked.patch, sidebarHidden: false });
+    flashStatus(`Mix harmonique « ${picked.name} »`);
+  };
 
   const flashStatus = (msg: string) => {
     setStatusMessage(msg);
@@ -325,8 +466,29 @@ export default function AdminAppearanceStudio() {
     e.preventDefault();
     if (!newProfileName.trim()) return;
     saveCurrentProfile(newProfileName);
-    flashStatus(`Profil « ${newProfileName.trim()} » sauvegardé`);
+    flashStatus(`Style « ${newProfileName.trim()} » enregistré`);
     setNewProfileName('');
+  };
+
+  const handleCopyShareCode = () => {
+    const code = encodeShareCode(theme, design);
+    navigator.clipboard?.writeText(code);
+    setCopiedShare(true);
+    flashStatus('Code de style copié — partagez-le à un collègue');
+    setTimeout(() => setCopiedShare(false), 2200);
+  };
+
+  const handleApplyShareCode = () => {
+    setImportError(null);
+    const decoded = decodeShareCode(shareCodeInput);
+    if (!decoded) {
+      setImportError('Code de style invalide. Vérifiez le texte collé (format NAY-STYLE:...).');
+      return;
+    }
+    if (decoded.theme) setTheme(decoded.theme);
+    updateDesign(decoded.design);
+    setShareCodeInput('');
+    flashStatus('Style partagé appliqué à votre compte');
   };
 
   const handleExport = () => {
@@ -335,10 +497,10 @@ export default function AdminAppearanceStudio() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `nay-theme-${(accountOwner?.name || 'employe').toLowerCase().replace(/\s+/g, '-')}.json`;
+    a.download = `nay-style-${(accountOwner?.name || 'compte').toLowerCase().replace(/\s+/g, '-')}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    flashStatus('Profil exporté');
+    flashStatus('Fichier de style exporté');
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -349,13 +511,11 @@ export default function AdminAppearanceStudio() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result || '{}'));
-        if (parsed.theme === 'light' || parsed.theme === 'dark') {
-          setTheme(parsed.theme);
-        }
+        if (parsed.theme === 'light' || parsed.theme === 'dark') setTheme(parsed.theme);
         if (parsed.design && typeof parsed.design === 'object') {
           updateDesign(parsed.design as Partial<AdminDesignConfig>);
         }
-        flashStatus('Profil appliqué');
+        flashStatus('Style importé et appliqué');
       } catch {
         setImportError('Fichier JSON invalide.');
       }
@@ -368,11 +528,11 @@ export default function AdminAppearanceStudio() {
     try {
       const parsed = JSON.parse(rawJsonDraft);
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        setImportError('Le JSON doit être un objet de configuration valide.');
+        setImportError('Le JSON doit être un objet valide.');
         return;
       }
       updateDesign(parsed as Partial<AdminDesignConfig>);
-      flashStatus('Modifications JSON appliquées');
+      flashStatus('Configuration JSON appliquée');
     } catch {
       setImportError('Syntaxe JSON invalide.');
     }
@@ -384,18 +544,12 @@ export default function AdminAppearanceStudio() {
   const activePaletteObj =
     CHART_PALETTE_OPTIONS.find((c) => c.id === design.chartPalette) || CHART_PALETTE_OPTIONS[0];
 
-  const previewRadiusPx =
-    typeof design.customRadiusPx === 'number'
-      ? `${design.customRadiusPx}px`
-      : design.borderRadius === 'sharp'
-      ? '6px'
-      : design.borderRadius === 'pill'
-      ? '20px'
-      : '12px';
-  const previewBtnRadius =
-    design.pillStyle === 'square' ? '5px' : design.pillStyle === 'capsule' ? '9999px' : '9px';
+  const previewCanvasBg = design.customBgColor
+    ? design.customBgColor
+    : theme === 'dark'
+    ? activePresetObj.darkBg
+    : activePresetObj.lightBg;
 
-  const glassAlpha = Math.max(0.22, Math.min(0.95, (design.glassOpacityPct ?? 62) / 100));
   const isGlassSurface =
     design.cardStyle === 'real_glass' ||
     design.cardStyle === 'frosted_crystal' ||
@@ -403,52 +557,70 @@ export default function AdminAppearanceStudio() {
     design.cardStyle === 'tinted_smoke' ||
     design.cardStyle === 'liquid' ||
     design.cardStyle === 'glass';
-  const isLiquidChrome =
-    design.headbarStyle === 'liquid_glass' ||
-    design.headbarStyle === 'translucent_frosted' ||
-    design.sidebarTone === 'liquid_glass' ||
-    design.sidebarTone === 'translucent' ||
-    isGlassSurface ||
-    design.stylePreset === 'liquid_glass' ||
-    design.stylePreset === 'crystal_refraction';
+
+  const previewCardHex = design.customCardColor || (theme === 'dark' ? '#0b0f18' : '#ffffff');
+  const previewTextHex = design.customTextColor || (theme === 'dark' ? '#f8fafc' : '#0f172a');
+  const textContrastRatio = useMemo(
+    () => getContrastRatio(previewCardHex, previewTextHex),
+    [previewCardHex, previewTextHex]
+  );
+  const accentContrastOnWhite = useMemo(
+    () => getContrastRatio(design.accentColor, '#ffffff'),
+    [design.accentColor]
+  );
+
+  const previewRadiusPx =
+    typeof design.customRadiusPx === 'number'
+      ? `${design.customRadiusPx}px`
+      : design.borderRadius === 'sharp'
+      ? '6px'
+      : design.borderRadius === 'pill'
+      ? '18px'
+      : '12px';
+
+  const previewBtnRadius =
+    design.pillStyle === 'square' ? '5px' : design.pillStyle === 'capsule' ? '9999px' : '8px';
+
+  const activeSidebarMaterial =
+    SIDEBAR_MATERIALS.find((m) => m.id === design.sidebarTone) || SIDEBAR_MATERIALS[0];
+  const activeSidebarShapeObj =
+    SIDEBAR_SHAPES.find((s) => s.id === design.sidebarShape) || SIDEBAR_SHAPES[0];
 
   const previewSidebarBg =
     design.sidebarTone === 'accent_solid'
       ? design.accentColor
-      : design.sidebarTone === 'obsidian'
-      ? 'rgba(11, 19, 34, 0.94)'
-      : design.sidebarTone === 'midnight_blue'
-      ? 'rgba(15, 29, 64, 0.92)'
-      : design.sidebarTone === 'espresso_lux'
-      ? '#2a1d17'
-      : design.sidebarTone === 'forest_velvet'
-      ? '#0d2b20'
-      : design.sidebarTone === 'burgundy_atelier'
-      ? '#2e0f1c'
-      : design.sidebarTone === 'graphite_rail'
-      ? '#181a1f'
-      : design.sidebarTone === 'linen_paper'
+      : design.sidebarTone === 'auto'
       ? theme === 'dark'
-        ? '#1b1916'
-        : '#f7f3ea'
-      : design.sidebarTone === 'frosted_iris'
-      ? theme === 'dark'
-        ? 'rgba(23, 20, 48, 0.84)'
-        : 'rgba(238, 242, 255, 0.88)'
-      : design.sidebarTone === 'minimal_border'
-      ? 'transparent'
-      : design.sidebarTone === 'liquid_glass' || design.sidebarTone === 'translucent'
-      ? theme === 'dark'
-        ? `rgba(14, 24, 48, ${Math.min(0.74, glassAlpha)})`
-        : `rgba(255, 255, 255, ${Math.min(0.86, Math.max(0.6, glassAlpha))})`
-      : theme === 'dark'
-      ? 'rgba(12, 19, 34, 0.88)'
-      : 'rgba(255, 255, 255, 0.92)';
+        ? '#0b0f18'
+        : '#ffffff'
+      : activeSidebarMaterial.previewBg;
+
+  const liveCssTokensSnippet = useMemo(() => {
+    return [
+      `/* NAY UI Engine — Active Runtime Tokens */`,
+      `:root[data-theme="${theme}"] {`,
+      `  --admin-accent: ${design.accentColor};`,
+      `  --admin-sidebar-w: ${design.sidebarWidthPx ?? 284}px;`,
+      `  --admin-headbar-h: ${design.headbarHeightPx ?? 54}px;`,
+      `  --admin-glass-blur: ${design.glassBlurPx ?? 24}px;`,
+      `  --admin-glass-alpha: ${((design.glassOpacityPct ?? 78) / 100).toFixed(2)};`,
+      `}`,
+      `/* Attributes */`,
+      `data-admin-sidebar="${design.sidebarTone}"`,
+      `data-admin-sidebar-shape="${design.sidebarShape}"`,
+      `data-admin-sidebar-pos="${design.sidebarPosition}"`,
+      `data-admin-headbar="${design.headbarStyle}"`,
+      `data-admin-taskbar="${design.taskbarStyle}"`,
+      `data-admin-card="${design.cardStyle}"`,
+      `data-admin-font="${design.fontFamily}"`,
+      `data-admin-radius="${design.borderRadius}"`,
+    ].join('\n');
+  }, [theme, design]);
 
   const previewHeadbarBg =
     design.headbarStyle === 'obsidian'
-      ? '#0b1322'
-      : design.headbarStyle === 'accent_band' || design.headbarStyle === 'gradient_aurora'
+      ? '#0b0f18'
+      : design.headbarStyle === 'accent_band'
       ? design.accentColor
       : design.headbarStyle === 'minimal' || design.headbarStyle === 'capsule_split'
       ? 'transparent'
@@ -456,102 +628,178 @@ export default function AdminAppearanceStudio() {
       ? theme === 'dark'
         ? '#0b0c0e'
         : '#faf8f3'
-      : design.headbarStyle === 'liquid_glass' ||
-        design.headbarStyle === 'translucent_frosted' ||
-        design.headbarStyle === 'glass_pill_center' ||
-        design.stylePreset === 'liquid_glass'
-      ? theme === 'dark'
-        ? `rgba(14, 24, 48, ${Math.min(0.72, glassAlpha)})`
-        : `rgba(255, 255, 255, ${Math.min(0.84, Math.max(0.6, glassAlpha))})`
       : theme === 'dark'
-      ? '#11192c'
+      ? '#0b0f18'
       : '#ffffff';
 
-  const previewHeadbarTextDarkBg =
-    design.headbarStyle === 'obsidian' ||
-    design.headbarStyle === 'accent_band' ||
-    design.headbarStyle === 'gradient_aurora' ||
-    theme === 'dark';
+  const previewHeadbarLightText =
+    design.headbarStyle === 'obsidian' || design.headbarStyle === 'accent_band' || theme === 'dark';
 
-  const previewCanvasBg = design.customBgColor
-    ? design.customBgColor
-    : theme === 'dark'
-    ? activePresetObj.darkBg
-    : activePresetObj.lightBg;
+  const filteredRecipes = useMemo(
+    () =>
+      PAIRED_COMPLETE_RECIPES.filter(
+        (rec) => recipeCategory === 'all' || rec.category === recipeCategory
+      ),
+    [recipeCategory]
+  );
 
-  const previewCardFill = design.customCardColor
-    ? design.customCardColor
-    : design.cardStyle === 'tinted_smoke'
-    ? theme === 'dark'
-      ? 'rgba(12,16,24,0.72)'
-      : 'rgba(214,222,232,0.70)'
-    : isGlassSurface
-    ? theme === 'dark'
-      ? `rgba(17,27,50,${Math.min(0.58, glassAlpha)})`
-      : `rgba(255,255,255,${Math.min(0.76, Math.max(0.46, glassAlpha))})`
-    : design.cardStyle === 'neumorphic_soft'
-    ? theme === 'dark'
-      ? '#101726'
-      : '#edf1f7'
-    : theme === 'dark'
-    ? '#11192c'
-    : '#ffffff';
+  // Curated accent swatches (remove gold/amber clutter from top defaults; users still have full color picker)
+  const curatedSwatches = useMemo(
+    () =>
+      ADMIN_ACCENT_SWATCHES.filter(
+        (s) => !['#b45309', '#d97706', '#78350f'].includes(s.hex.toLowerCase())
+      ),
+    []
+  );
+
+  const initials = accountOwner?.name
+    ? accountOwner.name
+        .split(' ')
+        .map((n) => n[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase()
+    : 'NA';
 
   return (
     <div className="space-y-5">
-      {/* Personal Employee Sync Banner */}
-      <div className="bg-white dark:bg-[#0c1322] border border-slate-200/90 dark:border-white/[0.08] rounded-2xl px-5 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/10 flex items-center justify-center text-slate-700 dark:text-slate-200 shrink-0">
-            <UserCheck size={15} />
+      {/* ── 1. REAL-TIME THEME ENGINE TELEMETRY COMMAND BAR ─────────────────── */}
+      <div className="bg-white dark:bg-[#0b0f18] border border-slate-200/90 dark:border-white/[0.08] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] rounded-2xl overflow-hidden">
+        <div className="px-5 py-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-10 h-10 rounded-xl text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs"
+              style={{ backgroundColor: design.accentColor }}
+            >
+              <Cpu size={17} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs sm:text-sm font-bold text-slate-950 dark:text-white truncate">
+                  NAY UI Engine · {accountOwner?.name || 'Compte actif'}
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Rendu en direct
+                </span>
+                {textContrastRatio !== null && (
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08] tabular-nums">
+                    WCAG {textContrastRatio}:1 {textContrastRatio >= 7 ? 'AAA' : textContrastRatio >= 4.5 ? 'AA' : 'Faible'}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2 flex-wrap text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                <span>Sidebar : <strong className="text-slate-800 dark:text-slate-200">{activeSidebarMaterial.label}</strong></span>
+                <span className="text-slate-300 dark:text-slate-700">·</span>
+                <span>Forme : <strong className="text-slate-800 dark:text-slate-200">{activeSidebarShapeObj.label}</strong></span>
+                <span className="text-slate-300 dark:text-slate-700">·</span>
+                <span>Police : <strong className="text-slate-800 dark:text-slate-200">{activeFontObj.label}</strong></span>
+                <span className="text-slate-300 dark:text-slate-700">·</span>
+                <span>Largeur : <strong className="text-slate-800 dark:text-slate-200">{design.sidebarWidthPx ?? 284}px</strong></span>
+              </div>
+            </div>
           </div>
-          <div className="text-xs">
-            <span className="font-bold text-slate-900 dark:text-white">
-              Atelier Visuel Complet — {accountOwner?.name || 'Session Active'}
-            </span>
-            <span className="text-slate-500 dark:text-slate-400 block text-[11px]">
-              30 thèmes × 2 modes (60), 26 décors × 2 modes (52), Verre Réel Optique (SVG + Fresnel), 14 Headbars, 14 Sidebars &amp; 12 Taskbars.
-            </span>
-          </div>
-        </div>
 
-        <div className="flex items-center gap-2 text-[11px] font-semibold shrink-0">
-          {syncStatus === 'saving' && (
-            <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-              <Loader2 size={12} className="animate-spin" />
-              Synchronisation...
-            </span>
-          )}
-          {syncStatus === 'saved' && (
-            <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 bg-emerald-500/[0.08] px-2.5 py-1 rounded-md border border-emerald-500/20">
-              <CheckCircle2 size={12} />
-              Synchronisé au compte
-            </span>
-          )}
-          {syncStatus === 'local' && (
-            <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-white/[0.06] px-2.5 py-1 rounded-md">
-              Mémorisé localement
-            </span>
-          )}
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            {/* Harmonic Mixer */}
+            <button
+              type="button"
+              onClick={handleHarmonicMix}
+              className="h-8.5 inline-flex items-center gap-1.5 px-3 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-950 text-[11px] font-bold transition-colors cursor-pointer"
+              title="Composer une combinaison harmonieuse en 1 clic"
+            >
+              <Shuffle size={12} />
+              <span>Mixer</span>
+            </button>
+
+            {/* Undo Last Engine Change */}
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={historyStack.length === 0}
+              className="h-8.5 inline-flex items-center gap-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-[#070a11] dark:hover:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              title="Annuler la dernière modification"
+            >
+              <Undo2 size={12} />
+              <span>Annuler</span>
+              {historyStack.length > 0 && (
+                <span className="text-[9.5px] opacity-60 tabular-nums">({historyStack.length})</span>
+              )}
+            </button>
+
+            {/* Quick Day / Night Switch */}
+            <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => setTheme('light')}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                  theme === 'light'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Sun size={12} />
+                <span>Clair</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme('dark')}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                  theme === 'dark'
+                    ? 'bg-[#141c2c] text-white'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Moon size={12} />
+                <span>Sombre</span>
+              </button>
+            </div>
+
+            {/* Sync Status */}
+            <div className="text-[11px] font-semibold">
+              {syncStatus === 'saving' && (
+                <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400 px-2 py-1">
+                  <Loader2 size={12} className="animate-spin" />
+                  <span>Sync...</span>
+                </span>
+              )}
+              {syncStatus === 'saved' && (
+                <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+                  <CheckCircle2 size={12} />
+                  <span>Compte sync</span>
+                </span>
+              )}
+              {syncStatus === 'local' && (
+                <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-white/[0.06] px-2.5 py-1 rounded-lg">
+                  <UserCheck size={12} />
+                  <span>Local</span>
+                </span>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
       {importError && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs font-medium text-rose-600 dark:text-rose-400">
+        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs font-medium text-rose-600 dark:text-rose-400">
           {importError}
         </div>
       )}
 
-      {/* 5-Section Studio Navigator */}
-      <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-[#0c1322] border border-slate-200/80 dark:border-white/[0.08] overflow-x-auto scrollbar-none">
+      {/* ── 2. 6-MODULE ENGINE NAVIGATOR ────────────────────────────────────── */}
+      <div
+        className="inline-flex items-center gap-1 p-1 rounded-2xl bg-white dark:bg-[#0b0f18] border border-slate-200/90 dark:border-white/[0.08] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] overflow-x-auto max-w-full"
+        style={{ scrollbarWidth: 'none' }}
+      >
         {(
           [
-            { id: 'themes', label: '30 Thèmes & 28 Décors', icon: Palette },
-            { id: 'chrome', label: 'Headbars, Sidebars & Taskbars', icon: PanelTop },
-            { id: 'ux', label: 'Verre Réel, Effets & Polices', icon: Type },
-            { id: 'comfort', label: 'Confort & Mise en Page', icon: Sliders },
-            { id: 'custom', label: 'Sur-Mesure & Éditeur Libre', icon: Wrench },
-          ] as Array<{ id: StudioTab; label: string; icon: React.ComponentType<{ size?: number; style?: React.CSSProperties }> }>
+            { id: 'sidebar', label: 'Moteur Sidebar (24×10)', icon: PanelLeft },
+            { id: 'themes', label: 'Thèmes Complets', icon: Palette },
+            { id: 'layout', label: 'En-tête & Dock', icon: PanelTop },
+            { id: 'surfaces', label: 'Surfaces & Typo', icon: Type },
+            { id: 'comfort', label: 'Confort & Densité', icon: Sliders },
+            { id: 'custom', label: 'Tokens & Partage', icon: Wrench },
+          ] as Array<{ id: StudioTab; label: string; icon: React.ComponentType<{ size?: number }> }>
         ).map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -561,325 +809,213 @@ export default function AdminAppearanceStudio() {
               type="button"
               onClick={() => {
                 setActiveTab(tab.id);
-                if (tab.id === 'custom') {
-                  setRawJsonDraft(JSON.stringify(design, null, 2));
-                }
+                if (tab.id === 'custom') setRawJsonDraft(JSON.stringify(design, null, 2));
               }}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 active
-                  ? 'bg-white dark:bg-[#1a2540] text-slate-900 dark:text-white shadow-xs border border-slate-200/70 dark:border-white/10'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'text-white'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.04]'
               }`}
+              style={active ? { backgroundColor: design.accentColor } : undefined}
             >
-              <Icon size={14} style={active ? { color: design.accentColor } : undefined} />
+              <Icon size={13.5} />
               <span>{tab.label}</span>
             </button>
           );
         })}
       </div>
 
+      {/* ── 3. MAIN SPLIT ENGINE WORKBENCH (8 COLS INSPECTOR + 4 COLS VIEWPORT) ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT 8 COLS: ARCHITECTURAL DESIGN INSPECTOR */}
-        <div className="lg:col-span-8 bg-white dark:bg-[#0c1322] border border-slate-200/90 dark:border-white/[0.08] rounded-2xl shadow-2xs divide-y divide-slate-100 dark:divide-white/[0.07]">
-          {/* ================= TAB 1: THEMES, LIQUID GLASS & COLORS ================= */}
+        <div className="lg:col-span-8 bg-white dark:bg-[#0b0f18] border border-slate-200/90 dark:border-white/[0.08] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] rounded-2xl divide-y divide-slate-100 dark:divide-white/[0.06]">
+          {/* ================= TAB 0: DEDICATED SIDEBAR ENGINE (24 x 10) ================= */}
+          {activeTab === 'sidebar' && (
+            <SidebarEnginePanel
+              design={design}
+              isSidebarCollapsed={isSidebarCollapsed}
+              setSidebarCollapsed={setSidebarCollapsed}
+              updateDesign={applyEngineDesign}
+              onFlash={flashStatus}
+            />
+          )}
+          {/* ================= TAB 1: THEMES & COLORS ================= */}
           {activeTab === 'themes' && (
             <>
-              <div className="p-6 space-y-4">
+              <div className="p-5 sm:p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                      <Sparkles size={15} style={{ color: design.accentColor }} />
-                      {PAIRED_COMPLETE_RECIPES.length} Designs Complets × 2 Modes (Clair &amp; Sombre)
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                      Thèmes complets prêts à l&apos;emploi
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Chaque design dispose de sa version Mode Clair et de sa version Mode Sombre calibrées sur mesure.
+                      Chaque thème calibre automatiquement le fond, la barre latérale, l&apos;en-tête, les cartes et la typographie en mode clair ou sombre.
                     </p>
                   </div>
-                  <span className="text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-white/[0.07] text-slate-700 dark:text-slate-200 shrink-0">
-                    {PAIRED_COMPLETE_RECIPES.filter((r) => recipeCategory === 'all' || r.category === recipeCategory).length} × 2 ={' '}
-                    {PAIRED_COMPLETE_RECIPES.filter((r) => recipeCategory === 'all' || r.category === recipeCategory).length * 2} looks
-                  </span>
+                  <div className="flex items-center gap-1 flex-wrap shrink-0">
+                    {(
+                      [
+                        { id: 'all', label: 'Tous' },
+                        { id: 'signature', label: 'Signature' },
+                        { id: 'glass', label: 'Verre' },
+                        { id: 'luxury', label: 'Maison' },
+                        { id: 'focus', label: 'Productivité' },
+                      ] as Array<{ id: PairedRecipeCategory; label: string }>
+                    ).map((cat) => {
+                      const activeCat = recipeCategory === cat.id;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => setRecipeCategory(cat.id)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border ${
+                            activeCat
+                              ? 'text-white border-transparent'
+                              : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/20'
+                          }`}
+                          style={activeCat ? { backgroundColor: design.accentColor } : undefined}
+                        >
+                          {cat.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                {/* Category Filter Pills */}
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {(
-                    [
-                      { id: 'all', label: `Tous (${PAIRED_COMPLETE_RECIPES.length} × 2)` },
-                      { id: 'glass', label: 'Verre Réel & Liquid' },
-                      { id: 'luxury', label: 'Haute Parfumerie' },
-                      { id: 'modern', label: 'Moderne & Dock' },
-                      { id: 'compact', label: 'Bureau & Compact' },
-                    ] as Array<{ id: PairedRecipeCategory; label: string }>
-                  ).map((cat) => {
-                    const activeCat = recipeCategory === cat.id;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setRecipeCategory(cat.id)}
-                        className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer border ${
-                          activeCat
-                            ? 'text-white border-transparent shadow-2xs'
-                            : 'border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.05]'
-                        }`}
-                        style={activeCat ? { backgroundColor: design.accentColor } : undefined}
-                      >
-                        {cat.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                  {PAIRED_COMPLETE_RECIPES.filter(
-                    (rec) => recipeCategory === 'all' || rec.category === recipeCategory
-                  ).map((rec) => {
+                {/* Visual Mini-Dashboard Theme Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                  {filteredRecipes.map((rec) => {
                     const lightPatch = resolvePairedRecipePatch(rec, 'light');
                     const darkPatch = resolvePairedRecipePatch(rec, 'dark');
                     const isLightMatch =
                       theme === 'light' &&
                       design.stylePreset === lightPatch.stylePreset &&
                       (lightPatch.headbarStyle ? design.headbarStyle === lightPatch.headbarStyle : true) &&
-                      (lightPatch.sidebarTone ? design.sidebarTone === lightPatch.sidebarTone : true) &&
-                      (lightPatch.cardStyle ? design.cardStyle === lightPatch.cardStyle : true);
+                      (lightPatch.sidebarTone ? design.sidebarTone === lightPatch.sidebarTone : true);
                     const isDarkMatch =
                       theme === 'dark' &&
                       design.stylePreset === darkPatch.stylePreset &&
                       (darkPatch.headbarStyle ? design.headbarStyle === darkPatch.headbarStyle : true) &&
-                      (darkPatch.sidebarTone ? design.sidebarTone === darkPatch.sidebarTone : true) &&
-                      (darkPatch.cardStyle ? design.cardStyle === darkPatch.cardStyle : true);
+                      (darkPatch.sidebarTone ? design.sidebarTone === darkPatch.sidebarTone : true);
                     const isAnyMatch = isLightMatch || isDarkMatch;
+                    const thumb = theme === 'dark' ? rec.darkSwatch : rec.lightSwatch;
+                    const sidebarHidden = rec.basePatch.sidebarHidden === true;
+                    const sidebarRight = rec.basePatch.sidebarPosition === 'right';
+
                     return (
                       <div
                         key={rec.id}
-                        className={`p-3.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-2.5 ${
+                        className={`rounded-2xl border overflow-hidden transition-all flex flex-col justify-between ${
                           isAnyMatch
-                            ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.03] dark:bg-sky-400/[0.06] ring-1 ring-slate-900/10 dark:ring-sky-400/20'
-                            : 'border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20'
+                            ? 'border-[#0ea5e9] ring-1 ring-[#0ea5e9]/30 bg-sky-500/[0.02] dark:bg-sky-500/[0.04]'
+                            : 'border-slate-200/90 dark:border-white/[0.08] bg-slate-50/40 dark:bg-[#070a11] hover:border-slate-300 dark:hover:border-white/20'
                         }`}
                       >
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                              {rec.name}
-                            </span>
-                            {/* Split Day | Night Preview Chip */}
+                        {/* Real Visual Mini-App Thumbnail */}
+                        <div
+                          onClick={() => {
+                            const patch = theme === 'dark' ? darkPatch : lightPatch;
+                            updateDesign(patch);
+                            flashStatus(`Thème « ${rec.name} » activé`);
+                          }}
+                          className="h-24 p-2.5 flex gap-1.5 cursor-pointer relative border-b border-slate-200/70 dark:border-white/[0.06]"
+                          style={{
+                            backgroundColor: thumb[0],
+                            flexDirection: sidebarRight ? 'row-reverse' : 'row',
+                          }}
+                        >
+                          {!sidebarHidden && (
                             <div
-                              className="w-10 h-4 rounded-full border border-slate-300/60 dark:border-white/20 overflow-hidden flex relative shrink-0"
-                              title="Aperçu Mode Clair | Mode Sombre"
+                              className="w-6 rounded-md p-1 flex flex-col items-center justify-between border border-black/10 dark:border-white/10 shrink-0"
+                              style={{ backgroundColor: thumb[2] }}
                             >
-                              <span className="w-1/2 h-full" style={{ backgroundColor: rec.lightSwatch[0] }} />
-                              <span className="w-1/2 h-full" style={{ backgroundColor: rec.darkSwatch[0] }} />
-                              <span
-                                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full border border-white/80 shadow-2xs"
-                                style={{ backgroundColor: rec.lightSwatch[1] }}
-                              />
+                              <span className="w-3 h-3 rounded-xs" style={{ backgroundColor: thumb[1] }} />
+                              <div className="space-y-1 w-full flex flex-col items-center">
+                                <span className="w-3 h-0.5 rounded-full bg-slate-400/50" />
+                                <span className="w-3 h-0.5 rounded-full bg-slate-400/35" />
+                              </div>
+                            </div>
+                          )}
+                          <div className="flex-1 flex flex-col gap-1.5 min-w-0">
+                            <div
+                              className="h-4 rounded-md px-1.5 flex items-center justify-between border border-black/8 dark:border-white/10"
+                              style={{ backgroundColor: thumb[2] }}
+                            >
+                              <span className="w-8 h-1 rounded-full bg-slate-400/45" />
+                              <span className="w-4 h-1.5 rounded-full" style={{ backgroundColor: thumb[1] }} />
+                            </div>
+                            <div
+                              className="flex-1 rounded-md p-1.5 border border-black/8 dark:border-white/10 flex flex-col justify-between"
+                              style={{ backgroundColor: thumb[2] }}
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="w-10 h-1.5 rounded-full bg-slate-400/50" />
+                                <span className="w-3 h-1 rounded-full bg-emerald-500/70" />
+                              </div>
+                              <div className="flex items-end gap-1 h-4">
+                                <span className="flex-1 h-2/4 rounded-xs opacity-45" style={{ backgroundColor: thumb[1] }} />
+                                <span className="flex-1 h-3/4 rounded-xs opacity-65" style={{ backgroundColor: thumb[1] }} />
+                                <span className="flex-1 h-full rounded-xs" style={{ backgroundColor: thumb[1] }} />
+                                <span className="flex-1 h-2/3 rounded-xs opacity-55" style={{ backgroundColor: thumb[1] }} />
+                              </div>
                             </div>
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
-                            {rec.desc}
-                          </div>
-                        </div>
-
-                        {/* Dual 1-Click Mode Buttons: Light Mode & Dark Mode */}
-                        <div className="grid grid-cols-2 gap-1.5 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setTheme('light');
-                              updateDesign(lightPatch);
-                              flashStatus(`« ${rec.name} » activé en Mode Clair`);
-                            }}
-                            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
-                              isLightMatch
-                                ? 'text-white border-transparent shadow-2xs'
-                                : 'bg-slate-50 hover:bg-white dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200'
-                            }`}
-                            style={isLightMatch ? { backgroundColor: design.accentColor } : undefined}
-                          >
-                            <Sun size={11.5} />
-                            <span>Clair</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setTheme('dark');
-                              updateDesign(darkPatch);
-                              flashStatus(`« ${rec.name} » activé en Mode Sombre`);
-                            }}
-                            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
-                              isDarkMatch
-                                ? 'text-white border-transparent shadow-2xs'
-                                : 'bg-slate-900/[0.04] hover:bg-slate-900 hover:text-white dark:bg-[#090e1a] dark:hover:bg-[#131c34] border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-slate-200'
-                            }`}
-                            style={isDarkMatch ? { backgroundColor: design.accentColor } : undefined}
-                          >
-                            <Moon size={11.5} />
-                            <span>Sombre</span>
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-                    Luminosité de Session
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Mode jour ou mode nuit pour votre propre espace de travail.
-                  </p>
-                </div>
-
-                <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setTheme('light')}
-                    className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                      theme === 'light'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
-                    }`}
-                  >
-                    <Sun size={13.5} />
-                    <span>Clair</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTheme('dark')}
-                    className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                      theme === 'dark'
-                        ? 'bg-[#1a2540] text-white shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
-                    }`}
-                  >
-                    <Moon size={13.5} />
-                    <span>Sombre</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-6 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-                      Collection des {ADMIN_STYLE_PRESETS.length} Univers Visuels (Clair &amp; Sombre)
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Chaque univers inclut un aperçu divisé Jour/Nuit et des boutons directs Clair / Sombre (60 variations).
-                    </p>
-                  </div>
-                  <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200">
-                    {ADMIN_STYLE_PRESETS.length} × 2 modes
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {ADMIN_STYLE_PRESETS.map((preset) => {
-                    const selected = design.stylePreset === preset.id;
-                    const applyPresetMode = (targetMode: 'light' | 'dark') => {
-                      setTheme(targetMode);
-                      updateDesign({
-                        stylePreset: preset.id,
-                        accentColor: preset.defaultAccent,
-                        customBgColor: '',
-                        ...(preset.id === 'liquid_glass'
-                          ? {
-                              cardStyle: 'liquid',
-                              glassBlurPx: 28,
-                              glassOpacityPct: targetMode === 'dark' ? 48 : 62,
-                              headbarStyle: 'liquid_glass',
-                              sidebarTone: 'liquid_glass',
-                              specularRim: true,
-                            }
-                          : preset.id === 'crystal_refraction'
-                          ? {
-                              cardStyle: 'real_glass',
-                              glassBlurPx: 18,
-                              glassOpacityPct: targetMode === 'dark' ? 44 : 54,
-                              specularRim: true,
-                            }
-                          : {}),
-                      });
-                      flashStatus(
-                        `Univers « ${preset.name} » (${targetMode === 'light' ? 'Clair' : 'Sombre'})`
-                      );
-                    };
-
-                    return (
-                      <div
-                        key={preset.id}
-                        className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between gap-2.5 ${
-                          selected
-                            ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.03] dark:bg-sky-400/[0.06] ring-1 ring-slate-900/10 dark:ring-sky-400/20'
-                            : 'border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20'
-                        }`}
-                      >
-                        <div className="flex items-start gap-2.5">
-                          {/* Split Day | Night Preset Swatch */}
-                          <div className="w-10 h-9 rounded-lg border border-black/10 dark:border-white/15 flex items-center justify-center shrink-0 shadow-2xs relative overflow-hidden">
-                            <span className="w-1/2 h-full" style={{ backgroundColor: preset.lightBg }} />
-                            <span className="w-1/2 h-full" style={{ backgroundColor: preset.darkBg }} />
+                          {isAnyMatch && (
                             <span
-                              className="absolute w-3.5 h-3.5 rounded-full border border-white/80 shadow-xs"
-                              style={{ backgroundColor: preset.defaultAccent }}
-                            />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                                {preset.name}
-                              </span>
-                              {selected && (
-                                <Check size={12.5} className="text-slate-900 dark:text-sky-400 shrink-0" />
-                              )}
-                            </div>
-                            <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate mt-0.5">
-                              {preset.tagline}
+                              className="absolute top-1.5 right-1.5 w-4.5 h-4.5 rounded-full text-white flex items-center justify-center shadow-xs"
+                              style={{ backgroundColor: design.accentColor }}
+                            >
+                              <Check size={10} strokeWidth={3} />
                             </span>
-                          </div>
+                          )}
                         </div>
 
-                        <div className="grid grid-cols-2 gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => applyPresetMode('light')}
-                            className={`flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[10.5px] font-semibold border transition-all cursor-pointer ${
-                              selected && theme === 'light'
-                                ? 'text-white border-transparent'
-                                : 'bg-slate-50 hover:bg-white dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200'
-                            }`}
-                            style={
-                              selected && theme === 'light'
-                                ? { backgroundColor: preset.defaultAccent }
-                                : undefined
-                            }
-                          >
-                            <Sun size={10.5} />
-                            <span>Clair</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => applyPresetMode('dark')}
-                            className={`flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[10.5px] font-semibold border transition-all cursor-pointer ${
-                              selected && theme === 'dark'
-                                ? 'text-white border-transparent'
-                                : 'bg-slate-900/[0.04] hover:bg-slate-900 hover:text-white dark:bg-[#090e1a] dark:hover:bg-[#131c34] border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-slate-200'
-                            }`}
-                            style={
-                              selected && theme === 'dark'
-                                ? { backgroundColor: preset.defaultAccent }
-                                : undefined
-                            }
-                          >
-                            <Moon size={10.5} />
-                            <span>Sombre</span>
-                          </button>
+                        {/* Metadata + Light/Dark 1-click actions */}
+                        <div className="p-3 space-y-2.5 flex-1 flex flex-col justify-between">
+                          <div>
+                            <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                              {rec.name}
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug line-clamp-2">
+                              {rec.desc}
+                            </p>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTheme('light');
+                                updateDesign(lightPatch);
+                                flashStatus(`« ${rec.name} » (Clair)`);
+                              }}
+                              className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                                isLightMatch
+                                  ? 'text-white border-transparent'
+                                  : 'bg-white dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200'
+                              }`}
+                              style={isLightMatch ? { backgroundColor: design.accentColor } : undefined}
+                            >
+                              <Sun size={11} />
+                              <span>Clair</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTheme('dark');
+                                updateDesign(darkPatch);
+                                flashStatus(`« ${rec.name} » (Sombre)`);
+                              }}
+                              className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                                isDarkMatch
+                                  ? 'text-white border-transparent'
+                                  : 'bg-slate-900/[0.04] dark:bg-[#0e1422] hover:bg-slate-900 hover:text-white dark:hover:bg-[#172033] border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-slate-200'
+                              }`}
+                              style={isDarkMatch ? { backgroundColor: design.accentColor } : undefined}
+                            >
+                              <Moon size={11} />
+                              <span>Sombre</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -887,20 +1023,30 @@ export default function AdminAppearanceStudio() {
                 </div>
               </div>
 
-              <div className="p-6 space-y-4">
+              {/* Signature Accent Color */}
+              <div className="p-5 sm:p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-                      Couleur d&apos;Accentuation Personnelle
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                      Couleur d&apos;accentuation personnelle
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Boutons d&apos;action, navigation active, bandeau accent et courbes.
+                      Appliquée aux boutons principaux, filtres actifs et repères visuels.
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                      Libre :
-                    </label>
+                    {accentContrastOnWhite !== null && (
+                      <span
+                        className={`px-2 py-0.5 rounded-md font-mono text-[10px] font-semibold border ${
+                          accentContrastOnWhite >= 4.5
+                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                            : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.08]'
+                        }`}
+                        title="Contraste du texte blanc sur votre couleur d'accent"
+                      >
+                        Contraste {accentContrastOnWhite}:1
+                      </span>
+                    )}
                     <input
                       type="color"
                       aria-label="Couleur d'accent personnalisée"
@@ -915,17 +1061,17 @@ export default function AdminAppearanceStudio() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {ADMIN_ACCENT_SWATCHES.map((swatch) => {
+                  {curatedSwatches.map((swatch) => {
                     const active = design.accentColor.toLowerCase() === swatch.hex.toLowerCase();
                     return (
                       <button
                         key={swatch.hex}
                         type="button"
                         onClick={() => updateDesign({ accentColor: swatch.hex })}
-                        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                        className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
                           active
-                            ? 'border-slate-900 dark:border-white bg-slate-900/[0.04] dark:bg-white/[0.08] text-slate-900 dark:text-white'
-                            : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                            ? 'border-slate-900 dark:border-white bg-slate-900/[0.04] dark:bg-white/[0.08] text-slate-900 dark:text-white font-semibold'
+                            : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/20'
                         }`}
                       >
                         <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: swatch.hex }} />
@@ -935,61 +1081,148 @@ export default function AdminAppearanceStudio() {
                   })}
                 </div>
               </div>
+
+              {/* Collapsible Full 30-Palette Explorer */}
+              <div className="p-5 sm:p-6 space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setShowAllPalettes((prev) => !prev)}
+                  className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                >
+                  <div>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                      Palette étendue ({ADMIN_STYLE_PRESETS.length} nuances d&apos;ambiance)
+                    </h3>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Affinez uniquement la teinte de fond sans changer votre disposition actuelle.
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 shrink-0">
+                    <span>{showAllPalettes ? 'Masquer' : 'Explorer'}</span>
+                    {showAllPalettes ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                  </span>
+                </button>
+
+                {showAllPalettes && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-2">
+                    {ADMIN_STYLE_PRESETS.map((preset) => {
+                      const active = design.stylePreset === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => {
+                            updateDesign({
+                              stylePreset: preset.id,
+                              accentColor: preset.defaultAccent,
+                              customBgColor: '',
+                            });
+                            flashStatus(`Ambiance « ${preset.name} »`);
+                          }}
+                          className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer space-y-1.5 ${
+                            active
+                              ? 'border-[#0ea5e9] bg-sky-500/[0.06]'
+                              : 'border-slate-200/80 dark:border-white/[0.07] bg-slate-50/50 dark:bg-[#070a11] hover:border-slate-300 dark:hover:border-white/20'
+                          }`}
+                        >
+                          <div className="h-5 w-full rounded-md overflow-hidden flex border border-black/10 dark:border-white/10">
+                            <span className="w-1/2 h-full" style={{ backgroundColor: preset.lightBg }} />
+                            <span className="w-1/2 h-full" style={{ backgroundColor: preset.darkBg }} />
+                          </div>
+                          <div className="text-[11px] font-semibold text-slate-900 dark:text-white truncate">
+                            {preset.name}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </>
           )}
 
-          {/* ================= TAB 2: HEADBAR & SIDEBAR CUSTOMIZATION ================= */}
-          {activeTab === 'chrome' && (
+          {/* ================= TAB 2: LAYOUT & NAVIGATION BARS ================= */}
+          {activeTab === 'layout' && (
             <>
-              <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-sky-500/[0.05] via-transparent to-indigo-500/[0.05]">
+              {/* 5 Visual Layout Blueprints */}
+              <div className="p-5 sm:p-6 space-y-4">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                    <Droplets size={15} style={{ color: design.accentColor }} />
-                    Verre Liquide Instantané sur En-tête &amp; Barre Latérale
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Layout size={15} style={{ color: design.accentColor }} />
+                    <span>Architectures d&apos;espace de travail</span>
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Active le cristal blanc porcelaine (Clair) ou obsidienne spatiale (Sombre) avec flou {design.glassBlurPx}px.
+                    Choisissez l&apos;organisation générale de votre console en un clic, puis ajustez chaque barre si besoin.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    updateDesign({
-                      stylePreset: 'liquid_glass',
-                      headbarStyle: 'liquid_glass',
-                      sidebarTone: 'liquid_glass',
-                      cardStyle: 'liquid',
-                      sidebarHidden: false,
-                      glassBlurPx: 28,
-                      glassOpacityPct: theme === 'dark' ? 48 : 62,
-                      specularRim: true,
-                    });
-                    flashStatus('Liquid Glass appliqué au Headbar et à la Sidebar');
-                  }}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-white shadow-sm cursor-pointer shrink-0 transition-transform active:scale-95"
-                  style={{ backgroundColor: design.accentColor }}
-                >
-                  Activer Liquid Glass Global
-                </button>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                  {LAYOUT_BLUEPRINTS.map((bp) => {
+                    const isSelected =
+                      (bp.kind === 'focus' && design.sidebarHidden) ||
+                      (bp.kind === 'right' && !design.sidebarHidden && design.sidebarPosition === 'right') ||
+                      (bp.kind === 'compact' && !design.sidebarHidden && design.density === 'compact' && design.sidebarShape === 'docked') ||
+                      (bp.kind === 'docked' && !design.sidebarHidden && design.sidebarPosition === 'left' && design.sidebarShape === 'docked' && design.density !== 'compact') ||
+                      (bp.kind === 'floating' && !design.sidebarHidden && design.sidebarPosition === 'left' && design.sidebarShape === 'floating');
+
+                    return (
+                      <button
+                        key={bp.id}
+                        type="button"
+                        onClick={() => {
+                          updateDesign(bp.patch);
+                          flashStatus(`Disposition « ${bp.label} » appliquée`);
+                        }}
+                        className={`p-3 rounded-xl border text-left transition-colors cursor-pointer flex flex-col justify-between gap-2.5 ${
+                          isSelected
+                            ? 'border-[#0ea5e9] bg-sky-500/[0.06]'
+                            : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-[#070a11] hover:border-slate-300 dark:hover:border-white/20'
+                        }`}
+                      >
+                        {/* Blueprint Mini Schematic */}
+                        <div
+                          className={`h-14 rounded-lg bg-slate-200/60 dark:bg-[#0e131f] border border-slate-300/60 dark:border-white/[0.08] p-1 flex gap-1 ${
+                            bp.kind === 'right' ? 'flex-row-reverse' : 'flex-row'
+                          }`}
+                        >
+                          {bp.kind !== 'focus' && (
+                            <div
+                              className={`h-full bg-slate-400/50 dark:bg-white/20 ${
+                                bp.kind === 'compact' ? 'w-2.5 rounded-xs' : bp.kind === 'docked' ? 'w-3.5 rounded-xs' : 'w-3.5 rounded'
+                              }`}
+                            />
+                          )}
+                          <div className="flex-1 flex flex-col gap-1">
+                            <div className="h-2 rounded-xs bg-slate-400/40 dark:bg-white/15" />
+                            <div className="flex-1 rounded-xs bg-white/80 dark:bg-white/[0.06]" />
+                            {bp.kind === 'focus' && (
+                              <div className="h-2 w-2/3 mx-auto rounded-full" style={{ backgroundColor: design.accentColor }} />
+                            )}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-slate-900 dark:text-white leading-tight">{bp.label}</div>
+                          <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">{bp.desc}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="p-6 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                      <PanelTop size={15} style={{ color: design.accentColor }} />
-                      Architecture du Headbar (14 Styles &amp; Hauteur)
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Choisissez la structure, la hauteur exacte et les modules visibles dans la barre supérieure.
-                    </p>
-                  </div>
-                  <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200">
-                    14 designs
-                  </span>
+              {/* Headbar Configuration */}
+              <div className="p-5 sm:p-6 space-y-4">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <PanelTop size={15} style={{ color: design.accentColor }} />
+                    <span>Barre supérieure (En-tête)</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Apparence, hauteur et outils affichés en haut de votre écran.
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                   {HEADBAR_OPTIONS.map((hb) => {
                     const active = design.headbarStyle === hb.id;
                     return (
@@ -997,93 +1230,23 @@ export default function AdminAppearanceStudio() {
                         key={hb.id}
                         type="button"
                         onClick={() => updateDesign({ headbarStyle: hb.id })}
-                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                        className={`p-3 rounded-xl border text-left transition-colors cursor-pointer space-y-1.5 ${
                           active
-                            ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.03] dark:bg-sky-400/[0.06] ring-1 ring-slate-900/10'
-                            : 'border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300'
+                            ? 'border-[#0ea5e9] bg-sky-500/[0.06]'
+                            : 'border-slate-200/80 dark:border-white/[0.07] bg-slate-50/40 dark:bg-[#070a11] hover:border-slate-300 dark:hover:border-white/20'
                         }`}
                       >
-                        <div>
-                          {/* Miniature structural schematic strip */}
-                          <div className="h-5 w-full rounded-md bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200/60 dark:border-white/[0.08] p-1 flex items-center justify-between mb-2">
-                            <div
-                              className={`h-full flex items-center justify-between px-1.5 ${
-                                hb.previewKind === 'centerpill'
-                                  ? 'w-4/5 mx-auto rounded-full'
-                                  : hb.previewKind === 'split'
-                                  ? 'w-full bg-transparent px-0'
-                                  : hb.previewKind === 'docked' || hb.previewKind === 'architect'
-                                  ? 'w-full rounded-[2px]'
-                                  : 'w-full rounded'
-                              }`}
-                              style={{
-                                background:
-                                  hb.previewKind === 'dark'
-                                    ? '#0b1322'
-                                    : hb.previewKind === 'accent' || hb.previewKind === 'aurora'
-                                    ? design.accentColor
-                                    : hb.previewKind === 'minimal' || hb.previewKind === 'split'
-                                    ? 'transparent'
-                                    : hb.previewKind === 'ink'
-                                    ? '#faf8f3'
-                                    : 'rgba(255,255,255,0.85)',
-                                borderBottom:
-                                  hb.previewKind === 'double'
-                                    ? `2px solid ${design.accentColor}`
-                                    : hb.previewKind === 'minimal'
-                                    ? '1px solid rgba(148,163,184,0.45)'
-                                    : undefined,
-                                border:
-                                  hb.previewKind === 'architect' ? '1.5px solid #0f172a' : undefined,
-                              }}
-                            >
-                              <span
-                                className="w-4 h-1 rounded-full"
-                                style={{
-                                  backgroundColor:
-                                    hb.previewKind === 'dark' ||
-                                    hb.previewKind === 'accent' ||
-                                    hb.previewKind === 'aurora'
-                                      ? '#ffffff'
-                                      : '#64748b',
-                                }}
-                              />
-                              <span
-                                className="w-2.5 h-1.5 rounded-full"
-                                style={{
-                                  backgroundColor:
-                                    hb.previewKind === 'accent' || hb.previewKind === 'aurora'
-                                      ? '#ffffff'
-                                      : design.accentColor,
-                                }}
-                              />
-                            </div>
-                          </div>
-                          <div className="flex items-center justify-between gap-1.5">
-                            <span className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
-                              {hb.label}
-                            </span>
-                            <span className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 shrink-0">
-                              {hb.pillText}
-                            </span>
-                          </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
-                            {hb.desc}
-                          </div>
-                        </div>
+                        <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">{hb.label}</div>
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-snug">{hb.desc}</div>
                       </button>
                     );
                   })}
                 </div>
 
-                <div className="p-4 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.02] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      Hauteur du Headbar
-                    </span>
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
-                      {design.headbarHeightPx ?? 54}px
-                    </span>
+                <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+                  <div className="flex justify-between text-xs">
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">Hauteur de l&apos;en-tête</span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">{design.headbarHeightPx ?? 54}px</span>
                   </div>
                   <input
                     type="range"
@@ -1097,699 +1260,214 @@ export default function AdminAppearanceStudio() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <StudioToggleRow
                     title="Barre de recherche ⌘K"
-                    description="Raccourci recherche rapide dans le Headbar"
+                    description="Accès rapide aux pages et commandes"
                     checked={design.headbarShowSearch}
                     accentColor={design.accentColor}
                     onToggle={() => updateDesign({ headbarShowSearch: !design.headbarShowSearch })}
                   />
                   <StudioToggleRow
-                    title="Horloge & Date en direct"
-                    description="Afficher l'heure et le jour dans l'en-tête"
+                    title="Horloge Casablanca"
+                    description="Afficher l'heure locale dans la barre"
                     checked={design.headbarShowClock}
                     accentColor={design.accentColor}
                     onToggle={() => updateDesign({ headbarShowClock: !design.headbarShowClock })}
                   />
                   <StudioToggleRow
-                    title="Bouton Création Rapide (+)"
-                    description="Accès direct commande, produit ou client"
+                    title="Bouton ajout rapide (+)"
+                    description="Créer une commande ou un produit"
                     checked={design.headbarShowQuickAdd}
                     accentColor={design.accentColor}
                     onToggle={() => updateDesign({ headbarShowQuickAdd: !design.headbarShowQuickAdd })}
                   />
                   <StudioToggleRow
-                    title="Badge du module actif"
-                    description="Pastille indiquant la section courante à gauche"
+                    title="Pastille de section"
+                    description="Afficher le nom du module actif"
                     checked={design.headbarShowModuleBadge}
                     accentColor={design.accentColor}
-                    onToggle={() =>
-                      updateDesign({ headbarShowModuleBadge: !design.headbarShowModuleBadge })
-                    }
+                    onToggle={() => updateDesign({ headbarShowModuleBadge: !design.headbarShowModuleBadge })}
                   />
                 </div>
               </div>
 
-              <div className="p-6 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Sidebar Engine Quick Jump Card */}
+              <div className="p-5 sm:p-6">
+                <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                      <PanelLeft size={15} style={{ color: design.accentColor }} />
-                      Matière, Dimensions &amp; Position de la Sidebar
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      14 matières visuelles, 5 silhouettes, largeur sur-mesure, côté d&apos;ancrage et éléments affichés.
+                    <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <PanelLeft size={14} style={{ color: design.accentColor }} />
+                      <span>Moteur Sidebar actif : {activeSidebarMaterial.label} · {activeSidebarShapeObj.label}</span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Explorez les 24 matières et 10 silhouettes architecturales dans l&apos;onglet dédié Moteur Sidebar.
                     </p>
                   </div>
-                  <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200">
-                    14 × 5 styles
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
-                  {SIDEBAR_TONE_OPTIONS.map((sb) => {
-                    const active = design.sidebarTone === sb.id;
-                    return (
-                      <button
-                        key={sb.id}
-                        type="button"
-                        onClick={() => updateDesign({ sidebarTone: sb.id })}
-                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                          active
-                            ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.03] dark:bg-sky-400/[0.06] ring-1 ring-slate-900/10'
-                            : 'border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1.5">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span
-                              className="w-3 h-3 rounded-full border border-slate-400/40 shrink-0"
-                              style={{
-                                background: sb.id === 'accent_solid' ? design.accentColor : sb.swatch,
-                              }}
-                            />
-                            <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                              {sb.label}
-                            </span>
-                          </div>
-                          {active && (
-                            <Check size={12} className="text-slate-900 dark:text-sky-400 shrink-0" />
-                          )}
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
-                          {sb.desc}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="p-4 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.02] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      Largeur de la Sidebar Dépliée
-                    </span>
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
-                      {design.sidebarWidthPx ?? 278}px
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={230}
-                    max={330}
-                    step={4}
-                    value={design.sidebarWidthPx ?? 278}
-                    onChange={(e) => updateDesign({ sidebarWidthPx: Number(e.target.value) })}
-                    className="w-full cursor-pointer"
-                    style={{ accentColor: design.accentColor }}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
-                  <div className="space-y-2.5">
-                    <div className="text-xs font-bold text-slate-900 dark:text-white">
-                      Forme de la Sidebar (5 Silhouettes)
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {SIDEBAR_SHAPE_OPTIONS.map((sh) => {
-                        const active = design.sidebarShape === sh.id;
-                        return (
-                          <button
-                            key={sh.id}
-                            type="button"
-                            onClick={() => updateDesign({ sidebarShape: sh.id })}
-                            className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                              active
-                                ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.03] dark:bg-sky-400/[0.06]'
-                                : 'border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300'
-                            }`}
-                          >
-                            <div className="text-[11.5px] font-bold text-slate-900 dark:text-white">
-                              {sh.label}
-                            </div>
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                              {sh.desc}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    <div className="text-xs font-bold text-slate-900 dark:text-white">
-                      Côté de l&apos;écran (Gauche / Droite)
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {(
-                        [
-                          { id: 'left', label: 'À Gauche', icon: PanelLeft },
-                          { id: 'right', label: 'À Droite', icon: PanelRight },
-                        ] as Array<{ id: AdminSidebarPosition; label: string; icon: React.ComponentType<{ size?: number }> }>
-                      ).map((pos) => {
-                        const PosIcon = pos.icon;
-                        const active = design.sidebarPosition === pos.id;
-                        return (
-                          <button
-                            key={pos.id}
-                            type="button"
-                            onClick={() => updateDesign({ sidebarPosition: pos.id })}
-                            className={`flex items-center justify-center gap-2 py-3 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                              active
-                                ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.04] dark:bg-sky-400/[0.08] text-slate-900 dark:text-white'
-                                : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-slate-300'
-                            }`}
-                          >
-                            <PosIcon size={14} />
-                            <span>{pos.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <StudioToggleRow
-                    title="Mode Compact (Icônes)"
-                    description="Réduire le menu latéral à une fine colonne d'icônes"
-                    checked={isSidebarCollapsed}
-                    accentColor={design.accentColor}
-                    onToggle={() => setSidebarCollapsed(!isSidebarCollapsed)}
-                  />
-                  <StudioToggleRow
-                    title="Masquer sur Bureau (Focus)"
-                    description="Libérer 100% de la largeur — navigation via ⌘K"
-                    checked={design.sidebarHidden}
-                    accentColor={design.accentColor}
-                    onToggle={() => updateDesign({ sidebarHidden: !design.sidebarHidden })}
-                  />
-                  <StudioToggleRow
-                    title="Barre de Filtre Rapide (⌘F)"
-                    description="Champ de recherche intégré en haut de la Sidebar"
-                    checked={design.sidebarShowSearch !== false}
-                    accentColor={design.accentColor}
-                    onToggle={() => updateDesign({ sidebarShowSearch: design.sidebarShowSearch === false })}
-                  />
-                  <StudioToggleRow
-                    title="Pastilles & Badges Modules"
-                    description="Afficher les compteurs (Live, commandes en attente)"
-                    checked={design.sidebarShowBadges !== false}
-                    accentColor={design.accentColor}
-                    onToggle={() => updateDesign({ sidebarShowBadges: design.sidebarShowBadges === false })}
-                  />
-                  <StudioToggleRow
-                    title="Carte Profil en Pied de Rail"
-                    description="Afficher votre badge collaborateur en bas du menu"
-                    checked={design.sidebarShowFooter !== false}
-                    accentColor={design.accentColor}
-                    onToggle={() => updateDesign({ sidebarShowFooter: design.sidebarShowFooter === false })}
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('sidebar')}
+                    className="h-9 px-3.5 rounded-xl text-white text-xs font-bold shrink-0 cursor-pointer"
+                    style={{ backgroundColor: design.accentColor }}
+                  >
+                    Ouvrir Moteur Sidebar →
+                  </button>
                 </div>
               </div>
 
-              {/* ── SECTION 3 OF CHROME TAB: 12 TASKBAR & BOTTOM DOCK ARCHITECTURES ── */}
-              <div className="p-6 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                      <Layout size={15} style={{ color: design.accentColor }} />
-                      Taskbar &amp; Dock Inférieur (12 Designs Mobile &amp; Bureau)
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Personnalisez la barre rapide en bas d&apos;écran : dock flottant macOS, Dynamic Island, Taskbar Windows 11 ou néon.
-                    </p>
-                  </div>
-                  <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200">
-                    12 docks
-                  </span>
+              {/* Bottom Dock / Taskbar */}
+              <div className="p-5 sm:p-6 space-y-4">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Barre inférieure / Dock rapide
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Raccourcis de navigation en bas d&apos;écran (sur mobile, et en option sur ordinateur).
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                   {TASKBAR_STYLE_OPTIONS.map((tb) => {
-                    const active = (design.taskbarStyle || 'floating_dock') === tb.id;
+                    const active = design.taskbarStyle === tb.id;
                     return (
                       <button
                         key={tb.id}
                         type="button"
                         onClick={() => updateDesign({ taskbarStyle: tb.id })}
-                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                        className={`p-2.5 rounded-xl border text-left cursor-pointer transition-colors ${
                           active
-                            ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.03] dark:bg-sky-400/[0.06] ring-1 ring-slate-900/10'
-                            : 'border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300'
+                            ? 'border-[#0ea5e9] bg-sky-500/[0.06]'
+                            : 'border-slate-200/80 dark:border-white/[0.07] bg-slate-50/40 dark:bg-[#070a11]'
                         }`}
                       >
-                        <div>
-                          {/* Mini Taskbar Wireframe Preview */}
-                          <div className="h-7 w-full rounded-md bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200/60 dark:border-white/[0.08] flex items-end justify-center p-1 mb-2">
-                            {tb.id === 'none' ? (
-                              <span className="text-[9px] font-mono text-slate-400 self-center">
-                                Masquée
-                              </span>
-                            ) : (
-                              <div
-                                className={`flex items-center justify-center gap-1.5 px-2 transition-all ${
-                                  tb.id === 'floating_dock' ||
-                                  tb.id === 'dynamic_island' ||
-                                  tb.id === 'neon_pulse'
-                                    ? 'h-3.5 w-3/4 rounded-full'
-                                    : tb.id === 'capsule_split'
-                                    ? 'h-3.5 w-4/5 rounded-full'
-                                    : 'h-3.5 w-full rounded-sm'
-                                }`}
-                                style={{
-                                  background: tb.id === 'accent_bar' ? design.accentColor : tb.previewBg,
-                                  borderTop:
-                                    tb.id === 'ribbon_tab'
-                                      ? `2px solid ${design.accentColor}`
-                                      : tb.id === 'minimal_line'
-                                      ? '1px solid rgba(148,163,184,0.5)'
-                                      : undefined,
-                                  border:
-                                    tb.id === 'neon_pulse'
-                                      ? `1.5px solid ${design.accentColor}`
-                                      : '1px solid rgba(148,163,184,0.28)',
-                                }}
-                              >
-                                <span
-                                  className="w-1.5 h-1.5 rounded-full"
-                                  style={{ backgroundColor: tb.id === 'accent_bar' ? '#ffffff' : design.accentColor }}
-                                />
-                                <span
-                                  className="w-1.5 h-1.5 rounded-full opacity-55"
-                                  style={{ backgroundColor: tb.isDarkPreview ? '#e2e8f0' : '#64748b' }}
-                                />
-                                <span
-                                  className="w-1.5 h-1.5 rounded-full opacity-55"
-                                  style={{ backgroundColor: tb.isDarkPreview ? '#e2e8f0' : '#64748b' }}
-                                />
-                              </div>
-                            )}
-                          </div>
-                          <div className="flex items-center justify-between gap-1.5">
-                            <span className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
-                              {tb.label}
-                            </span>
-                            <span className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 shrink-0">
-                              {tb.badge}
-                            </span>
-                          </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
-                            {tb.desc}
-                          </div>
-                        </div>
+                        <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">{tb.label}</div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{tb.desc}</div>
                       </button>
                     );
                   })}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <StudioToggleRow
-                    title="Activer la Taskbar sur Bureau (PC/Mac)"
-                    description="Affiche le dock rapide complet en bas même sur grand écran"
-                    checked={Boolean(design.taskbarShowOnDesktop)}
+                    title="Afficher sur ordinateur"
+                    checked={design.taskbarShowOnDesktop}
                     accentColor={design.accentColor}
-                    onToggle={() =>
-                      updateDesign({ taskbarShowOnDesktop: !design.taskbarShowOnDesktop })
-                    }
+                    onToggle={() => updateDesign({ taskbarShowOnDesktop: !design.taskbarShowOnDesktop })}
                   />
                   <StudioToggleRow
-                    title="Afficher les Libellés sous Icônes"
-                    description="Texte explicatif sous chaque raccourci du dock"
-                    checked={design.taskbarShowLabels !== false}
+                    title="Afficher les libellés"
+                    checked={design.taskbarShowLabels}
                     accentColor={design.accentColor}
-                    onToggle={() =>
-                      updateDesign({ taskbarShowLabels: design.taskbarShowLabels === false })
-                    }
+                    onToggle={() => updateDesign({ taskbarShowLabels: !design.taskbarShowLabels })}
                   />
                   <StudioToggleRow
-                    title="Format Dock Compact"
-                    description="Hauteur réduite pour libérer davantage d'espace vertical"
-                    checked={Boolean(design.taskbarCompact)}
+                    title="Format compact"
+                    checked={design.taskbarCompact}
                     accentColor={design.accentColor}
                     onToggle={() => updateDesign({ taskbarCompact: !design.taskbarCompact })}
                   />
-
-                  <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02]">
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-900 dark:text-white">
-                        Ancrage Vertical
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        Collé au bord ou surélevé
-                      </div>
-                    </div>
-                    <div className="inline-flex p-1 rounded-lg bg-slate-200/70 dark:bg-white/[0.08] shrink-0">
-                      {(
-                        [
-                          { id: 'bottom', label: 'Collé' },
-                          { id: 'bottom_raised', label: 'Surélevé' },
-                        ] as Array<{ id: AdminTaskbarPosition; label: string }>
-                      ).map((pos) => (
-                        <button
-                          key={pos.id}
-                          type="button"
-                          onClick={() => updateDesign({ taskbarPosition: pos.id })}
-                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-all ${
-                            (design.taskbarPosition || 'bottom_raised') === pos.id
-                              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
-                              : 'text-slate-600 dark:text-slate-300'
-                          }`}
-                        >
-                          {pos.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
                 </div>
               </div>
             </>
           )}
 
-          {/* ================= TAB 3: FONTS, LIQUID GLASS OPTICS & UI/UX ================= */}
-          {activeTab === 'ux' && (
+          {/* ================= TAB 3: SURFACES & TYPOGRAPHY ================= */}
+          {activeTab === 'surfaces' && (
             <>
-              <div className="p-6 space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                      <Droplets size={15} style={{ color: design.accentColor }} />
-                      Optique Verre Réel (Réfraction SVG, Flou &amp; Transparence)
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Ajustez finement la réfraction optique, les reflets Fresnel et la translucidité des surfaces.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      updateDesign({
-                        stylePreset: 'crystal_refraction',
-                        cardStyle: 'real_glass',
-                        headbarStyle: 'translucent_frosted',
-                        sidebarTone: 'liquid_glass',
-                        backgroundEffect: 'bokeh_orbs',
-                        glassBlurPx: 18,
-                        glassOpacityPct: theme === 'dark' ? 44 : 54,
-                        specularRim: true,
-                      });
-                      flashStatus('Verre Réel Optique (SVG) activé');
-                    }}
-                    className="px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-sm cursor-pointer shrink-0 transition-transform active:scale-95"
-                    style={{ backgroundColor: design.accentColor }}
-                  >
-                    Activer Verre Réel SVG
-                  </button>
-                </div>
-
-                <div className="p-4 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.02] space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      Intensité du Flou (backdrop-blur)
-                    </span>
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white tabular-nums">
-                      {design.glassBlurPx}px
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={4}
-                    max={44}
-                    step={2}
-                    value={design.glassBlurPx}
-                    onChange={(e) => updateDesign({ glassBlurPx: Number(e.target.value) })}
-                    className="w-full cursor-pointer"
-                    style={{ accentColor: design.accentColor }}
-                  />
-                  <div className="flex flex-wrap gap-1.5">
-                    {BLUR_STEPS.map((st) => {
-                      const active = Math.abs(design.glassBlurPx - st.px) <= 2;
-                      return (
-                        <button
-                          key={st.px}
-                          type="button"
-                          onClick={() => updateDesign({ glassBlurPx: st.px })}
-                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer ${
-                            active
-                              ? 'border-slate-900 dark:border-sky-400 bg-white dark:bg-[#1a2540] text-slate-900 dark:text-white'
-                              : 'border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400'
-                          }`}
-                        >
-                          {st.label} ({st.px}px)
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.02] space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      Transparence du Verre (Opacité Surface)
-                    </span>
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white tabular-nums">
-                      {design.glassOpacityPct ?? 62}%
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={22}
-                    max={92}
-                    step={2}
-                    value={design.glassOpacityPct ?? 62}
-                    onChange={(e) => updateDesign({ glassOpacityPct: Number(e.target.value) })}
-                    className="w-full cursor-pointer"
-                    style={{ accentColor: design.accentColor }}
-                  />
-                  <div className="flex flex-wrap gap-1.5">
-                    {OPACITY_STEPS.map((st) => {
-                      const active = Math.abs((design.glassOpacityPct ?? 62) - st.pct) <= 3;
-                      return (
-                        <button
-                          key={st.pct}
-                          type="button"
-                          onClick={() => updateDesign({ glassOpacityPct: st.pct })}
-                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer ${
-                            active
-                              ? 'border-slate-900 dark:border-sky-400 bg-white dark:bg-[#1a2540] text-slate-900 dark:text-white'
-                              : 'border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400'
-                          }`}
-                        >
-                          {st.label} ({st.pct}%)
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <StudioToggleRow
-                    title="Reflet Spéculaire iOS 27"
-                    description="Liseré lumineux interne sur le contour du verre"
-                    checked={design.specularRim !== false}
-                    accentColor={design.accentColor}
-                    onToggle={() => updateDesign({ specularRim: !design.specularRim })}
-                  />
-                  <StudioToggleRow
-                    title="Élévation des Cartes au Survol"
-                    description="Micro-soulèvement fluide au passage de la souris"
-                    checked={design.cardHoverLift !== false}
-                    accentColor={design.accentColor}
-                    onToggle={() => updateDesign({ cardHoverLift: !design.cardHoverLift })}
-                  />
-                </div>
-              </div>
-
-              <div className="p-6 space-y-4">
+              <div className="p-5 sm:p-6 space-y-4">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-                    Famille Typographique (8 Polices Studio)
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Surface des cartes &amp; finition
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Inter, Plus Jakarta Sans, Manrope, DM Sans, Playfair Display, Cormorant, JetBrains Mono ou Système.
+                    Choisissez entre une finition mate architecturale ou des surfaces translucides.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {FONT_OPTIONS.map((font) => {
-                    const active = design.fontFamily === font.id;
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {CARD_STYLE_OPTIONS.map((cs) => {
+                    const active = design.cardStyle === cs.id;
                     return (
                       <button
-                        key={font.id}
+                        key={cs.id}
                         type="button"
-                        onClick={() => updateDesign({ fontFamily: font.id })}
-                        className={`flex items-center justify-between p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        onClick={() => updateDesign({ cardStyle: cs.id })}
+                        className={`p-3 rounded-xl border text-left cursor-pointer transition-colors ${
                           active
-                            ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.03] dark:bg-sky-400/[0.06] ring-1 ring-slate-900/10'
-                            : 'border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300'
+                            ? 'border-[#0ea5e9] bg-sky-500/[0.06]'
+                            : 'border-slate-200/80 dark:border-white/[0.07] bg-slate-50/40 dark:bg-[#070a11]'
                         }`}
                       >
-                        <div className="min-w-0">
-                          <div
-                            className="text-sm font-bold text-slate-900 dark:text-white truncate"
-                            style={{ fontFamily: font.previewFont }}
-                          >
-                            {font.label}
-                          </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                            {font.spec}
-                          </div>
-                        </div>
-                        <span
-                          className="text-lg font-bold text-slate-700 dark:text-slate-300 shrink-0 ml-2"
-                          style={{ fontFamily: font.previewFont }}
-                        >
-                          Aa
-                        </span>
+                        <div className="text-xs font-semibold text-slate-900 dark:text-white">{cs.label}</div>
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">{cs.desc}</div>
                       </button>
                     );
                   })}
                 </div>
-              </div>
 
-              <div className="p-6 space-y-6">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      10 Finitions de Cartes &amp; Verre Réel
-                    </div>
-                    <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-600 dark:text-slate-300">
-                      10 styles
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2">
-                    {CARD_STYLE_OPTIONS.map((cs) => {
-                      const active = design.cardStyle === cs.id;
-                      return (
-                        <button
-                          key={cs.id}
-                          type="button"
-                          onClick={() => updateDesign({ cardStyle: cs.id })}
-                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${
-                            active
-                              ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.03] dark:bg-sky-400/[0.06] ring-1 ring-slate-900/10'
-                              : 'border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300'
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-1">
-                            <span className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
-                              {cs.label}
-                            </span>
-                            {cs.badge && (
-                              <span
-                                className="text-[9px] font-bold px-1.5 py-0.5 rounded-full text-white shrink-0"
-                                style={{ backgroundColor: design.accentColor }}
-                              >
-                                {cs.badge}
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">
-                            {cs.desc}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
-                  <div className="md:col-span-7 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Effets &amp; Lumières de Fond (10 Styles)
+                {isGlassSurface && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+                      <div className="flex justify-between text-xs">
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">Flou du verre</span>
+                        <span className="font-mono font-bold text-slate-900 dark:text-white">{design.glassBlurPx}px</span>
                       </div>
-                      <span className="text-[10px] font-semibold text-slate-400">Idéal sous Verre Réel</span>
+                      <input
+                        type="range"
+                        min={6}
+                        max={40}
+                        step={2}
+                        value={design.glassBlurPx}
+                        onChange={(e) => updateDesign({ glassBlurPx: Number(e.target.value) })}
+                        className="w-full cursor-pointer"
+                        style={{ accentColor: design.accentColor }}
+                      />
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {(
-                        [
-                          { id: 'aurora', label: 'Halo Aurora' },
-                          { id: 'crystal_caustics', label: 'Caustiques Eau' },
-                          { id: 'bokeh_orbs', label: 'Orbes Bokeh' },
-                          { id: 'silk_waves', label: 'Ondes de Soie' },
-                          { id: 'prismatic_rays', label: 'Rayons Prisme' },
-                          { id: 'nebula_mesh', label: 'Nébuleuse Polaire' },
-                          { id: 'editorial_grain', label: 'Grain Fine Art' },
-                          { id: 'grid', label: 'Grille Architecte' },
-                          { id: 'dots', label: 'Points Fins' },
-                          { id: 'solid', label: 'Fond Pur' },
-                        ] as Array<{ id: AdminBackgroundEffect; label: string }>
-                      ).map((bg) => (
-                        <button
-                          key={bg.id}
-                          type="button"
-                          onClick={() => updateDesign({ backgroundEffect: bg.id })}
-                          className={`py-2 px-2.5 rounded-lg border text-xs font-semibold cursor-pointer truncate ${
-                            design.backgroundEffect === bg.id
-                              ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.04] dark:bg-sky-400/[0.08] text-slate-900 dark:text-white'
-                              : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
-                          }`}
-                        >
-                          {bg.label}
-                        </button>
-                      ))}
+                    <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+                      <div className="flex justify-between text-xs">
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">Opacité des cartes</span>
+                        <span className="font-mono font-bold text-slate-900 dark:text-white">{design.glassOpacityPct ?? 62}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={30}
+                        max={92}
+                        step={2}
+                        value={design.glassOpacityPct ?? 62}
+                        onChange={(e) => updateDesign({ glassOpacityPct: Number(e.target.value) })}
+                        className="w-full cursor-pointer"
+                        style={{ accentColor: design.accentColor }}
+                      />
                     </div>
                   </div>
+                )}
 
-                  <div className="md:col-span-5 space-y-2.5">
-                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Palette des Graphiques
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {CHART_PALETTE_OPTIONS.map((cp) => {
-                        const active = design.chartPalette === cp.id;
-                        return (
-                          <button
-                            key={cp.id}
-                            type="button"
-                            onClick={() => updateDesign({ chartPalette: cp.id })}
-                            className={`flex items-center justify-between gap-2 py-2 px-3 rounded-lg border text-xs font-semibold cursor-pointer ${
-                              active
-                                ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.04] dark:bg-sky-400/[0.08] text-slate-900 dark:text-white'
-                                : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
-                            }`}
-                          >
-                            <span className="truncate">{cp.label}</span>
-                            <span className="flex items-center gap-0.5 shrink-0">
-                              {cp.colors.map((c) => (
-                                <span
-                                  key={c}
-                                  className="w-2 h-2 rounded-full"
-                                  style={{ backgroundColor: c }}
-                                />
-                              ))}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Arrondi des Cartes
-                    </div>
-                    <div className="flex gap-1.5">
+                {/* Geometry & Borders & Shadows */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+                    <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Arrondi des angles</div>
+                    <div className="grid grid-cols-3 gap-1">
                       {(
                         [
-                          { id: 'sharp', label: 'Vif' },
+                          { id: 'sharp', label: 'Net' },
                           { id: 'balanced', label: 'Équilibré' },
-                          { id: 'pill', label: 'Organique' },
+                          { id: 'pill', label: 'Doux' },
                         ] as Array<{ id: AdminRadiusStyle; label: string }>
                       ).map((r) => (
                         <button
                           key={r.id}
                           type="button"
                           onClick={() => updateDesign({ borderRadius: r.id, customRadiusPx: null })}
-                          className={`flex-1 py-1.5 px-2 rounded-lg border text-[11px] font-semibold cursor-pointer ${
-                            design.borderRadius === r.id && design.customRadiusPx == null
-                              ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.04] dark:bg-sky-400/[0.08] text-slate-900 dark:text-white'
-                              : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                          className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                            design.borderRadius === r.id && design.customRadiusPx === null
+                              ? 'text-white'
+                              : 'bg-white dark:bg-white/[0.05] text-slate-600 dark:text-slate-300'
                           }`}
+                          style={
+                            design.borderRadius === r.id && design.customRadiusPx === null
+                              ? { backgroundColor: design.accentColor }
+                              : undefined
+                          }
                         >
                           {r.label}
                         </button>
@@ -1797,15 +1475,101 @@ export default function AdminAppearanceStudio() {
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Forme des Boutons
+                  <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+                    <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Bordures</div>
+                    <div className="grid grid-cols-4 gap-1">
+                      {(
+                        [
+                          { id: 'none', label: 'Off' },
+                          { id: 'subtle', label: 'Fin' },
+                          { id: 'crisp', label: 'Net' },
+                          { id: 'bold', label: 'Fort' },
+                        ] as Array<{ id: AdminBorderStrength; label: string }>
+                      ).map((b) => (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => updateDesign({ borderStrength: b.id })}
+                          className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                            design.borderStrength === b.id
+                              ? 'text-white'
+                              : 'bg-white dark:bg-white/[0.05] text-slate-600 dark:text-slate-300'
+                          }`}
+                          style={design.borderStrength === b.id ? { backgroundColor: design.accentColor } : undefined}
+                        >
+                          {b.label}
+                        </button>
+                      ))}
                     </div>
-                    <div className="flex gap-1.5">
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+                    <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Ombres</div>
+                    <div className="grid grid-cols-4 gap-1">
+                      {(
+                        [
+                          { id: 'flat', label: 'Plat' },
+                          { id: 'soft', label: 'Doux' },
+                          { id: 'elevated', label: 'Haut' },
+                          { id: 'dramatic', label: 'Fort' },
+                        ] as Array<{ id: AdminShadowLevel; label: string }>
+                      ).map((sh) => (
+                        <button
+                          key={sh.id}
+                          type="button"
+                          onClick={() => updateDesign({ shadowLevel: sh.id })}
+                          className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                            design.shadowLevel === sh.id
+                              ? 'text-white'
+                              : 'bg-white dark:bg-white/[0.05] text-slate-600 dark:text-slate-300'
+                          }`}
+                          style={design.shadowLevel === sh.id ? { backgroundColor: design.accentColor } : undefined}
+                        >
+                          {sh.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Background Texture & Pill Shape */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+                    <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Fond d&apos;écran console</div>
+                    <div className="flex flex-wrap gap-1">
+                      {(
+                        [
+                          { id: 'solid', label: 'Mat Uni' },
+                          { id: 'aurora', label: 'Halo Doux' },
+                          { id: 'grid', label: 'Grille' },
+                          { id: 'dots', label: 'Points' },
+                          { id: 'silk_waves', label: 'Ondes' },
+                        ] as Array<{ id: AdminBackgroundEffect; label: string }>
+                      ).map((bg) => (
+                        <button
+                          key={bg.id}
+                          type="button"
+                          onClick={() => updateDesign({ backgroundEffect: bg.id })}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                            design.backgroundEffect === bg.id
+                              ? 'text-white'
+                              : 'bg-white dark:bg-white/[0.05] text-slate-600 dark:text-slate-300'
+                          }`}
+                          style={design.backgroundEffect === bg.id ? { backgroundColor: design.accentColor } : undefined}
+                        >
+                          {bg.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+                    <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Forme des boutons &amp; badges</div>
+                    <div className="grid grid-cols-3 gap-1">
                       {(
                         [
                           { id: 'square', label: 'Carré' },
-                          { id: 'rounded', label: 'Doux' },
+                          { id: 'rounded', label: 'Arrondi' },
                           { id: 'capsule', label: 'Pilule' },
                         ] as Array<{ id: AdminPillStyle; label: string }>
                       ).map((p) => (
@@ -1813,116 +1577,138 @@ export default function AdminAppearanceStudio() {
                           key={p.id}
                           type="button"
                           onClick={() => updateDesign({ pillStyle: p.id })}
-                          className={`flex-1 py-1.5 px-2 rounded-lg border text-[11px] font-semibold cursor-pointer ${
+                          className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
                             design.pillStyle === p.id
-                              ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.04] dark:bg-sky-400/[0.08] text-slate-900 dark:text-white'
-                              : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                              ? 'text-white'
+                              : 'bg-white dark:bg-white/[0.05] text-slate-600 dark:text-slate-300'
                           }`}
+                          style={design.pillStyle === p.id ? { backgroundColor: design.accentColor } : undefined}
                         >
                           {p.label}
                         </button>
                       ))}
                     </div>
                   </div>
+                </div>
+              </div>
 
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Style des Tableaux
-                    </div>
-                    <div className="flex gap-1.5">
+              {/* Typography Section */}
+              <div className="p-5 sm:p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <Type size={15} style={{ color: design.accentColor }} />
+                      <span>Typographie &amp; Lisibilité</span>
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Choisissez votre police principale et votre taille de lecture confortable.
+                    </p>
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-[#070a11] p-1 rounded-xl border border-slate-200/80 dark:border-white/[0.08]">
+                    <button
+                      type="button"
+                      onClick={() => updateDesign({ rootFontSizePx: Math.max(13, design.rootFontSizePx - 1) })}
+                      className="w-7 h-7 rounded-lg bg-white dark:bg-white/[0.06] flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                    >
+                      <Minus size={12} />
+                    </button>
+                    <span className="px-2 font-mono text-xs font-bold text-slate-900 dark:text-white tabular-nums">
+                      {design.rootFontSizePx}px
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => updateDesign({ rootFontSizePx: Math.min(19, design.rootFontSizePx + 1) })}
+                      className="w-7 h-7 rounded-lg bg-white dark:bg-white/[0.06] flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+                    >
+                      <Plus size={12} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  {FONT_OPTIONS.map((f) => {
+                    const active = design.fontFamily === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => updateDesign({ fontFamily: f.id })}
+                        className={`p-3 rounded-xl border text-left cursor-pointer transition-colors space-y-1.5 ${
+                          active
+                            ? 'border-[#0ea5e9] bg-sky-500/[0.06]'
+                            : 'border-slate-200/80 dark:border-white/[0.07] bg-slate-50/40 dark:bg-[#070a11]'
+                        }`}
+                      >
+                        <div className="text-base font-bold text-slate-900 dark:text-white" style={{ fontFamily: f.previewFont }}>
+                          Aa · 350 MAD
+                        </div>
+                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">{f.label}</div>
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400">{f.spec}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+                    <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Style des titres</div>
+                    <div className="grid grid-cols-3 gap-1">
                       {(
                         [
-                          { id: 'clean', label: 'Épuré' },
-                          { id: 'striped', label: 'Zébré' },
-                          { id: 'cards', label: 'Détaché' },
-                        ] as Array<{ id: AdminTableStyle; label: string }>
-                      ).map((t) => (
+                          { id: 'normal', label: 'Standard' },
+                          { id: 'editorial', label: 'Éditorial' },
+                          { id: 'uppercase', label: 'Majuscules' },
+                        ] as Array<{ id: AdminHeadingStyle; label: string }>
+                      ).map((h) => (
                         <button
-                          key={t.id}
+                          key={h.id}
                           type="button"
-                          onClick={() => updateDesign({ tableStyle: t.id })}
-                          className={`flex-1 py-1.5 px-2 rounded-lg border text-[11px] font-semibold cursor-pointer ${
-                            design.tableStyle === t.id
-                              ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.04] dark:bg-sky-400/[0.08] text-slate-900 dark:text-white'
-                              : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                          onClick={() => updateDesign({ headingStyle: h.id })}
+                          className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                            design.headingStyle === h.id
+                              ? 'text-white'
+                              : 'bg-white dark:bg-white/[0.05] text-slate-600 dark:text-slate-300'
                           }`}
+                          style={design.headingStyle === h.id ? { backgroundColor: design.accentColor } : undefined}
                         >
-                          {t.label}
+                          {h.label}
                         </button>
                       ))}
                     </div>
                   </div>
+
+                  <StudioToggleRow
+                    title="Chiffres alignés (tabular-nums)"
+                    description="Aligne parfaitement les prix, stocks et tableaux"
+                    checked={design.tabularNumbers !== false}
+                    accentColor={design.accentColor}
+                    onToggle={() => updateDesign({ tabularNumbers: design.tabularNumbers === false })}
+                  />
                 </div>
               </div>
             </>
           )}
 
-          {/* ================= TAB 4: COMFORT, SCALE & LAYOUT ================= */}
+          {/* ================= TAB 4: COMFORT & ACCESSIBILITY ================= */}
           {activeTab === 'comfort' && (
-            <>
-              <div className="p-6 space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-                      Échelle Globale du Texte ({design.rootFontSizePx}px)
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Redimensionne proportionnellement toute l&apos;interface pour votre confort visuel.
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => updateDesign({ rootFontSizePx: Math.max(13, design.rootFontSizePx - 1) })}
-                      className="w-8 h-8 rounded-lg border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.06] cursor-pointer"
-                      aria-label="Réduire la taille"
-                    >
-                      <Minus size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateDesign({ rootFontSizePx: Math.min(19, design.rootFontSizePx + 1) })}
-                      className="w-8 h-8 rounded-lg border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.06] cursor-pointer"
-                      aria-label="Augmenter la taille"
-                    >
-                      <Plus size={13} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {SIZE_STEPS.map((st) => {
-                    const active = design.rootFontSizePx === st.px;
-                    return (
-                      <button
-                        key={st.px}
-                        type="button"
-                        onClick={() => updateDesign({ rootFontSizePx: st.px })}
-                        className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                          active
-                            ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.04] dark:bg-sky-400/[0.08] text-slate-900 dark:text-white'
-                            : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
-                        }`}
-                      >
-                        {st.label} · {st.px}px
-                      </button>
-                    );
-                  })}
-                </div>
+            <div className="p-5 sm:p-6 space-y-5">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Confort de travail &amp; ergonomie
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Adaptez la densité, la largeur d&apos;écran et la confidentialité à votre poste de travail.
+                </p>
               </div>
 
-              <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div className="space-y-2.5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                    <Layout size={13} />
-                    Densité d&apos;Espacement
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Densité</div>
+                  <div className="grid grid-cols-3 gap-1">
                     {(
                       [
-                        { id: 'compact', label: 'Dense' },
-                        { id: 'comfortable', label: 'Standard' },
+                        { id: 'compact', label: 'Compact' },
+                        { id: 'comfortable', label: 'Normal' },
                         { id: 'spacious', label: 'Aéré' },
                       ] as Array<{ id: AdminDensityStyle; label: string }>
                     ).map((d) => (
@@ -1930,11 +1716,12 @@ export default function AdminAppearanceStudio() {
                         key={d.id}
                         type="button"
                         onClick={() => updateDesign({ density: d.id })}
-                        className={`py-2 px-2.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                        className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
                           design.density === d.id
-                            ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.04] dark:bg-sky-400/[0.08] text-slate-900 dark:text-white'
-                            : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                            ? 'text-white'
+                            : 'bg-white dark:bg-white/[0.05] text-slate-600 dark:text-slate-300'
                         }`}
+                        style={design.density === d.id ? { backgroundColor: design.accentColor } : undefined}
                       >
                         {d.label}
                       </button>
@@ -1942,115 +1729,186 @@ export default function AdminAppearanceStudio() {
                   </div>
                 </div>
 
-                <div className="space-y-2.5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Largeur de Lecture
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5">
+                <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Largeur de page</div>
+                  <div className="grid grid-cols-3 gap-1">
                     {(
                       [
-                        { id: 'standard', label: 'Centrée' },
+                        { id: 'standard', label: 'Standard' },
                         { id: 'wide', label: 'Large' },
-                        { id: 'full', label: 'Plein Écran' },
+                        { id: 'full', label: '100%' },
                       ] as Array<{ id: AdminContentWidth; label: string }>
                     ).map((w) => (
                       <button
                         key={w.id}
                         type="button"
                         onClick={() => updateDesign({ contentWidth: w.id })}
-                        className={`py-2 px-2.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                        className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
                           design.contentWidth === w.id
-                            ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.04] dark:bg-sky-400/[0.08] text-slate-900 dark:text-white'
-                            : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                            ? 'text-white'
+                            : 'bg-white dark:bg-white/[0.05] text-slate-600 dark:text-slate-300'
                         }`}
+                        style={design.contentWidth === w.id ? { backgroundColor: design.accentColor } : undefined}
                       >
                         {w.label}
                       </button>
                     ))}
                   </div>
                 </div>
+
+                <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Style des tableaux</div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {(
+                      [
+                        { id: 'clean', label: 'Épuré' },
+                        { id: 'striped', label: 'Zébré' },
+                        { id: 'cards', label: 'Cartes' },
+                      ] as Array<{ id: AdminTableStyle; label: string }>
+                    ).map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => updateDesign({ tableStyle: t.id })}
+                        className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                          design.tableStyle === t.id
+                            ? 'text-white'
+                            : 'bg-white dark:bg-white/[0.05] text-slate-600 dark:text-slate-300'
+                        }`}
+                        style={design.tableStyle === t.id ? { backgroundColor: design.accentColor } : undefined}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
-              <div className="p-6 space-y-3">
+              <div className="space-y-2.5">
+                <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Palette des graphiques</div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {CHART_PALETTE_OPTIONS.map((pal) => {
+                    const active = design.chartPalette === pal.id;
+                    return (
+                      <button
+                        key={pal.id}
+                        type="button"
+                        onClick={() => updateDesign({ chartPalette: pal.id })}
+                        className={`p-3 rounded-xl border text-left cursor-pointer transition-colors space-y-2 ${
+                          active
+                            ? 'border-[#0ea5e9] bg-sky-500/[0.06]'
+                            : 'border-slate-200/80 dark:border-white/[0.07] bg-slate-50/40 dark:bg-[#070a11]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          {pal.colors.map((hex) => (
+                            <span key={hex} className="w-4 h-4 rounded-md" style={{ backgroundColor: hex }} />
+                          ))}
+                        </div>
+                        <div className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">{pal.label}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <StudioToggleRow
-                  title="Contraste Élevé (Accessibilité)"
-                  description="Bordures nettes et lisibilité accrue du texte"
+                  title="Mode confidentialité"
+                  description="Flouter les montants financiers en public"
+                  checked={isPrivacyHidden}
+                  accentColor={design.accentColor}
+                  onToggle={() => setPrivacyHidden(!isPrivacyHidden)}
+                />
+                <StudioToggleRow
+                  title="Menu réduit au démarrage"
+                  description="Garder la barre latérale en mode icônes"
+                  checked={isSidebarCollapsed}
+                  accentColor={design.accentColor}
+                  onToggle={() => setSidebarCollapsed(!isSidebarCollapsed)}
+                />
+                <StudioToggleRow
+                  title="Contraste renforcé"
+                  description="Accentue la lisibilité des textes et bordures"
                   checked={design.highContrast}
                   accentColor={design.accentColor}
                   onToggle={() => updateDesign({ highContrast: !design.highContrast })}
                 />
                 <StudioToggleRow
-                  title="Animations & Transitions Fluides"
-                  description="Mouvements doux et transitions de navigation"
+                  title="Transitions & animations"
+                  description="Désactivez pour une réactivité instantanée"
                   checked={design.animationsEnabled}
                   accentColor={design.accentColor}
                   onToggle={() => updateDesign({ animationsEnabled: !design.animationsEnabled })}
                 />
-                <StudioToggleRow
-                  title="Masquer les Montants Financiers (Confidentialité)"
-                  description="Flouter les chiffres d'affaires en présence de clients"
-                  checked={isPrivacyHidden}
-                  accentColor={design.accentColor}
-                  onToggle={() => setPrivacyHidden(!isPrivacyHidden)}
-                />
               </div>
-            </>
+            </div>
           )}
 
-          {/* ================= TAB 5: FREE ARCHITECTURAL BUILDER ("MODIFY EVERYTHING") ================= */}
+          {/* ================= TAB 5: FREE CUSTOMIZATION & TEAM SHARING ================= */}
           {activeTab === 'custom' && (
             <>
-              <div className="p-6 space-y-4">
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                    <Wrench size={15} style={{ color: design.accentColor }} />
-                    Constructeur Libre — Couleurs Exactes de l&apos;Interface
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Remplacez librement la couleur de fond, des cartes et du texte indépendamment de tout thème.
-                  </p>
+              <div className="p-5 sm:p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                      Création libre (Couleurs &amp; Rayon exact)
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Définissez vos propres teintes HEX avec vérification automatique du contraste de lecture.
+                    </p>
+                  </div>
+                  {textContrastRatio !== null && (
+                    <span
+                      className={`px-2.5 py-1 rounded-lg font-mono text-[11px] font-semibold border shrink-0 ${
+                        textContrastRatio >= 7
+                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                          : textContrastRatio >= 4.5
+                          ? 'bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border-sky-400/25'
+                          : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25'
+                      }`}
+                    >
+                      Lisibilité {textContrastRatio >= 7 ? 'AAA' : textContrastRatio >= 4.5 ? 'AA' : 'Faible'} ({textContrastRatio}:1)
+                    </span>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <FreeColorOverrideCard
-                    label="Couleur de Fond Global"
+                    label="Fond de page"
                     value={design.customBgColor}
-                    fallback={theme === 'dark' ? activePresetObj.darkBg : activePresetObj.lightBg}
+                    fallback={theme === 'dark' ? '#060913' : '#f3f6fb'}
                     onChange={(hex) => updateDesign({ customBgColor: hex })}
                     onClear={() => updateDesign({ customBgColor: '' })}
                   />
                   <FreeColorOverrideCard
-                    label="Surface des Cartes"
+                    label="Fond des cartes"
                     value={design.customCardColor}
-                    fallback={theme === 'dark' ? '#11192c' : '#ffffff'}
+                    fallback={theme === 'dark' ? '#0b0f18' : '#ffffff'}
                     onChange={(hex) => updateDesign({ customCardColor: hex })}
                     onClear={() => updateDesign({ customCardColor: '' })}
                   />
                   <FreeColorOverrideCard
-                    label="Couleur du Texte"
+                    label="Texte principal"
                     value={design.customTextColor}
                     fallback={theme === 'dark' ? '#f8fafc' : '#0f172a'}
                     onChange={(hex) => updateDesign({ customTextColor: hex })}
                     onClear={() => updateDesign({ customTextColor: '' })}
                   />
                 </div>
-              </div>
 
-              <div className="p-6 space-y-5">
-                <div className="p-4 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.02] space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      Arrondi Exact des Coins (Curseur en pixels)
-                    </span>
+                <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">Rayon des coins personnalisé</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
+                      <span className="font-mono font-bold text-slate-900 dark:text-white">
                         {typeof design.customRadiusPx === 'number' ? `${design.customRadiusPx}px` : 'Auto'}
                       </span>
                       {typeof design.customRadiusPx === 'number' && (
                         <button
                           type="button"
                           onClick={() => updateDesign({ customRadiusPx: null })}
-                          className="text-[10.5px] font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
+                          className="text-[10.5px] font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline cursor-pointer"
                         >
                           Auto
                         </button>
@@ -2068,389 +1926,367 @@ export default function AdminAppearanceStudio() {
                     style={{ accentColor: design.accentColor }}
                   />
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Épaisseur des Bordures
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {(
-                        [
-                          { id: 'none', label: 'Sans' },
-                          { id: 'subtle', label: 'Subtil' },
-                          { id: 'crisp', label: 'Net' },
-                          { id: 'bold', label: 'Marqué' },
-                        ] as Array<{ id: AdminBorderStrength; label: string }>
-                      ).map((b) => (
-                        <button
-                          key={b.id}
-                          type="button"
-                          onClick={() => updateDesign({ borderStrength: b.id })}
-                          className={`py-1.5 px-2 rounded-lg border text-xs font-semibold cursor-pointer ${
-                            (design.borderStrength || 'crisp') === b.id
-                              ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.04] dark:bg-sky-400/[0.08] text-slate-900 dark:text-white'
-                              : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
-                          }`}
-                        >
-                          {b.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Profondeur des Ombres
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {(
-                        [
-                          { id: 'flat', label: 'Plat' },
-                          { id: 'soft', label: 'Doux' },
-                          { id: 'elevated', label: 'Élevé' },
-                          { id: 'dramatic', label: 'Profond' },
-                        ] as Array<{ id: AdminShadowLevel; label: string }>
-                      ).map((s) => (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => updateDesign({ shadowLevel: s.id })}
-                          className={`py-1.5 px-2 rounded-lg border text-xs font-semibold cursor-pointer ${
-                            (design.shadowLevel || 'soft') === s.id
-                              ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.04] dark:bg-sky-400/[0.08] text-slate-900 dark:text-white'
-                              : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
-                          }`}
-                        >
-                          {s.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Style des Titres
-                    </div>
-                    <div className="grid grid-cols-1 gap-1.5">
-                      {(
-                        [
-                          { id: 'normal', label: 'Standard' },
-                          { id: 'uppercase', label: 'Majuscules Studio' },
-                          { id: 'editorial', label: 'Éditorial Serif' },
-                        ] as Array<{ id: AdminHeadingStyle; label: string }>
-                      ).map((h) => (
-                        <button
-                          key={h.id}
-                          type="button"
-                          onClick={() => updateDesign({ headingStyle: h.id })}
-                          className={`py-1.5 px-2.5 rounded-lg border text-xs font-semibold cursor-pointer text-left ${
-                            (design.headingStyle || 'normal') === h.id
-                              ? 'border-slate-900 dark:border-sky-400 bg-slate-900/[0.04] dark:bg-sky-400/[0.08] text-slate-900 dark:text-white'
-                              : 'border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
-                          }`}
-                        >
-                          {h.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <StudioToggleRow
-                  title="Chiffres Tabulaires Alignés (tabular-nums)"
-                  description="Garde toutes les colonnes de montants et statistiques parfaitement alignées"
-                  checked={design.tabularNumbers !== false}
-                  accentColor={design.accentColor}
-                  onToggle={() => updateDesign({ tabularNumbers: design.tabularNumbers === false })}
-                />
               </div>
 
-              <div className="p-6 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                      <Code2 size={15} style={{ color: design.accentColor }} />
-                      Éditeur JSON Configuration Complète
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Inspectez ou modifiez manuellement n&apos;importe quelle variable de votre thème.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRawJsonDraft(JSON.stringify(design, null, 2));
-                        flashStatus('JSON actualisé depuis votre session');
-                      }}
-                      className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.05] cursor-pointer"
-                    >
-                      Synchroniser
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleApplyRawJson}
-                      className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white cursor-pointer"
-                      style={{ backgroundColor: design.accentColor }}
-                    >
-                      Appliquer le JSON
-                    </button>
-                  </div>
+              {/* Team Style Sharing (Copy / Paste NAY-STYLE Code) */}
+              <div className="p-5 sm:p-6 space-y-4">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Share2 size={15} style={{ color: design.accentColor }} />
+                    <span>Partager un style avec un collaborateur</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Copiez votre code de style pour l&apos;envoyer à un membre de l&apos;équipe, ou collez celui d&apos;un collègue pour l&apos;appliquer instantanément.
+                  </p>
                 </div>
-                <textarea
-                  rows={10}
-                  value={rawJsonDraft}
-                  onChange={(e) => setRawJsonDraft(e.target.value)}
-                  spellCheck={false}
-                  className="w-full p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-950 text-sky-300 font-mono text-[11.5px] leading-relaxed focus:outline-none"
-                />
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={shareCodeInput}
+                    onChange={(e) => setShareCodeInput(e.target.value)}
+                    placeholder="Collez un code NAY-STYLE:... ici"
+                    className="flex-1 h-9 px-3 rounded-xl bg-slate-50 dark:bg-[#070a11] border border-slate-200 dark:border-white/[0.08] text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-[#0ea5e9]"
+                  />
+                  <button
+                    type="button"
+                    disabled={!shareCodeInput.trim()}
+                    onClick={handleApplyShareCode}
+                    className="h-9 px-4 rounded-xl text-white text-xs font-semibold cursor-pointer disabled:opacity-45 whitespace-nowrap"
+                    style={{ backgroundColor: design.accentColor }}
+                  >
+                    Appliquer le code
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyShareCode}
+                    className="h-9 px-3.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/[0.1] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    {copiedShare ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+                    <span>{copiedShare ? 'Code copié' : 'Copier mon code'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Collapsible Advanced JSON Editor */}
+              <div className="p-5 sm:p-6 space-y-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAdvancedJson((p) => !p);
+                    setRawJsonDraft(JSON.stringify(design, null, 2));
+                  }}
+                  className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <Code2 size={14} className="text-slate-400" />
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                      Configuration avancée (JSON)
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-500 inline-flex items-center gap-1">
+                    <span>{showAdvancedJson ? 'Masquer' : 'Ouvrir'}</span>
+                    {showAdvancedJson ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                  </span>
+                </button>
+
+                {showAdvancedJson && (
+                  <div className="space-y-2.5 pt-2">
+                    <textarea
+                      rows={9}
+                      value={rawJsonDraft}
+                      onChange={(e) => setRawJsonDraft(e.target.value)}
+                      spellCheck={false}
+                      className="w-full p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-[#070a11] text-sky-300 font-mono text-[11px] leading-relaxed focus:outline-none focus:border-[#0ea5e9]"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setRawJsonDraft(JSON.stringify(design, null, 2))}
+                        className="h-8 px-3 rounded-lg border border-slate-200 dark:border-white/[0.08] text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer"
+                      >
+                        Actualiser
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleApplyRawJson}
+                        className="h-8 px-3.5 rounded-lg text-xs font-semibold text-white cursor-pointer"
+                        style={{ backgroundColor: design.accentColor }}
+                      >
+                        Appliquer le JSON
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </>
           )}
         </div>
 
-        {/* RIGHT 4 COLS: LIVE SHELL PREVIEW & PERSONAL SAVED PROFILES */}
+        {/* ── RIGHT 4 COLS: LIVE ENGINE VIEWPORT & CSS TOKENS INSPECTOR ─────── */}
         <div className="lg:col-span-4 space-y-4 sticky top-20">
-          <div className="bg-white dark:bg-[#0c1322] border border-slate-200/90 dark:border-white/[0.08] rounded-2xl p-5 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.07]">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Aperçu Console en Direct
-              </span>
+          <div className="bg-white dark:bg-[#0b0f18] border border-slate-200/90 dark:border-white/[0.08] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
+              <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.08] text-[10.5px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setInspectorMode('viewport')}
+                  className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
+                    inspectorMode === 'viewport'
+                      ? 'bg-white dark:bg-[#141c2c] text-slate-900 dark:text-white shadow-2xs'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  Viewport Live
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInspectorMode('tokens')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
+                    inspectorMode === 'tokens'
+                      ? 'bg-white dark:bg-[#141c2c] text-slate-900 dark:text-white shadow-2xs'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  <Terminal size={10.5} />
+                  <span>Tokens CSS</span>
+                </button>
+              </div>
               {statusMessage ? (
-                <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[155px]">
                   {statusMessage}
                 </span>
               ) : (
-                <span className="text-[10.5px] font-mono text-slate-400">
-                  {design.glassBlurPx}px · {design.glassOpacityPct ?? 62}%
+                <span className="text-[10.5px] font-semibold text-slate-400 tabular-nums">
+                  {activeFontObj.label} · {design.rootFontSizePx}px
                 </span>
               )}
             </div>
 
-            <div
-              className={`p-3 border border-slate-200/80 dark:border-white/10 flex gap-2.5 overflow-hidden relative ${
-                design.sidebarPosition === 'right' ? 'flex-row-reverse' : 'flex-row'
-              }`}
-              style={{
-                borderRadius: previewRadiusPx,
-                backgroundColor: previewCanvasBg,
-                fontFamily: activeFontObj.previewFont,
-                color: design.customTextColor || undefined,
-              }}
-            >
-              <span
-                className="pointer-events-none absolute -top-6 -left-4 w-24 h-24 rounded-full blur-xl opacity-25"
-                style={{ backgroundColor: design.accentColor }}
-              />
-              <span className="pointer-events-none absolute top-2 right-6 w-20 h-20 rounded-full blur-xl opacity-20 bg-indigo-400" />
-
-              {!design.sidebarHidden && (
-                <div
-                  className="relative z-10 w-9 p-1.5 flex flex-col items-center justify-between shrink-0 border transition-all"
-                  style={{
-                    borderRadius:
-                      design.sidebarShape === 'docked'
-                        ? '4px'
-                        : design.sidebarShape === 'pill_nav' || design.sidebarShape === 'icon_dock'
-                        ? '9999px'
-                        : design.sidebarShape === 'inset_frame'
-                        ? '14px'
-                        : '10px',
-                    backgroundColor: previewSidebarBg,
-                    backdropFilter: isLiquidChrome ? `blur(${Math.min(20, design.glassBlurPx)}px) saturate(200%)` : undefined,
-                    borderColor: isLiquidChrome
-                      ? theme === 'dark'
-                        ? 'rgba(255,255,255,0.22)'
-                        : 'rgba(15,23,42,0.08)'
-                      : 'rgba(148,163,184,0.25)',
+            {inspectorMode === 'tokens' ? (
+              <div className="space-y-2.5">
+                <pre className="p-3 rounded-xl bg-slate-950 text-sky-300 text-[10.5px] leading-relaxed overflow-x-auto border border-white/10 font-mono">
+                  {liveCssTokensSnippet}
+                </pre>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(liveCssTokensSnippet);
+                    setCopiedCss(true);
+                    flashStatus('Tokens CSS copiés');
+                    setTimeout(() => setCopiedCss(false), 2000);
                   }}
+                  className="w-full h-8.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <div className="space-y-1.5 flex flex-col items-center">
-                    <span
-                      className="w-4 h-4 rounded"
-                      style={{
-                        backgroundColor:
-                          design.sidebarTone === 'accent_solid' ? '#ffffff' : design.accentColor,
-                      }}
-                    />
-                    <span className="w-3.5 h-1 rounded-full bg-current opacity-35" />
-                    <span className="w-3.5 h-1 rounded-full bg-current opacity-25" />
+                  {copiedCss ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                  <span>{copiedCss ? 'Tokens CSS copiés' : 'Copier les tokens CSS actifs'}</span>
+                </button>
+              </div>
+            ) : (
+              /* Live Multi-Layer Engine Miniature Console */
+              <div
+                className={`p-3 border border-slate-200/80 dark:border-white/[0.09] flex gap-2.5 overflow-hidden ${
+                  design.sidebarPosition === 'right' ? 'flex-row-reverse' : 'flex-row'
+                }`}
+                style={{
+                  borderRadius: previewRadiusPx,
+                  backgroundColor: previewCanvasBg,
+                  fontFamily: activeFontObj.previewFont,
+                  color: previewTextHex,
+                }}
+              >
+                {!design.sidebarHidden && (
+                  <div
+                    className={`w-11 p-1.5 flex flex-col items-center justify-between shrink-0 border transition-all ${
+                      design.sidebarShape === 'framed_glass'
+                        ? 'ring-1 ring-sky-400/50 ring-offset-1 ring-offset-transparent'
+                        : ''
+                    } ${design.sidebarShape === 'split_island' ? 'my-2.5' : ''}`}
+                    style={{
+                      borderRadius:
+                        design.sidebarShape === 'docked' || design.sidebarShape === 'architect_sharp'
+                          ? '0px'
+                          : design.sidebarShape === 'curved_blade'
+                          ? design.sidebarPosition === 'right'
+                            ? '14px 0px 0px 14px'
+                            : '0px 14px 14px 0px'
+                          : design.sidebarShape === 'pill_nav' || design.sidebarShape === 'icon_dock'
+                          ? '9999px'
+                          : '10px',
+                      background: previewSidebarBg,
+                      borderColor:
+                        design.sidebarShape === 'accent_rail'
+                          ? design.accentColor
+                          : activeSidebarMaterial.borderHex,
+                      borderRightWidth:
+                        design.sidebarShape === 'accent_rail' && design.sidebarPosition !== 'right'
+                          ? '3px'
+                          : design.sidebarShape === 'architect_sharp'
+                          ? '2px'
+                          : '1px',
+                    }}
+                  >
+                    <div className="space-y-1.5 flex flex-col items-center">
+                      <span
+                        className="w-4 h-4 rounded-md"
+                        style={{
+                          backgroundColor: design.sidebarTone === 'accent_solid' ? '#ffffff' : design.accentColor,
+                        }}
+                      />
+                      <span className="w-4 h-1 rounded-full bg-current opacity-40" />
+                      <span className="w-4 h-1 rounded-full bg-current opacity-25" />
+                      <span className="w-4 h-1 rounded-full bg-current opacity-20" />
+                    </div>
+                    <span className="w-3.5 h-3.5 rounded-full bg-current opacity-30" />
                   </div>
-                  <span className="w-3.5 h-3.5 rounded-full bg-current opacity-30" />
-                </div>
-              )}
+                )}
 
-              <div className="relative z-10 flex-1 min-w-0 space-y-2.5">
-                <div
-                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 border transition-all"
-                  style={{
-                    borderRadius:
-                      design.headbarStyle === 'docked' || design.headbarStyle === 'minimal'
-                        ? '3px'
-                        : previewRadiusPx,
-                    backgroundColor: previewHeadbarBg,
-                    backdropFilter:
-                      design.headbarStyle === 'liquid_glass' || isLiquidChrome
-                        ? `blur(${Math.min(20, design.glassBlurPx)}px) saturate(200%)`
-                        : undefined,
-                    borderColor: isLiquidChrome
-                      ? theme === 'dark'
-                        ? 'rgba(255,255,255,0.22)'
-                        : 'rgba(15,23,42,0.08)'
-                      : 'rgba(148,163,184,0.24)',
-                    color: previewHeadbarTextDarkBg ? '#f8fafc' : '#0f172a',
-                  }}
-                >
-                  <span className="inline-flex items-center gap-1 text-[9.5px] font-semibold opacity-80 truncate">
-                    {design.headbarShowSearch && <Search size={9} />}
-                    <span>{design.headbarShowModuleBadge ? 'Console' : 'Nay'}</span>
-                    {design.headbarShowClock && (
-                      <span className="opacity-65 font-mono text-[8.5px]">18:05</span>
-                    )}
-                  </span>
-                  {design.headbarShowQuickAdd && (
-                    <span
-                      className="px-2 py-0.5 text-[9px] font-bold shrink-0"
-                      style={{
-                        backgroundColor:
-                          design.headbarStyle === 'accent_band' ? '#ffffff' : design.accentColor,
-                        color: design.headbarStyle === 'accent_band' ? design.accentColor : '#ffffff',
-                        borderRadius: previewBtnRadius,
-                      }}
-                    >
-                      + Action
+                <div className="flex-1 min-w-0 space-y-2.5">
+                  {/* Mini Headbar */}
+                  <div
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 border border-black/10 dark:border-white/10"
+                    style={{
+                      borderRadius:
+                        design.headbarStyle === 'docked' || design.headbarStyle === 'minimal'
+                          ? '4px'
+                          : previewRadiusPx,
+                      backgroundColor: previewHeadbarBg,
+                      color: previewHeadbarLightText ? '#f8fafc' : '#0f172a',
+                    }}
+                  >
+                    <span className="inline-flex items-center gap-1 text-[9.5px] font-semibold opacity-85 truncate">
+                      {design.headbarShowSearch && <Search size={9} />}
+                      <span>{design.headbarShowModuleBadge ? 'Catalogue' : 'NAY'}</span>
+                      {design.headbarShowClock && <span className="opacity-60 tabular-nums text-[8.5px]">20:15</span>}
                     </span>
-                  )}
-                </div>
-
-                <div
-                  className="p-3 border space-y-2 transition-all"
-                  style={{
-                    borderRadius: previewRadiusPx,
-                    backgroundColor: previewCardFill,
-                    backdropFilter: isGlassSurface
-                      ? design.cardStyle === 'real_glass'
-                        ? `url(#nay-optical-glass) blur(${Math.min(20, design.glassBlurPx)}px) saturate(210%)`
-                        : `blur(${Math.min(24, design.glassBlurPx)}px) saturate(195%)`
-                      : undefined,
-                    borderColor:
-                      design.cardStyle === 'prism_edge'
-                        ? 'rgba(99, 102, 241, 0.42)'
-                        : design.cardStyle === 'real_glass' || design.cardStyle === 'frosted_crystal'
-                        ? theme === 'dark'
-                          ? 'rgba(255,255,255,0.28)'
-                          : 'rgba(255,255,255,0.92)'
-                        : design.specularRim && isLiquidChrome
-                        ? theme === 'dark'
-                          ? 'rgba(255,255,255,0.2)'
-                          : 'rgba(15,23,42,0.08)'
-                        : 'rgba(148,163,184,0.22)',
-                    boxShadow:
-                      design.cardStyle === 'real_glass'
-                        ? theme === 'dark'
-                          ? 'inset 0 1.5px 1px rgba(255,255,255,0.34), 0 12px 26px -10px rgba(0,0,0,0.75)'
-                          : 'inset 0 1.5px 1px rgba(255,255,255,0.96), 0 12px 24px -10px rgba(15,23,42,0.16)'
-                        : design.cardStyle === 'prism_edge'
-                        ? 'inset 1.5px 0 0 rgba(56,189,248,0.45), inset -1.5px 0 0 rgba(236,72,153,0.3)'
-                        : design.cardStyle === 'neumorphic_soft'
-                        ? theme === 'dark'
-                          ? '5px 5px 12px rgba(0,0,0,0.6), -4px -4px 10px rgba(255,255,255,0.03)'
-                          : '5px 5px 12px rgba(15,23,42,0.08), -5px -5px 12px rgba(255,255,255,0.92)'
-                        : undefined,
-                  }}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider opacity-60">
-                      Chiffre d&apos;Affaires
-                    </span>
-                    <span className="text-[9.5px] font-semibold text-emerald-600 dark:text-emerald-400">
-                      +18.4%
-                    </span>
-                  </div>
-                  <div className="text-lg font-extrabold tabular-nums">
-                    {isPrivacyHidden ? (
-                      <span className="inline-flex items-center gap-1 text-xs opacity-60">
-                        <EyeOff size={12} /> Masqué
+                    {design.headbarShowQuickAdd && (
+                      <span
+                        className="px-2 py-0.5 text-[9px] font-bold shrink-0"
+                        style={{
+                          backgroundColor: design.headbarStyle === 'accent_band' ? '#ffffff' : design.accentColor,
+                          color: design.headbarStyle === 'accent_band' ? design.accentColor : '#ffffff',
+                          borderRadius: previewBtnRadius,
+                        }}
+                      >
+                        + Nouveau
                       </span>
-                    ) : (
-                      '27.822 MAD'
                     )}
                   </div>
-                  <div className="grid grid-cols-3 gap-1 pt-0.5">
-                    {activePaletteObj.colors.map((c, idx) => (
-                      <div key={c} className="h-1.5 rounded-full overflow-hidden bg-slate-200/40 dark:bg-white/10">
-                        <div
-                          className="h-full rounded-full transition-all duration-300"
-                          style={{
-                            width: `${90 - idx * 18}%`,
-                            backgroundColor: idx === 0 ? design.accentColor : c,
-                          }}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
 
-                {/* Live Mini Taskbar / Dock Preview */}
-                {design.taskbarStyle !== 'none' && (
-                  <div className="pt-1 flex justify-center">
-                    <div
-                      className={`px-3 py-1 flex items-center justify-around gap-2 transition-all border ${
-                        design.taskbarStyle === 'windows_bar' ||
-                        design.taskbarStyle === 'obsidian_bar' ||
-                        design.taskbarStyle === 'accent_bar' ||
-                        design.taskbarStyle === 'ribbon_tab' ||
-                        design.taskbarStyle === 'minimal_line'
-                          ? 'w-full rounded-lg'
-                          : 'w-4/5 rounded-full'
-                      }`}
-                      style={{
-                        background:
-                          design.taskbarStyle === 'dynamic_island' ||
-                          design.taskbarStyle === 'obsidian_bar' ||
-                          design.taskbarStyle === 'neon_pulse'
-                            ? '#0b1120'
-                            : design.taskbarStyle === 'accent_bar'
-                            ? design.accentColor
-                            : design.taskbarStyle === 'minimal_line'
-                            ? 'transparent'
-                            : theme === 'dark'
-                            ? 'rgba(15,23,42,0.88)'
-                            : 'rgba(255,255,255,0.90)',
-                        borderColor:
-                          design.taskbarStyle === 'neon_pulse'
-                            ? design.accentColor
-                            : 'rgba(148,163,184,0.28)',
-                        borderTopWidth: design.taskbarStyle === 'ribbon_tab' ? '2px' : undefined,
-                        borderTopColor: design.taskbarStyle === 'ribbon_tab' ? design.accentColor : undefined,
-                      }}
-                    >
-                      {[0, 1, 2, 3].map((dot) => (
-                        <span
-                          key={dot}
-                          className="w-2 h-2 rounded-full transition-colors"
-                          style={{
-                            backgroundColor:
-                              dot === 0
-                                ? design.taskbarStyle === 'accent_bar'
-                                  ? '#ffffff'
-                                  : design.accentColor
-                                : design.taskbarStyle === 'accent_bar'
-                                ? 'rgba(255,255,255,0.6)'
-                                : 'rgba(148,163,184,0.5)',
-                          }}
-                        />
+                  {/* Mini Metric Card */}
+                  <div
+                    className="p-3 border border-black/10 dark:border-white/10 space-y-2"
+                    style={{
+                      borderRadius: previewRadiusPx,
+                      backgroundColor: previewCardHex,
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[9px] font-bold uppercase tracking-wider opacity-60">
+                        Chiffre d&apos;affaires
+                      </span>
+                      <span className="text-[9px] font-semibold text-emerald-500 tabular-nums">+18.4%</span>
+                    </div>
+                    <div className={`text-base font-extrabold ${design.tabularNumbers !== false ? 'tabular-nums' : ''}`}>
+                      {isPrivacyHidden ? (
+                        <span className="inline-flex items-center gap-1 text-xs opacity-60">
+                          <EyeOff size={12} /> Masqué
+                        </span>
+                      ) : (
+                        '27 822 MAD'
+                      )}
+                    </div>
+                    <div className="grid grid-cols-3 gap-1">
+                      {activePaletteObj.colors.map((c, idx) => (
+                        <div key={c} className="h-1.5 rounded-full overflow-hidden bg-slate-400/20">
+                          <div
+                            className="h-full rounded-full"
+                            style={{ width: `${90 - idx * 18}%`, backgroundColor: idx === 0 ? design.accentColor : c }}
+                          />
+                        </div>
                       ))}
                     </div>
                   </div>
-                )}
-              </div>
-            </div>
 
-            <div className="pt-2 border-t border-slate-100 dark:border-white/[0.07] space-y-2.5">
-              <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Mes Favoris Personnels
+                  {/* Mini Table Rows Preview */}
+                  <div
+                    className="border border-black/10 dark:border-white/10 overflow-hidden text-[9px]"
+                    style={{ borderRadius: previewRadiusPx, backgroundColor: previewCardHex }}
+                  >
+                    {['Amouage Guidance', 'Xerjoff Erba Pura'].map((item, idx) => (
+                      <div
+                        key={item}
+                        className={`px-2.5 py-1.5 flex items-center justify-between ${
+                          idx > 0 ? 'border-t border-black/6 dark:border-white/[0.06]' : ''
+                        } ${
+                          design.tableStyle === 'striped' && idx % 2 === 1
+                            ? 'bg-slate-500/[0.07]'
+                            : ''
+                        }`}
+                      >
+                        <span className="font-medium truncate">{item}</span>
+                        <span
+                          className="px-1.5 py-0.5 font-semibold text-[8px] text-white tabular-nums"
+                          style={{ backgroundColor: design.accentColor, borderRadius: previewBtnRadius }}
+                        >
+                          350 MAD
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Mini Taskbar Preview */}
+                  {design.taskbarStyle !== 'none' && (
+                    <div className="pt-0.5 flex justify-center">
+                      <div
+                        className={`px-3 py-1 flex items-center justify-around gap-2 border border-black/10 dark:border-white/10 ${
+                          design.taskbarStyle === 'windows_bar' ||
+                          design.taskbarStyle === 'obsidian_bar' ||
+                          design.taskbarStyle === 'accent_bar' ||
+                          design.taskbarStyle === 'ribbon_tab' ||
+                          design.taskbarStyle === 'minimal_line'
+                            ? 'w-full rounded-lg'
+                            : 'w-4/5 rounded-full'
+                        }`}
+                        style={{
+                          background:
+                            design.taskbarStyle === 'obsidian_bar'
+                              ? '#0b0f18'
+                              : design.taskbarStyle === 'accent_bar'
+                              ? design.accentColor
+                              : design.taskbarStyle === 'minimal_line'
+                              ? 'transparent'
+                              : previewCardHex,
+                        }}
+                      >
+                        {[0, 1, 2, 3].map((dot) => (
+                          <span
+                            key={dot}
+                            className="w-2 h-2 rounded-full"
+                            style={{
+                              backgroundColor:
+                                dot === 0
+                                  ? design.taskbarStyle === 'accent_bar'
+                                    ? '#ffffff'
+                                    : design.accentColor
+                                  : 'rgba(148,163,184,0.45)',
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Saved Personal Styles */}
+            <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Mes styles enregistrés
+                </span>
+                <span className="text-[10px] font-mono text-slate-400">{savedProfiles.length}/6</span>
               </div>
 
               <form onSubmit={handleSaveProfile} className="flex items-center gap-1.5">
@@ -2458,12 +2294,13 @@ export default function AdminAppearanceStudio() {
                   type="text"
                   value={newProfileName}
                   onChange={(e) => setNewProfileName(e.target.value)}
-                  placeholder="Nom (ex: Mon iOS 27)"
-                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-xs text-slate-900 dark:text-white focus:outline-none"
+                  placeholder="Ex : Mon bureau nuit"
+                  className="flex-1 min-w-0 h-8.5 px-2.5 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#070a11] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#0ea5e9]"
                 />
                 <button
                   type="submit"
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  className="h-8.5 px-3 rounded-xl text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  style={{ backgroundColor: design.accentColor }}
                 >
                   <BookmarkPlus size={12} />
                   <span>Sauver</span>
@@ -2475,13 +2312,13 @@ export default function AdminAppearanceStudio() {
                   {savedProfiles.map((prof) => (
                     <div
                       key={prof.id}
-                      className="inline-flex items-center gap-1 pl-2 pr-1 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/10 text-[11px]"
+                      className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-lg bg-slate-100 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.08] text-[11px]"
                     >
                       <button
                         type="button"
                         onClick={() => {
                           applySavedProfile(prof.id);
-                          flashStatus(`« ${prof.name} » chargé`);
+                          flashStatus(`Style « ${prof.name} » chargé`);
                         }}
                         className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200 hover:underline cursor-pointer"
                       >
@@ -2497,7 +2334,7 @@ export default function AdminAppearanceStudio() {
                         aria-label={`Supprimer ${prof.name}`}
                         className="p-0.5 text-slate-400 hover:text-rose-500 cursor-pointer"
                       >
-                        <Trash2 size={10} />
+                        <Trash2 size={10.5} />
                       </button>
                     </div>
                   ))}
@@ -2505,9 +2342,19 @@ export default function AdminAppearanceStudio() {
               )}
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/10 text-[11px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer transition-colors">
+            {/* Footer Actions: Share / Import / Export / Reset */}
+            <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={handleCopyShareCode}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/10 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                  title="Copier le code de partage pour un collègue"
+                >
+                  {copiedShare ? <Check size={11.5} className="text-emerald-500" /> : <Share2 size={11.5} />}
+                  <span>{copiedShare ? 'Copié' : 'Partager'}</span>
+                </button>
+                <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/10 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
                   <Upload size={11.5} />
                   <span>Importer</span>
                   <input type="file" accept="application/json" onChange={handleImport} className="hidden" />
@@ -2515,10 +2362,10 @@ export default function AdminAppearanceStudio() {
                 <button
                   type="button"
                   onClick={handleExport}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/10 text-[11px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/10 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
                   <Download size={11.5} />
-                  <span>Exporter</span>
+                  <span>JSON</span>
                 </button>
               </div>
 
@@ -2526,9 +2373,9 @@ export default function AdminAppearanceStudio() {
                 type="button"
                 onClick={() => {
                   resetDesign();
-                  flashStatus('Défaut restauré');
+                  flashStatus('Style par défaut restauré');
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/[0.06] cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/[0.08] cursor-pointer"
               >
                 <RotateCcw size={11.5} />
                 <span>Réinitialiser</span>

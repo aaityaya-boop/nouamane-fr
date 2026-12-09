@@ -22,7 +22,6 @@ import {
   MessageSquare,
   Zap,
   CheckCircle2,
-  Sparkles,
   Clock,
   Flame,
   PhoneCall,
@@ -744,7 +743,7 @@ export default function MarketingOverviewClient({
           <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                MATRICE RFM EN DIRECT
+                SEGMENTATION RFM
               </span>
               <h2 className="text-base font-bold text-slate-900 mt-0.5">
                 Cycle de Vie Client

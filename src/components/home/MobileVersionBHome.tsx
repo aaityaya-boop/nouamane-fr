@@ -7,7 +7,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ArrowRight, 
   ChevronRight, 
-  Sparkles, 
   Flame,
   Sun,
   ShieldCheck,
@@ -725,7 +724,7 @@ export default function MobileVersionBHome({
                       {t('UNISEXE', 'UNISEX', 'للجنسين')}
                     </span>
                     <span className="text-[7.5px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100/90 border border-amber-300/60 px-2 py-0.5 rounded-full shadow-2xs flex items-center gap-1">
-                      <Sparkles size={8} className="text-amber-600" />
+                      <Award size={9} className="text-amber-700" />
                       <span>{t('Haute Niche', 'Haute Niche', 'عطور نيش')}</span>
                     </span>
                   </div>
@@ -767,7 +766,7 @@ export default function MobileVersionBHome({
           <div className="px-4 flex items-end justify-between mb-4">
             <div>
               <div className="flex items-center gap-1.5 mb-0.5">
-                <Sparkles size={11} className="text-[#0284c7]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0284c7]" />
                 <span className="font-body-modern text-[9.5px] font-semibold tracking-[0.24em] uppercase text-[#0284c7]">
                   {t('COUP DE CŒUR CLIENTS —', 'CUSTOMER FAVORITES —', 'الأكثر طلباً بالمغرب —')}
                 </span>
@@ -878,7 +877,7 @@ export default function MobileVersionBHome({
       </section>
 
       {/* ========================================================
-          4. EXPLORE BY COLLECTION: TESTERS · ORIGINALS · MASTER COPY
+          4. EXPLORE BY COLLECTION: TESTERS · ORIGINALS · MASTER QUALITY
           ======================================================== */}
       <section className="px-4 py-7 bg-white border-b border-[#ECE7DC]">
         <div className="w-full">
@@ -891,13 +890,13 @@ export default function MobileVersionBHome({
                 </span>
               </div>
               <h2 className="font-display-modern text-[19px] sm:text-[21px] font-bold text-[#111827] tracking-tight">
-                {t('Testeurs, Originaux & Master Copy', 'Testers, Originals & Master Copy', 'تسترات، عطور أصلية وماستر كوبي')}
+                {t('Testeurs, Originaux & Master Qualité', 'Testers, Originals & Master Quality', 'تسترات، عطور أصلية وماستر كواليتي')}
               </h2>
               <p className="text-[10.5px] font-normal text-[#6B7280] mt-0.5 leading-relaxed">
                 {t(
-                  'Choisissez votre univers : testeurs authentiques importés, flacons retail scellés ou éditions Master Copy.',
-                  'Choose your collection: imported authentic testers, sealed retail bottles, or Master Copy editions.',
-                  'اختر الفئة المناسبة: تسترات أصلية مستوردة، عطور أصلية مختومة، أو تشكيلة ماستر كوبي.'
+                  'Choisissez votre univers : testeurs authentiques importés, flacons retail scellés ou éditions Master Qualité.',
+                  'Choose your collection: imported authentic testers, sealed retail bottles, or Master Quality editions.',
+                  'اختر الفئة المناسبة: تسترات أصلية مستوردة، عطور أصلية مختومة، أو تشكيلة ماستر كواليتي.'
                 )}
               </p>
             </div>
@@ -994,9 +993,9 @@ export default function MobileVersionBHome({
               </div>
             </Link>
 
-            {/* 3. MASTER COPY */}
+            {/* 3. MASTER QUALITY */}
             <Link
-              href={`/${locale}/master-copier`}
+              href={`/${locale}/master-quality`}
               className="group relative rounded-2xl border border-[#EDDBC6] bg-gradient-to-b from-[#FCFAF7] to-[#F7EDE1] p-3 flex flex-col justify-between overflow-hidden shadow-2xs hover:shadow-md hover:border-[#b45309]/50 active:scale-[0.98] transition-all duration-300 h-[206px]"
             >
               <div className="absolute -right-4 -bottom-4 w-28 h-28 rounded-full bg-amber-500/10 blur-xl pointer-events-none" />
@@ -1004,7 +1003,7 @@ export default function MobileVersionBHome({
               <div className="relative z-10">
                 <div className="flex items-center justify-between gap-1 mb-0.5">
                   <span className="font-display-modern text-[13.5px] font-black tracking-[0.06em] uppercase text-[#111827] group-hover:text-[#b45309] transition-colors">
-                    {t('MASTER COPY', 'MASTER COPY', 'ماستر كوبي')}
+                    {t('MASTER QUALITÉ', 'MASTER QUALITY', 'ماستر كواليتي')}
                   </span>
                   <span className="text-[7.5px] font-bold uppercase tracking-wider text-[#b45309] bg-white/95 border border-amber-300/40 px-1.5 py-0.5 rounded-full shadow-2xs shrink-0">
                     {t('Prix Doux', 'Great Value', 'سعر خاص')}
@@ -1018,7 +1017,7 @@ export default function MobileVersionBHome({
               <div className="relative w-full h-[115px] my-1 flex items-center justify-center z-10">
                 <Image
                   src="/images/flacon_le_male_elixir.png"
-                  alt={t('Parfums Master Copy', 'Master Copy Perfumes', 'ماستر كوبي')}
+                  alt={t('Parfums Master Qualité', 'Master Quality Perfumes', 'ماستر كواليتي')}
                   fill
                   sizes="160px"
                   unoptimized
@@ -1028,7 +1027,7 @@ export default function MobileVersionBHome({
 
               <div className="relative z-10 flex items-center justify-between pt-1 border-t border-black/5">
                 <span className="text-[10px] font-bold text-[#111827] group-hover:text-[#b45309] transition-colors">
-                  {t('Explorer', 'Explore', 'تصفح ماستر كوبي')}
+                  {t('Explorer', 'Explore', 'تصفح ماستر كواليتي')}
                 </span>
                 <div className="w-5 h-5 rounded-full bg-white shadow-2xs flex items-center justify-center text-[#111827] group-hover:bg-[#b45309] group-hover:text-white transition-all duration-200">
                   <ChevronRight size={11} className="rtl:rotate-180" />

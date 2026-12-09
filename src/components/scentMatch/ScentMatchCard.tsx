@@ -11,7 +11,7 @@ import {
   RotateCcw,
   ShoppingBag,
   Check,
-  Sparkles
+  Droplets
 } from 'lucide-react';
 import { QueueProduct, SwipeAction } from '@/lib/scentMatch/types';
 import { useCart } from '@/context/CartContext';
@@ -201,7 +201,7 @@ export default function ScentMatchCard({
 
             {/* Tinder Match % Tag */}
             <span className="text-[9.5px] font-extrabold text-amber-700 bg-amber-500/10 border border-amber-300/60 px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-2xs">
-              <Sparkles size={11} className="text-amber-500" />
+              <Droplets size={11} className="text-[#0284c7]" />
               <span>{matchPercent}% Match</span>
             </span>
 

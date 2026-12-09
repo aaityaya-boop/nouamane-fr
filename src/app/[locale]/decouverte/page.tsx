@@ -11,10 +11,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const currentLocale = locale || 'fr';
   return {
     title: 'Découverte',
-    description: 'Choisissez votre univers olfactif : Parfums Originaux, Master Copy, ou Testeurs Originaux.',
+    description: 'Choisissez votre univers olfactif : Parfums Originaux, Master Qualité, ou Testeurs Originaux.',
     openGraph: {
       title: 'Découverte | NAY Parfums',
-      description: 'Choisissez votre univers olfactif : Parfums Originaux, Master Copy, ou Testeurs Originaux.',
+      description: 'Choisissez votre univers olfactif : Parfums Originaux, Master Qualité, ou Testeurs Originaux.',
       url: `https://nayparfum.ma/${currentLocale}/decouverte`,
     },
     alternates: {
@@ -42,7 +42,7 @@ export default async function DecouvertePage({ params }: { params: Promise<{ loc
     },
     {
       id: 'master',
-      title: "Master Copy",
+      title: "Master Qualité",
       subtitle: "L'Art de la Perfection",
       description: "Les plus grandes fragrances mondiales recréées avec une précision chirurgicale, à un prix irrésistible. Sentez le luxe sans compromis.",
       buttonText: "Découvrir la Perfection",

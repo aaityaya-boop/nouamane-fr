@@ -108,9 +108,9 @@ export default function OpportunityDetailsButton({
               <div className="flex items-center gap-2">
                 <Link
                   href="/admin/seo/ai-assistant"
-                  className="px-3.5 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700"
+                  className="px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
                 >
-                  Open AI Assistant
+                  Ouvrir l&apos;éditeur SEO
                 </Link>
                 <button
                   type="button"

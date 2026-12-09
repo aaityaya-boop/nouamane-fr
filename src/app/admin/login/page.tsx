@@ -16,7 +16,7 @@ import {
   LockKeyhole,
   ExternalLink,
   Clock,
-  Sparkles,
+  Gem,
   Package,
   BarChart2,
   KeyRound
@@ -175,7 +175,7 @@ export default function AdminLogin() {
             <div>
               {/* Brand Tag */}
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-100/70 border border-sky-200 text-[#0284c7] text-[11px] font-semibold mb-4">
-                <Sparkles size={12} className="text-[#1D9BF0]" />
+                <Gem size={12} className="text-[#1D9BF0]" />
                 <span>Portail Administrateur</span>
               </div>
 

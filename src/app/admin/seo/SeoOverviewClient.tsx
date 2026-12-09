@@ -17,12 +17,12 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Key,
-  Sparkles,
+  Target,
   Globe2,
   MousePointerClick,
   Package,
   Search,
-  Wand2,
+  SlidersHorizontal,
   Loader2,
   MapPin,
   Smartphone,
@@ -321,7 +321,7 @@ export default function SeoOverviewClient({
                 {bulkOptimizing ? (
                   <Loader2 size={11} className="animate-spin" />
                 ) : (
-                  <Wand2 size={11} />
+                  <SlidersHorizontal size={11} />
                 )}
                 <span>Optimiser {liveNeedsWorkCount}</span>
               </button>
@@ -423,7 +423,7 @@ export default function SeoOverviewClient({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#0ea5e9]">
-                TÉLÉMÉTRIE TRAFIC RÉEL (14 JOURS)
+                TRAFIC ORGANIQUE (14 JOURS)
               </span>
               <h2 className="text-base font-extrabold text-slate-900 mt-0.5">
                 Pages Vues Quotidiennes sur la Boutique
@@ -872,7 +872,7 @@ export default function SeoOverviewClient({
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
             <div>
               <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Sparkles size={14} className="text-[#0ea5e9]" />
+                <Target size={14} className="text-[#0ea5e9]" />
                 Plan d&apos;Actions &amp; Opportunités Organiques
               </h2>
               <p className="text-[11px] text-slate-500 mt-0.5">

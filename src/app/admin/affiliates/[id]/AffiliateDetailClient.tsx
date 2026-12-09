@@ -18,7 +18,6 @@ import {
   CheckCircle2,
   Calendar,
   Layers,
-  Sparkles,
   QrCode,
   Upload,
   Camera,

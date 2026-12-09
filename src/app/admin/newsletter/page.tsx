@@ -12,7 +12,7 @@ import {
   Trash2,
   Search,
   Filter,
-  Sparkles,
+  Gem,
   Send,
   ExternalLink,
   ShieldCheck,
@@ -558,7 +558,7 @@ export default function AdminNewsletter() {
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <span className="px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider bg-sky-50 text-[#0ea5e9] border border-sky-200 flex items-center gap-1.5">
-              <Sparkles size={11} />
+              <Gem size={11} />
               NAY Parfums • Marketing Direct & Audience Privée
             </span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
@@ -1402,7 +1402,7 @@ export default function AdminNewsletter() {
                       : 'bg-white border-neutral-200 text-neutral-700 hover:bg-neutral-50'
                   }`}
                 >
-                  <div className="text-xs flex items-center gap-1.5"><Sparkles size={12} className="text-purple-600" /> Nouveau Parfum Niche</div>
+                  <div className="text-xs flex items-center gap-1.5"><Gem size={12} className="text-purple-600" /> Nouveau Parfum Niche</div>
                   <div className="text-[10px] text-neutral-400 font-normal">Lancement exclusif</div>
                 </button>
 

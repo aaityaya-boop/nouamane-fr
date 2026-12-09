@@ -1,12 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import {
   Plus,
   RefreshCw,
-  Sparkles,
+  Hash,
   Search,
   X,
   Archive,
@@ -15,9 +16,14 @@ import {
   ArrowUpDown,
   Edit2,
   Trash2,
+  Eye,
+  EyeOff,
+  Check,
+  Copy,
 } from 'lucide-react';
 
 export type CatalogStockFilter = 'ALL' | 'IN_STOCK' | 'OUT_OF_STOCK';
+export type CatalogPublicationFilter = 'ALL' | 'PUBLISHED' | 'DRAFT';
 export type CatalogSortOption = 'NAME_ASC' | 'PRICE_ASC' | 'PRICE_DESC' | 'STOCK_ASC';
 
 export interface CatalogTableProduct {
@@ -36,13 +42,15 @@ export interface CatalogTableProduct {
   isTester?: boolean;
 }
 
-export function computeCatalogMetrics<T extends { inStock?: boolean; stock?: number | null; price?: number; brandLabel?: string | null; subcategoryLabel?: string | null }>(
+export function computeCatalogMetrics<T extends { inStock?: boolean; stock?: number | null; price?: number; brandLabel?: string | null; subcategoryLabel?: string | null; published?: boolean }>(
   products: T[],
   defaultStockFallback = 10
 ) {
   const totalCount = products.length;
   const inStockCount = products.filter((p) => p.inStock).length;
   const outOfStockCount = products.filter((p) => !p.inStock).length;
+  const publishedCount = products.filter((p) => p.published !== false).length;
+  const draftCount = products.filter((p) => p.published === false).length;
   const totalStockUnits = products.reduce(
     (acc, p) => acc + (p.stock !== undefined && p.stock !== null ? p.stock : p.inStock ? defaultStockFallback : 0),
     0
@@ -56,6 +64,8 @@ export function computeCatalogMetrics<T extends { inStock?: boolean; stock?: num
     totalCount,
     inStockCount,
     outOfStockCount,
+    publishedCount,
+    draftCount,
     totalStockUnits,
     averagePrice,
     olfactiveFamilies,
@@ -68,13 +78,22 @@ export function filterAndSortCatalog<T extends CatalogTableProduct>(
   params: {
     search: string;
     stockFilter: CatalogStockFilter;
+    publicationFilter?: CatalogPublicationFilter;
     familyFilter: string;
     brandFilter: string;
     sortBy: CatalogSortOption;
     defaultStockFallback?: number;
   }
 ): T[] {
-  const { search, stockFilter, familyFilter, brandFilter, sortBy, defaultStockFallback = 10 } = params;
+  const {
+    search,
+    stockFilter,
+    publicationFilter = 'ALL',
+    familyFilter,
+    brandFilter,
+    sortBy,
+    defaultStockFallback = 10,
+  } = params;
   const searchLower = search.toLowerCase();
 
   return products
@@ -86,6 +105,8 @@ export function filterAndSortCatalog<T extends CatalogTableProduct>(
       if (!matchesSearch) return false;
       if (stockFilter === 'IN_STOCK' && !p.inStock) return false;
       if (stockFilter === 'OUT_OF_STOCK' && p.inStock) return false;
+      if (publicationFilter === 'PUBLISHED' && p.published === false) return false;
+      if (publicationFilter === 'DRAFT' && p.published !== false) return false;
       if (brandFilter !== 'ALL' && p.brandLabel !== brandFilter) return false;
       if (familyFilter !== 'ALL' && p.subcategoryLabel !== familyFilter && p.subcategory !== familyFilter) return false;
       return true;
@@ -114,6 +135,7 @@ interface CatalogPageHeaderProps {
   title: string;
   subtitle: string;
   addLabel: string;
+  extraHeaderAction?: React.ReactNode;
   isLoading: boolean;
   onRefresh: () => void;
   onGenerateSKUs: () => void;
@@ -126,6 +148,7 @@ export function CatalogPageHeader({
   title,
   subtitle,
   addLabel,
+  extraHeaderAction,
   isLoading,
   onRefresh,
   onGenerateSKUs,
@@ -168,10 +191,12 @@ export function CatalogPageHeader({
             onClick={onGenerateSKUs}
             className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 h-10 sm:h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 dark:bg-[#14151f] dark:hover:bg-[#1a1b28] border border-slate-200/90 dark:border-white/[0.08] text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs transition-all cursor-pointer active:scale-95 whitespace-nowrap"
           >
-            <Sparkles size={13} className="text-[#0ea5e9] shrink-0" />
+            <Hash size={13} className="text-[#0ea5e9] shrink-0" />
             <span>Générer SKUs</span>
           </button>
         </div>
+
+        {extraHeaderAction}
 
         <button
           type="button"
@@ -412,6 +437,10 @@ interface CatalogFilterToolbarProps {
   searchPlaceholder: string;
   stockFilter: CatalogStockFilter;
   onStockFilterChange: (filter: CatalogStockFilter) => void;
+  publicationFilter?: CatalogPublicationFilter;
+  onPublicationFilterChange?: (filter: CatalogPublicationFilter) => void;
+  publishedCount?: number;
+  draftCount?: number;
   totalCount: number;
   inStockCount: number;
   outOfStockCount: number;
@@ -433,6 +462,10 @@ export function CatalogFilterToolbar({
   searchPlaceholder,
   stockFilter,
   onStockFilterChange,
+  publicationFilter = 'ALL',
+  onPublicationFilterChange,
+  publishedCount = 0,
+  draftCount = 0,
   totalCount,
   inStockCount,
   outOfStockCount,
@@ -506,6 +539,42 @@ export function CatalogFilterToolbar({
           })}
         </div>
 
+        {onPublicationFilterChange && (
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] overflow-x-auto max-w-full">
+            {[
+              { id: 'ALL' as const, label: 'Visibilité : Tous', activeClass: 'bg-slate-800 dark:bg-slate-700', dotClass: '' },
+              { id: 'PUBLISHED' as const, label: `En ligne (${publishedCount})`, activeClass: 'bg-[#0ea5e9]', dotClass: 'bg-sky-400' },
+              { id: 'DRAFT' as const, label: `Brouillons (${draftCount})`, activeClass: 'bg-indigo-600', dotClass: 'bg-indigo-400' },
+            ].map((tab) => {
+              const isActive = publicationFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => onPublicationFilterChange(tab.id)}
+                  className={`relative px-2.5 py-1.5 rounded-lg font-bold text-xs transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                    isActive
+                      ? 'text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId={`catalog-pub-pill-${sectionId}`}
+                      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                      className={`absolute inset-0 rounded-lg shadow-xs ${tab.activeClass}`}
+                    />
+                  )}
+                  {tab.dotClass && (
+                    <span className={`relative z-10 w-1.5 h-1.5 rounded-full ${isActive ? 'bg-white' : tab.dotClass}`} />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
           {onBrandFilterChange && brandOptions.length > 0 && (
             <select
@@ -574,8 +643,13 @@ interface CatalogProductsTableProps<T extends CatalogTableProduct> {
   showPublishedToggle?: boolean;
   showTesterSecondaryBadge?: boolean;
   editButtonTitle?: string;
+  selectable?: boolean;
+  selectedIds?: Set<number>;
+  onToggleSelect?: (id: number) => void;
+  onToggleSelectAll?: () => void;
   onQuickUpdate: (id: any, field: string, value: any) => void;
   onEdit: (product: T) => void;
+  onDuplicate?: (product: T) => void;
   onDelete: (id: any) => void;
 }
 
@@ -592,10 +666,22 @@ export function CatalogProductsTable<T extends CatalogTableProduct>({
   showPublishedToggle = false,
   showTesterSecondaryBadge = false,
   editButtonTitle = 'Modifier le produit',
+  selectable = false,
+  selectedIds,
+  onToggleSelect,
+  onToggleSelectAll,
   onQuickUpdate,
   onEdit,
+  onDuplicate,
   onDelete,
 }: CatalogProductsTableProps<T>) {
+  const allVisibleSelected =
+    selectable &&
+    products.length > 0 &&
+    Boolean(selectedIds) &&
+    products.every((p) => selectedIds!.has(Number(p.id)));
+  const colSpanCount = selectable ? 7 : 6;
+
   return (
     <div className="nay-enter spatial-card rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#101524] shadow-xs overflow-hidden">
       {/* ── PHONE NATIVE CATALOG CARDS (< 768px) ────────────────────────── */}
@@ -620,9 +706,34 @@ export function CatalogProductsTable<T extends CatalogTableProduct>({
             const imgSrc = p.images?.[0];
             const stockCount = p.stock !== undefined && p.stock !== null ? p.stock : p.inStock ? defaultStockFallback : 0;
             const hasPromo = typeof p.originalPrice === 'number' && p.originalPrice > p.price;
+            const isDraft = p.published === false;
+            const isSelected = Boolean(selectable && selectedIds?.has(Number(p.id)));
             return (
-              <div key={`mob-prod-${p.id}`} className="p-3.5 space-y-2.5">
+              <div
+                key={`mob-prod-${p.id}`}
+                className={`p-3.5 space-y-2.5 transition-colors ${
+                  isSelected
+                    ? 'bg-sky-500/[0.07]'
+                    : isDraft
+                    ? 'bg-indigo-500/[0.04]'
+                    : ''
+                }`}
+              >
                 <div className="flex items-start gap-3">
+                  {selectable && onToggleSelect && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleSelect(Number(p.id))}
+                      aria-label={`Sélectionner ${p.name}`}
+                      className={`mt-1 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#0ea5e9] border-[#0ea5e9] text-white'
+                          : 'border-slate-300 dark:border-white/20 bg-white dark:bg-white/5'
+                      }`}
+                    >
+                      {isSelected && <Check size={12} strokeWidth={3} />}
+                    </button>
+                  )}
                   <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-white/5 overflow-hidden relative border border-slate-200/80 dark:border-white/10 shrink-0">
                     {imgSrc ? (
                       <Image src={imgSrc} alt={p.name} fill className="object-cover" />
@@ -685,18 +796,39 @@ export function CatalogProductsTable<T extends CatalogTableProduct>({
                       <button
                         type="button"
                         onClick={() => onQuickUpdate(p.id, 'published', p.published === false)}
-                        className={`inline-flex items-center px-2.5 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer ${
                           p.published !== false
-                            ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20'
-                            : 'bg-slate-100 dark:bg-white/5 text-slate-500 border-slate-200 dark:border-white/10'
+                            ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25'
+                            : 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-400/30'
                         }`}
                       >
-                        {p.published !== false ? 'Publié' : 'Brouillon'}
+                        {p.published !== false ? (
+                          <>
+                            <Eye size={11} />
+                            <span>En ligne</span>
+                          </>
+                        ) : (
+                          <>
+                            <EyeOff size={11} />
+                            <span>Brouillon</span>
+                          </>
+                        )}
                       </button>
                     )}
                   </div>
 
                   <div className="flex items-center gap-1.5">
+                    {onDuplicate && (
+                      <button
+                        type="button"
+                        onClick={() => onDuplicate(p)}
+                        className="w-9 h-9 flex items-center justify-center rounded-xl bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border border-sky-500/20 cursor-pointer"
+                        title="Dupliquer en brouillon"
+                        aria-label="Dupliquer"
+                      >
+                        <Copy size={13} />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onEdit(p)}
@@ -726,18 +858,34 @@ export function CatalogProductsTable<T extends CatalogTableProduct>({
         <table className="w-full text-left text-[13px]">
           <thead className="bg-slate-50/80 dark:bg-[#0c0f1a]/80 border-b border-slate-200/80 dark:border-white/10 text-slate-500 dark:text-slate-400 text-[11px] uppercase tracking-wider font-extrabold">
             <tr>
+              {selectable && onToggleSelectAll && (
+                <th className="pl-5 pr-2 py-3.5 w-10">
+                  <button
+                    type="button"
+                    onClick={onToggleSelectAll}
+                    aria-label="Tout sélectionner"
+                    className={`w-4 h-4 rounded border flex items-center justify-center transition-colors cursor-pointer ${
+                      allVisibleSelected
+                        ? 'bg-[#0ea5e9] border-[#0ea5e9] text-white'
+                        : 'border-slate-300 dark:border-white/25 bg-white dark:bg-white/5'
+                    }`}
+                  >
+                    {allVisibleSelected && <Check size={11} strokeWidth={3} />}
+                  </button>
+                </th>
+              )}
               <th className="px-5 py-3.5">{firstColTitle}</th>
               <th className="px-5 py-3.5">Maison / Marque</th>
               <th className="px-5 py-3.5">{thirdColTitle}</th>
               <th className="px-5 py-3.5">Tarif Public</th>
-              <th className="px-5 py-3.5">Statut Stock</th>
+              <th className="px-5 py-3.5">Statut &amp; Visibilité</th>
               <th className="px-5 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-white/[0.04]">
             {isLoading ? (
               <tr>
-                <td colSpan={6} className="px-5 py-16 text-center text-slate-400 text-xs">
+                <td colSpan={colSpanCount} className="px-5 py-16 text-center text-slate-400 text-xs">
                   <div className="w-10 h-10 rounded-2xl bg-sky-500/10 text-[#0ea5e9] flex items-center justify-center mx-auto mb-3 animate-spin">
                     <RefreshCw size={18} />
                   </div>
@@ -746,7 +894,7 @@ export function CatalogProductsTable<T extends CatalogTableProduct>({
               </tr>
             ) : products.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-5 py-16 text-center text-slate-400 text-xs">
+                <td colSpan={colSpanCount} className="px-5 py-16 text-center text-slate-400 text-xs">
                   <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/5 flex items-center justify-center mx-auto mb-2 text-slate-400">
                     {sectionIcon}
                   </div>
@@ -759,12 +907,36 @@ export function CatalogProductsTable<T extends CatalogTableProduct>({
                 const imgSrc = p.images?.[0];
                 const stockCount = p.stock !== undefined && p.stock !== null ? p.stock : p.inStock ? defaultStockFallback : 0;
                 const hasPromo = typeof p.originalPrice === 'number' && p.originalPrice > p.price;
+                const isDraft = p.published === false;
+                const isSelected = Boolean(selectable && selectedIds?.has(Number(p.id)));
 
                 return (
                   <tr
                     key={p.id}
-                    className="hover:bg-sky-500/[0.03] dark:hover:bg-sky-500/[0.06] transition-all group"
+                    className={`transition-all group ${
+                      isSelected
+                        ? 'bg-sky-500/[0.07] dark:bg-sky-500/[0.11]'
+                        : isDraft
+                        ? 'bg-indigo-500/[0.03] dark:bg-indigo-500/[0.05] hover:bg-indigo-500/[0.06]'
+                        : 'hover:bg-sky-500/[0.03] dark:hover:bg-sky-500/[0.06]'
+                    }`}
                   >
+                    {selectable && onToggleSelect && (
+                      <td className="pl-5 pr-2 py-3.5 align-middle">
+                        <button
+                          type="button"
+                          onClick={() => onToggleSelect(Number(p.id))}
+                          aria-label={`Sélectionner ${p.name}`}
+                          className={`w-4 h-4 rounded border flex items-center justify-center transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'bg-[#0ea5e9] border-[#0ea5e9] text-white'
+                              : 'border-slate-300 dark:border-white/25 bg-white dark:bg-white/5'
+                          }`}
+                        >
+                          {isSelected && <Check size={11} strokeWidth={3} />}
+                        </button>
+                      </td>
+                    )}
                     {/* Produit & SKU */}
                     <td className="px-5 py-3.5 flex items-center gap-3.5">
                       <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/5 overflow-hidden relative border border-slate-200/80 dark:border-white/10 shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
@@ -870,17 +1042,21 @@ export function CatalogProductsTable<T extends CatalogTableProduct>({
                             <button
                               type="button"
                               onClick={() => onQuickUpdate(p.id, 'published', false)}
-                              className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-sky-500/[0.08] text-[#0284c7] dark:text-[#38bdf8] border border-sky-500/20 hover:bg-sky-500/15 transition-colors cursor-pointer"
+                              title="Visible sur la boutique — Cliquer pour passer en brouillon"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-sky-500/[0.1] text-[#0284c7] dark:text-[#38bdf8] border border-sky-500/25 hover:bg-sky-500/20 transition-colors cursor-pointer"
                             >
-                              Publié
+                              <Eye size={11} />
+                              <span>En ligne</span>
                             </button>
                           ) : (
                             <button
                               type="button"
                               onClick={() => onQuickUpdate(p.id, 'published', true)}
-                              className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-white/10 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                              title="Brouillon masqué sur la boutique — Cliquer pour publier"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-indigo-500/[0.12] text-indigo-700 dark:text-indigo-300 border border-indigo-400/30 hover:bg-indigo-500/20 transition-colors cursor-pointer"
                             >
-                              Brouillon
+                              <EyeOff size={11} />
+                              <span>Brouillon · Masqué</span>
                             </button>
                           )
                         )}
@@ -890,6 +1066,17 @@ export function CatalogProductsTable<T extends CatalogTableProduct>({
                     {/* Actions */}
                     <td className="px-5 py-3.5">
                       <div className="flex items-center justify-end gap-1.5">
+                        {onDuplicate && (
+                          <button
+                            type="button"
+                            onClick={() => onDuplicate(p)}
+                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-300 hover:text-[#0ea5e9] dark:hover:text-[#38bdf8] hover:bg-sky-500/10 transition-all border border-slate-200/80 dark:border-white/10 shadow-2xs cursor-pointer hover:scale-105"
+                            title="Dupliquer en nouveau brouillon"
+                            aria-label="Dupliquer en nouveau brouillon"
+                          >
+                            <Copy size={13} />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => onEdit(p)}
@@ -927,6 +1114,10 @@ interface CatalogSlideOverDrawerProps {
   subtitle: string;
   saveLabel: string;
   onSave: (e: React.FormEvent) => void;
+  secondarySaveLabel?: string;
+  onSecondarySave?: (e: React.FormEvent) => void;
+  tertiarySaveLabel?: string;
+  onTertiarySave?: (e: React.FormEvent) => void;
   icon: React.ReactNode;
   children: React.ReactNode;
 }
@@ -938,13 +1129,26 @@ export function CatalogSlideOverDrawer({
   subtitle,
   saveLabel,
   onSave,
+  secondarySaveLabel,
+  onSecondarySave,
+  tertiarySaveLabel,
+  onTertiarySave,
   icon,
   children,
 }: CatalogSlideOverDrawerProps) {
-  return (
+  useEffect(() => {
+    if (!isOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isOpen]);
+
+  const drawerNode = (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-[140] flex justify-end">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -959,12 +1163,12 @@ export function CatalogSlideOverDrawer({
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: '100%', opacity: 0.85 }}
             transition={{ type: 'spring', stiffness: 340, damping: 34 }}
-            className="relative z-10 bg-[#f8fafc] dark:bg-[#0b0f19] w-full max-w-4xl h-full shadow-2xl border-l border-slate-200/80 dark:border-white/10 flex flex-col"
+            className="relative z-10 bg-[#f8fafc] dark:bg-[#070a11] w-full max-w-4xl h-full shadow-2xl border-l border-slate-200/80 dark:border-white/[0.08] flex flex-col"
           >
             {/* Header */}
-            <div className="bg-white/95 dark:bg-[#111624]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10 px-6 sm:px-8 py-4 flex items-center justify-between sticky top-0 z-20 gap-3">
+            <div className="bg-white/95 dark:bg-[#0b0f18]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08] px-6 sm:px-8 py-4 flex items-center justify-between sticky top-0 z-20 gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0ea5e9] to-[#0284c7] text-white flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(14,165,233,0.3)]">
+                <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-[#111827] border border-sky-200/80 dark:border-white/[0.09] text-[#0284c7] dark:text-[#38bdf8] flex items-center justify-center shrink-0">
                   {icon}
                 </div>
                 <div className="min-w-0">
@@ -977,18 +1181,36 @@ export function CatalogSlideOverDrawer({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                  className="px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
                 >
                   Annuler
                 </button>
+                {secondarySaveLabel && onSecondarySave && (
+                  <button
+                    type="button"
+                    onClick={onSecondarySave}
+                    className="px-3.5 py-2 rounded-xl bg-indigo-500/12 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-400/35 text-xs font-bold transition-all cursor-pointer active:scale-95 whitespace-nowrap"
+                  >
+                    {secondarySaveLabel}
+                  </button>
+                )}
+                {tertiarySaveLabel && onTertiarySave && (
+                  <button
+                    type="button"
+                    onClick={onTertiarySave}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 text-xs font-bold transition-all cursor-pointer active:scale-95 whitespace-nowrap"
+                  >
+                    {tertiarySaveLabel}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={onSave}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] hover:from-[#0284c7] hover:to-[#0369a1] text-white text-xs font-bold shadow-[0_4px_14px_rgba(14,165,233,0.35)] transition-all cursor-pointer active:scale-95"
+                  className="px-4 py-2 rounded-xl bg-[#0ea5e9] hover:bg-[#0284c7] text-white text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-95 whitespace-nowrap"
                 >
                   {saveLabel}
                 </button>
@@ -1004,4 +1226,7 @@ export function CatalogSlideOverDrawer({
       )}
     </AnimatePresence>
   );
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(drawerNode, document.body);
 }

@@ -13,7 +13,6 @@ import {
   ArrowUpRight, 
   RefreshCw, 
   Search, 
-  Sparkles, 
   AlertCircle,
   ExternalLink,
   Smartphone,
@@ -148,7 +147,7 @@ export default function TechnicalSeoClient({ initialDiagnostic }: TechnicalSeoCl
             disabled={isAuditing}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-60"
           >
-            {isAuditing ? <RefreshCw size={13} className="animate-spin text-white" /> : <Sparkles size={13} className="text-amber-300" />}
+            {isAuditing ? <RefreshCw size={13} className="animate-spin text-white" /> : <RefreshCw size={13} className="text-sky-300" />}
             <span>{isAuditing ? 'Audit en cours...' : 'Lancer un Diagnostic en Direct'}</span>
           </button>
 

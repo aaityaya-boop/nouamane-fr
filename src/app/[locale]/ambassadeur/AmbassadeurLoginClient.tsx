@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Lock, Mail, ArrowRight, ShieldCheck, Award, Sparkles } from 'lucide-react';
+import { Lock, Mail, ArrowRight, ShieldCheck, Award } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 

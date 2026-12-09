@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requirePermission, requireAnyPermission } from '@/lib/auth/rbac/serverGuard';
+import { getBaseSubcategoryFromFamily, isRealOlfactiveFamily } from '@/lib/olfactiveFamilies';
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -39,6 +40,13 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     if (body.rating !== undefined) data.rating = parseFloat(body.rating || 5);
     if (body.reviewCount !== undefined) data.reviewCount = parseInt(body.reviewCount || 0, 10);
     if (body.releaseDate !== undefined) data.releaseDate = body.releaseDate || new Date().toISOString();
+    if (body.stock !== undefined) {
+      const parsedStock = Math.max(0, parseInt(String(body.stock), 10) || 0);
+      data.stock = parsedStock;
+      if (body.inStock === undefined) {
+        data.inStock = parsedStock > 0;
+      }
+    }
     if (body.inStock !== undefined) {
       data.inStock = body.inStock;
       if (body.inStock === false) {
@@ -54,6 +62,15 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     });
 
     if (body.pendingSections) {
+      const sourceSection: 'tester' | 'original' | 'master-copier' | 'coffrets' =
+        updatedProduct.subcategory === 'master-copier'
+          ? 'master-copier'
+          : updatedProduct.subcategory === 'coffrets'
+          ? 'coffrets'
+          : updatedProduct.isTester
+          ? 'tester'
+          : 'original';
+
       const targetKeys: Array<{ key: 'tester' | 'original' | 'masterCopy'; section: 'tester' | 'original' | 'master-copier' }> = [
         { key: 'tester', section: 'tester' },
         { key: 'original', section: 'original' },
@@ -61,36 +78,53 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       ];
 
       for (const { key, section } of targetKeys) {
+        // NEVER duplicate into the product's own current section!
+        if (section === sourceSection) continue;
+
         const draft = body.pendingSections[key];
         if (!draft || !draft.enabled) continue;
 
+        // Also skip if a sibling with the exact same name already exists in the target section
+        const existingSibling = await prisma.product.findFirst({
+          where: {
+            id: { not: updatedProduct.id },
+            name: { equals: updatedProduct.name, mode: 'insensitive' },
+            ...(section === 'master-copier'
+              ? { subcategory: 'master-copier' }
+              : section === 'tester'
+              ? { isTester: true, subcategory: { notIn: ['master-copier', 'coffrets'] } }
+              : { isTester: false, subcategory: { notIn: ['master-copier', 'coffrets'] } }),
+          },
+          select: { id: true },
+        });
+        if (existingSibling) continue;
+
         let isTester = section === 'tester';
         let subcategory = updatedProduct.subcategory;
-        let subcategoryLabel = updatedProduct.subcategoryLabel;
-        let slugSuffix = section === 'tester' ? 'tester' : section === 'original' ? 'original' : 'master-copy';
-        let price = typeof draft.price === 'number' && draft.price > 0 ? draft.price : updatedProduct.price;
-        let stock = typeof draft.stock === 'number' ? draft.stock : 10;
+        let subcategoryLabel = isRealOlfactiveFamily(updatedProduct.subcategoryLabel)
+          ? updatedProduct.subcategoryLabel
+          : 'Boisé Aromatique';
+        const slugSuffix = section === 'tester' ? 'tester' : section === 'original' ? 'original' : 'master-quality';
+        const price = typeof draft.price === 'number' && draft.price > 0 ? draft.price : updatedProduct.price;
+        const stock = typeof draft.stock === 'number' ? draft.stock : 10;
 
         if (section === 'master-copier') {
           isTester = false;
           subcategory = 'master-copier';
-          subcategoryLabel = 'Master Copy 1:1';
         } else if (section === 'original') {
           isTester = false;
           if (subcategory === 'master-copier' || subcategory === 'coffrets') {
-            subcategory = 'floral';
-            subcategoryLabel = 'Floral';
+            subcategory = getBaseSubcategoryFromFamily(subcategoryLabel, 'floral');
           }
         } else if (section === 'tester') {
           isTester = true;
           if (subcategory === 'master-copier' || subcategory === 'coffrets') {
-            subcategory = 'floral';
-            subcategoryLabel = 'Floral';
+            subcategory = getBaseSubcategoryFromFamily(subcategoryLabel, 'floral');
           }
         }
 
         const cleanBaseSlug = updatedProduct.slug
-          .replace(/-(tester|original|master-copy|master-copier|coffret)(-\d+)?$/g, '')
+          .replace(/-(tester|original|master-copy|master-copier|master-quality|coffret)(-\d+)?$/g, '')
           .replace(/-+$/, '');
 
         let candidateSlug = `${cleanBaseSlug}-${slugSuffix}`;
@@ -135,7 +169,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
             inStock: stock > 0,
             stock,
             isTester,
-            published: true,
+            published: updatedProduct.published !== false,
           },
         }).catch((err) => console.error('Failed to auto-create section copy on PUT:', err));
       }

@@ -14,7 +14,7 @@ import {
   Trash2, 
   Edit3, 
   ExternalLink, 
-  Sparkles, 
+  Gem, 
   RefreshCw, 
   ChevronLeft, 
   ChevronRight, 
@@ -496,7 +496,7 @@ export default function AdminReviewsPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
           <div>
             <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-900 flex items-center gap-1.5">
-              <Sparkles size={14} className="text-amber-500" /> Structure des Évaluations
+              <Gem size={14} className="text-amber-500" /> Structure des Évaluations
             </h2>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">

@@ -10,7 +10,7 @@ import {
   ExternalLink, Edit, Trash2, CheckCircle2, AlertCircle,
   ShoppingBag, Package, FileText, Check, X, RefreshCw,
   TrendingUp, ShieldCheck, ArrowRight, Banknote, Calendar,
-  Layers, ChevronDown, Download, Sparkles, Send, Printer,
+  Layers, ChevronDown, Download, Gem, Send, Printer,
   Eye, Award, CheckCircle, AlertTriangle, HelpCircle,
   BarChart3, PieChart, Percent, ArrowUpRight, Scale,
   FileCheck, Shield, ChevronRight, Copy, Hash, Globe,
@@ -127,7 +127,7 @@ export interface PurchaseOrderItem {
 
 const CATEGORIES = [
   { id: 'ALL', label: 'Toutes Catégories', icon: Layers },
-  { id: 'PARFUMS', label: 'Parfums & Testeurs', icon: Sparkles },
+  { id: 'PARFUMS', label: 'Parfums & Testeurs', icon: Gem },
   { id: 'ESSENCES', label: 'Essences & Concentrés', icon: ShoppingBag },
   { id: 'FLACONS', label: 'Flacons & Cristallerie', icon: Building2 },
   { id: 'PACKAGING', label: 'Coffrets & Packaging', icon: Package },
@@ -1264,7 +1264,7 @@ export default function SuppliersClient({
           },
           {
             id: 'cockpit' as const,
-            label: 'Cockpit Achats & Synthèse',
+            label: 'Synthèse Achats & Stocks',
             count: null,
             icon: <BarChart3 size={14} />,
           },
@@ -1732,7 +1732,7 @@ export default function SuppliersClient({
               <div className="space-y-3 bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                    <Sparkles size={14} className="text-amber-500" />
+                    <Gem size={14} className="text-amber-500" />
                     <span>2. Sélectionner les Produits du Catalogue NAY</span>
                   </label>
                   <button
@@ -2037,7 +2037,7 @@ export default function SuppliersClient({
 
               {/* Info Note: Linked with Finance */}
               <div className="p-3.5 rounded-2xl bg-cyan-50/70 border border-cyan-200 flex items-center gap-2.5 text-cyan-950">
-                <Sparkles size={18} className="text-cyan-600 shrink-0" />
+                <Gem size={18} className="text-sky-600 shrink-0" />
                 <span className="text-[11px] leading-relaxed">
                   <strong>Liaison comptable & CA Net automatique :</strong> Dès qu'un montant facturé est consigné, il est instantanément répercuté dans vos charges d'exploitation et déduit de votre CA Brut pour calculer votre CA Net et votre marge réelle.
                 </span>
@@ -2094,7 +2094,7 @@ export default function SuppliersClient({
             <form onSubmit={handleSaveCharge} className="space-y-5 text-xs">
               {/* Linked to Finance Banner */}
               <div className="p-3.5 rounded-2xl bg-cyan-50/80 border border-cyan-200 flex items-center gap-3 text-cyan-950">
-                <Sparkles size={18} className="text-cyan-600 shrink-0" />
+                <Gem size={18} className="text-sky-600 shrink-0" />
                 <div className="text-[11px] leading-relaxed">
                   <strong>Imputation Finance & CA Net :</strong> Cette charge sera automatiquement rattachée à la comptabilité Maison NAY et déduite de votre Chiffre d'Affaires Brut dans <strong className="text-cyan-800">Finance & CA Net</strong>.
                 </div>
@@ -3498,7 +3498,7 @@ export default function SuppliersClient({
 
           <div className="space-y-4">
             {[
-              { label: 'Parfums & Testeurs Prêts à la Vente', category: 'PARFUMS', color: 'bg-indigo-600', icon: Sparkles },
+              { label: 'Parfums & Testeurs Prêts à la Vente', category: 'PARFUMS', color: 'bg-slate-900', icon: Gem },
               { label: 'Concentrés & Huiles Essentielles (Grasse/Dubaï)', category: 'ESSENCES', color: 'bg-amber-500', icon: ShoppingBag },
               { label: 'Flaconnage Lourd, Cristallerie & Pompes 24k', category: 'FLACONS', color: 'bg-sky-500', icon: Building2 },
               { label: 'Packaging, Coffrets Aimantés & Dorure', category: 'PACKAGING', color: 'bg-emerald-500', icon: Package },
@@ -3687,7 +3687,7 @@ export default function SuppliersClient({
               {/* Section 1: Identité */}
               <div className="space-y-4">
                 <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-slate-100">
-                  <Sparkles size={14} className="text-amber-500" />
+                  <Gem size={14} className="text-amber-500" />
                   <span>1. Identité & Classification Métier</span>
                 </h4>
 

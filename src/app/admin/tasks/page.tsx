@@ -11,7 +11,6 @@ import {
   User, 
   AlertCircle, 
   CheckCircle2, 
-  Sparkles, 
   RefreshCw, 
   MoreVertical, 
   Trash2, 

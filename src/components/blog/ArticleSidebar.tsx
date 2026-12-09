@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { List, Sparkles, ShieldCheck, ArrowRight, ShoppingBag } from 'lucide-react';
+import { List, Award, ShieldCheck, ArrowRight, ShoppingBag } from 'lucide-react';
 import { formatMAD } from '@/lib/products';
 
 interface TocItem {
@@ -139,7 +139,7 @@ export default function ArticleSidebar({
       {featuredProduct && (
         <div className="bg-white border border-[#e8e8e8] rounded-2xl p-5 shadow-sm">
           <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#0ea5e9] mb-3">
-            <Sparkles size={12} /> Parfum en vedette
+            <Award size={12} /> Parfum en vedette
           </div>
           <Link
             href={`/${locale}/product/${featuredProduct.slug}`}

@@ -169,8 +169,8 @@ function getPageFriendlyInfo(pathname: string, productBySlug: Map<string, any>) 
   if (p.includes('/parfums-originaux')) {
     return { title: 'Parfums Originaux Scellés', category: 'Originaux' };
   }
-  if (p.includes('/master-copier')) {
-    return { title: 'Collection Master Copy Luxe', category: 'Master Copy' };
+  if (p.includes('/master-quality') || p.includes('/master-copier')) {
+    return { title: 'Collection Master Qualité Luxe', category: 'Master Qualité' };
   }
   if (p.includes('/shop')) {
     return { title: 'Catalogue & Boutique Complète', category: 'Boutique' };

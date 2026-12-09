@@ -140,8 +140,8 @@ export async function POST(request: Request) {
     } else if (targetSection === 'master-copier') {
       isTester = false;
       subcategory = 'master-copier';
-      subcategoryLabel = 'Master Copy 1:1';
-      slugSuffix = 'master-copy';
+      subcategoryLabel = 'Master Qualité';
+      slugSuffix = 'master-quality';
       defaultPrice = typeof price === 'number' && price > 0 ? price : 350;
     } else if (targetSection === 'coffrets') {
       isTester = false;
@@ -155,7 +155,7 @@ export async function POST(request: Request) {
 
     // Generate unique slug
     const cleanBaseSlug = source.slug
-      .replace(/-(tester|original|master-copy|master-copier|coffret)(-\d+)?$/g, '')
+      .replace(/-(tester|original|master-copy|master-copier|master-quality|coffret)(-\d+)?$/g, '')
       .replace(/-+$/, '');
     
     let candidateSlug = `${cleanBaseSlug}-${slugSuffix}`;
@@ -208,7 +208,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       product: newProduct,
-      message: `Fiche créée avec succès dans le rayon ${targetSection === 'tester' ? 'Testeurs' : targetSection === 'original' ? 'Parfums Originaux' : targetSection === 'master-copier' ? 'Master Copy' : 'Coffrets'}.`,
+      message: `Fiche créée avec succès dans le rayon ${targetSection === 'tester' ? 'Testeurs' : targetSection === 'original' ? 'Parfums Originaux' : targetSection === 'master-copier' ? 'Master Qualité' : 'Coffrets'}.`,
     }, { status: 201 });
   } catch (error) {
     console.error('Error duplicating product to section:', error);

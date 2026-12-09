@@ -1,210 +1,118 @@
 import { MetadataRoute } from 'next';
 import prisma from '@/lib/prisma';
 
-// Revalidate sitemap hourly for rapid indexing of new catalog items and Phase 5 SEO editorial guides
+// Revalidate sitemap hourly for rapid indexing of catalog updates & new Master Qualité listings
 export const revalidate = 3600;
 
+function parseProductImages(raw: string | null | undefined, baseUrl: string): string[] {
+  if (!raw) return [];
+  try {
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr
+      .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+      .map((u) => (u.startsWith('http://') || u.startsWith('https://') ? u : `${baseUrl}${u.startsWith('/') ? '' : '/'}${u}`))
+      .slice(0, 3);
+  } catch {
+    return [];
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://nayparfum.ma';
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://nayparfum.ma').replace(/\/+$/, '');
 
   const [products, brands, blogPosts] = await Promise.all([
     prisma.product.findMany({
       where: { published: true },
-      select: { slug: true, updatedAt: true }
+      select: { slug: true, subcategory: true, images: true, updatedAt: true },
     }),
     prisma.brand.findMany({
-      select: { slug: true, updatedAt: true }
+      select: { slug: true, updatedAt: true },
     }),
     prisma.blogPost.findMany({
       where: { status: 'published' },
-      select: { slug: true, title: true, updatedAt: true }
-    })
+      select: { slug: true, title: true, updatedAt: true },
+    }),
   ]);
 
   const now = new Date();
 
-  const makeAlternates = (frPath: string, arPath: string) => ({
-    languages: {
-      'fr-MA': `${baseUrl}${frPath}`,
-      'ar-MA': `${baseUrl}${arPath}`,
-      'x-default': `${baseUrl}${frPath}`,
-    }
-  });
+  const makeTrilingualAlternates = (subPath: string) => {
+    const suffix = subPath === '/' ? '' : subPath;
+    return {
+      languages: {
+        'fr-MA': `${baseUrl}/fr${suffix}`,
+        'en-MA': `${baseUrl}/en${suffix}`,
+        'ar-MA': `${baseUrl}/ar${suffix}`,
+        'x-default': `${baseUrl}/fr${suffix}`,
+      },
+    };
+  };
 
-  // 1. Static Core & Category Routes
-  const staticRoutes: MetadataRoute.Sitemap = [
-    {
-      url: `${baseUrl}/fr`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 1.0,
-      alternates: makeAlternates('/fr', '/ar'),
-    },
-    {
-      url: `${baseUrl}/fr/shop`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.95,
-      alternates: makeAlternates('/fr/shop', '/ar/shop'),
-    },
-    {
-      url: `${baseUrl}/fr/shop/men`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.9,
-      alternates: makeAlternates('/fr/shop/men', '/ar/shop/men'),
-    },
-    {
-      url: `${baseUrl}/fr/shop/women`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.9,
-      alternates: makeAlternates('/fr/shop/women', '/ar/shop/women'),
-    },
-    {
-      url: `${baseUrl}/fr/shop/unisex`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.9,
-      alternates: makeAlternates('/fr/shop/unisex', '/ar/shop/unisex'),
-    },
-    {
-      url: `${baseUrl}/fr/testeurs`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.95,
-      alternates: makeAlternates('/fr/testeurs', '/ar/testeurs'),
-    },
-    {
-      url: `${baseUrl}/fr/testeurs/men`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.9,
-      alternates: makeAlternates('/fr/testeurs/men', '/ar/testeurs/men'),
-    },
-    {
-      url: `${baseUrl}/fr/testeurs/women`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.9,
-      alternates: makeAlternates('/fr/testeurs/women', '/ar/testeurs/women'),
-    },
-    {
-      url: `${baseUrl}/fr/testeurs/unisex`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.9,
-      alternates: makeAlternates('/fr/testeurs/unisex', '/ar/testeurs/unisex'),
-    },
-    {
-      url: `${baseUrl}/fr/parfums-originaux`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.9,
-      alternates: makeAlternates('/fr/parfums-originaux', '/ar/parfums-originaux'),
-    },
-    {
-      url: `${baseUrl}/fr/parfums-orientaux`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.9,
-      alternates: makeAlternates('/fr/parfums-orientaux', '/ar/parfums-orientaux'),
-    },
-    {
-      url: `${baseUrl}/fr/coffrets`,
-      lastModified: now,
-      changeFrequency: 'weekly',
-      priority: 0.85,
-      alternates: makeAlternates('/fr/coffrets', '/ar/coffrets'),
-    },
-    {
-      url: `${baseUrl}/fr/decouverte`,
-      lastModified: now,
-      changeFrequency: 'weekly',
-      priority: 0.85,
-      alternates: makeAlternates('/fr/decouverte', '/ar/decouverte'),
-    },
-    {
-      url: `${baseUrl}/fr/blog`,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.9,
-      alternates: makeAlternates('/fr/blog', '/ar/blog'),
-    },
-    {
-      url: `${baseUrl}/fr/scent-match`,
-      lastModified: now,
-      changeFrequency: 'weekly',
-      priority: 0.9,
-      alternates: makeAlternates('/fr/scent-match', '/ar/scent-match'),
-    },
-    {
-      url: `${baseUrl}/fr/faq`,
-      lastModified: now,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-      alternates: makeAlternates('/fr/faq', '/ar/faq'),
-    },
-    {
-      url: `${baseUrl}/fr/contact`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.75,
-      alternates: makeAlternates('/fr/contact', '/ar/contact'),
-    },
-    {
-      url: `${baseUrl}/fr/suivi-commande`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.75,
-      alternates: makeAlternates('/fr/suivi-commande', '/ar/suivi-commande'),
-    },
-    {
-      url: `${baseUrl}/fr/legal/privacy`,
-      lastModified: now,
-      changeFrequency: 'yearly',
-      priority: 0.5,
-      alternates: makeAlternates('/fr/legal/privacy', '/ar/legal/privacy'),
-    },
-    {
-      url: `${baseUrl}/fr/legal/returns`,
-      lastModified: now,
-      changeFrequency: 'yearly',
-      priority: 0.5,
-      alternates: makeAlternates('/fr/legal/returns', '/ar/legal/returns'),
-    },
-    {
-      url: `${baseUrl}/fr/legal/terms`,
-      lastModified: now,
-      changeFrequency: 'yearly',
-      priority: 0.5,
-      alternates: makeAlternates('/fr/legal/terms', '/ar/legal/terms'),
-    },
+  // 1. Static Core, Collection & Master Qualité Routes (Trilingual hreflang)
+  const staticDefs: Array<{ path: string; freq: MetadataRoute.Sitemap[number]['changeFrequency']; priority: number }> = [
+    { path: '/', freq: 'daily', priority: 1.0 },
+    { path: '/shop', freq: 'daily', priority: 0.95 },
+    { path: '/master-quality', freq: 'daily', priority: 0.95 },
+    { path: '/testeurs', freq: 'daily', priority: 0.95 },
+    { path: '/parfums-originaux', freq: 'daily', priority: 0.9 },
+    { path: '/parfums-orientaux', freq: 'daily', priority: 0.9 },
+    { path: '/shop/men', freq: 'daily', priority: 0.9 },
+    { path: '/shop/women', freq: 'daily', priority: 0.9 },
+    { path: '/shop/unisex', freq: 'daily', priority: 0.9 },
+    { path: '/testeurs/men', freq: 'daily', priority: 0.9 },
+    { path: '/testeurs/women', freq: 'daily', priority: 0.9 },
+    { path: '/testeurs/unisex', freq: 'daily', priority: 0.9 },
+    { path: '/coffrets', freq: 'weekly', priority: 0.85 },
+    { path: '/decouverte', freq: 'weekly', priority: 0.85 },
+    { path: '/blog', freq: 'daily', priority: 0.9 },
+    { path: '/scent-match', freq: 'weekly', priority: 0.9 },
+    { path: '/perfume-finder', freq: 'weekly', priority: 0.85 },
+    { path: '/faq', freq: 'weekly', priority: 0.85 },
+    { path: '/ambassadeur', freq: 'monthly', priority: 0.75 },
+    { path: '/contact', freq: 'monthly', priority: 0.75 },
+    { path: '/suivi-commande', freq: 'monthly', priority: 0.75 },
+    { path: '/legal/privacy', freq: 'yearly', priority: 0.5 },
+    { path: '/legal/returns', freq: 'yearly', priority: 0.5 },
+    { path: '/legal/terms', freq: 'yearly', priority: 0.5 },
   ];
 
-  // 2. Dynamic Product Pages
-  const productUrls: MetadataRoute.Sitemap = products.map((product) => ({
-    url: `${baseUrl}/fr/product/${encodeURIComponent(product.slug)}`,
-    lastModified: product.updatedAt || now,
-    changeFrequency: 'weekly',
-    priority: 0.85,
-    alternates: makeAlternates(
-      `/fr/product/${encodeURIComponent(product.slug)}`,
-      `/ar/product/${encodeURIComponent(product.slug)}`
-    ),
-  }));
+  const staticRoutes: MetadataRoute.Sitemap = staticDefs.map((item) => {
+    const suffix = item.path === '/' ? '' : item.path;
+    return {
+      url: `${baseUrl}/fr${suffix}`,
+      lastModified: now,
+      changeFrequency: item.freq,
+      priority: item.priority,
+      alternates: makeTrilingualAlternates(item.path),
+    };
+  });
 
-  // 3. Dynamic Brand Pages
-  const brandUrls: MetadataRoute.Sitemap = brands.map((brand) => ({
-    url: `${baseUrl}/fr/brands/${encodeURIComponent(brand.slug)}`,
-    lastModified: brand.updatedAt || now,
-    changeFrequency: 'weekly',
-    priority: 0.75,
-    alternates: makeAlternates(
-      `/fr/brands/${encodeURIComponent(brand.slug)}`,
-      `/ar/brands/${encodeURIComponent(brand.slug)}`
-    ),
-  }));
+  // 2. Dynamic Product Pages (with Google Image Sitemap entries + Trilingual hreflang)
+  const productUrls: MetadataRoute.Sitemap = products.map((product) => {
+    const encoded = encodeURIComponent(product.slug);
+    const images = parseProductImages(product.images, baseUrl);
+    return {
+      url: `${baseUrl}/fr/product/${encoded}`,
+      lastModified: product.updatedAt || now,
+      changeFrequency: 'weekly',
+      priority: product.subcategory === 'master-copier' ? 0.88 : 0.85,
+      alternates: makeTrilingualAlternates(`/product/${encoded}`),
+      ...(images.length > 0 ? { images } : {}),
+    };
+  });
+
+  // 3. Dynamic Brand Pages (Trilingual hreflang)
+  const brandUrls: MetadataRoute.Sitemap = brands.map((brand) => {
+    const encoded = encodeURIComponent(brand.slug);
+    return {
+      url: `${baseUrl}/fr/brands/${encoded}`,
+      lastModified: brand.updatedAt || now,
+      changeFrequency: 'weekly',
+      priority: 0.8,
+      alternates: makeTrilingualAlternates(`/brands/${encoded}`),
+    };
+  });
 
   // 4. Dynamic Published Blog Post Pages
   const blogUrls: MetadataRoute.Sitemap = blogPosts.map((post) => {
@@ -216,19 +124,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: postUrl,
       lastModified: post.updatedAt || now,
       changeFrequency: 'weekly',
-      priority: 0.8,
+      priority: 0.82,
       alternates: {
         languages: isArabic
           ? { 'ar-MA': postUrl }
-          : { 'fr-MA': postUrl, 'x-default': postUrl }
-      }
+          : { 'fr-MA': postUrl, 'x-default': postUrl },
+      },
     };
   });
 
-  return [
-    ...staticRoutes,
-    ...productUrls,
-    ...brandUrls,
-    ...blogUrls,
-  ];
+  return [...staticRoutes, ...productUrls, ...brandUrls, ...blogUrls];
 }

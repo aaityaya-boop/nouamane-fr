@@ -28,7 +28,6 @@ import {
   Calendar,
   Layers,
   ArrowRight,
-  Sparkles,
   Package,
   ShieldCheck,
   Building,

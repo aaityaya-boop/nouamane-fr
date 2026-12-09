@@ -7,7 +7,7 @@ import CartDrawer from '@/components/CartDrawer';
 import ShopCatalog from '@/components/ShopCatalog';
 import prisma from '@/lib/prisma';
 import { Product } from '@/lib/products';
-import { ShieldCheck, Truck, Clock, Sparkles, HelpCircle } from 'lucide-react';
+import { ShieldCheck, Truck, Clock, Award, HelpCircle } from 'lucide-react';
 import { getCategoryFaq, createFaqJsonLd } from '@/lib/seoFaq';
 
 import type { Metadata } from 'next';
@@ -185,7 +185,7 @@ export default async function TesteursPage({
       <section className="relative pt-32 pb-12 lg:pt-48 lg:pb-16">
         <div className="max-w-[1400px] mx-auto px-6 lg:px-10 text-center relative z-10 flex flex-col items-center">
           <span className="text-[10px] font-bold tracking-[0.4em] uppercase text-[#0ea5e9] mb-4 flex items-center gap-1.5">
-            <Sparkles size={14} /> Collection Testeurs de Luxe
+            <Award size={14} /> Collection Testeurs de Luxe
           </span>
           <h1 className="heading-font text-5xl sm:text-6xl lg:text-[90px] leading-none tracking-tight mb-6">
             <span className="liquid-glace-text">L'EXCELLENCE</span>

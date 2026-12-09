@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import {
-  Save, Trash2, ArrowLeft, Image as ImageIcon, Sparkles, Wand2, Eye,
+  Save, Trash2, ArrowLeft, Image as ImageIcon, Feather, PenTool, Eye,
   CheckCircle2, AlertCircle, Search, ExternalLink, Globe, Tag,
   Smartphone, Monitor, RefreshCw, Zap, BookOpen, ShoppingBag, X,
   Clock, BarChart2, Check, Plus, Sliders, ChevronDown, Layers, FileText,
@@ -516,8 +516,8 @@ export default function BlogForm({
             onClick={() => setIsAiModalOpen(true)}
             className="px-4 py-2 bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] hover:opacity-95 text-white text-xs font-bold rounded-xl shadow-md shadow-sky-500/20 flex items-center gap-2 transition-all cursor-pointer"
           >
-            <Sparkles size={14} />
-            <span>Générer avec l&apos;IA</span>
+            <Feather size={14} />
+            <span>Rédaction assistée</span>
           </button>
 
           {/* Live Preview Button */}
@@ -685,10 +685,10 @@ export default function BlogForm({
                     <button
                       type="button"
                       onClick={() => setIsAiModalOpen(true)}
-                      className="px-2.5 py-1 bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors"
+                      className="px-2.5 py-1 bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <Sparkles size={13} />
-                      IA Assist
+                      <Feather size={13} />
+                      Aide rédaction
                     </button>
                   </div>
                 </div>
@@ -1199,7 +1199,7 @@ export default function BlogForm({
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-slate-900 text-sky-300 flex items-center justify-center border border-slate-800">
-                  <Sparkles size={18} />
+                  <Feather size={18} />
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-slate-900">Assistant Rédactionnel SEO</h3>
@@ -1313,12 +1313,12 @@ export default function BlogForm({
                 {isGenerating ? (
                   <>
                     <RefreshCw size={14} className="animate-spin" />
-                    <span>Rédaction en cours par l'IA...</span>
+                    <span>Rédaction en cours...</span>
                   </>
                 ) : (
                   <>
-                    <Wand2 size={14} />
-                    <span>Générer l'Article Complet</span>
+                    <PenTool size={14} />
+                    <span>Pré-rédiger l&apos;Article</span>
                   </>
                 )}
               </button>

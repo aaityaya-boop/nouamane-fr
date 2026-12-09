@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronDown, ShieldCheck, Truck, Sparkles, RefreshCw, HelpCircle } from 'lucide-react';
+import { ChevronDown, ShieldCheck, Truck, RefreshCw, HelpCircle } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -345,7 +345,7 @@ export default function FAQ() {
         <div className="mt-12 p-6 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-950 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
           <div className="flex items-center gap-4 text-center sm:text-left rtl:sm:text-right">
             <div className="w-12 h-12 rounded-full bg-[#0ea5e9]/20 border border-[#0ea5e9]/40 flex items-center justify-center flex-shrink-0">
-              <Sparkles size={22} className="text-[#0ea5e9]" />
+              <ShieldCheck size={22} className="text-[#0ea5e9]" />
             </div>
             <div>
               <h4 className="text-[15px] font-bold text-white">

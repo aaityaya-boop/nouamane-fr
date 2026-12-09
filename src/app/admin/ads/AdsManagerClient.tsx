@@ -23,7 +23,7 @@ import {
   ExternalLink,
   Search,
   Sliders,
-  Sparkles,
+  Gem,
   PieChart,
   ShoppingCart,
   Zap,
@@ -1650,7 +1650,7 @@ export default function AdsManagerClient({
                   {connectPlatform === 'META' && !metaDiscoveryResult && (
                     <div className="mt-2.5 p-3 bg-sky-500/5 border border-sky-500/20 rounded-xl text-[11px] text-slate-700 dark:text-slate-300 space-y-1">
                       <span className="font-bold flex items-center gap-1.5 text-[#0284c7] dark:text-[#38bdf8]">
-                        <Sparkles size={13} />
+                        <Gem size={13} />
                         Comment générer un Token Meta Business permanent :
                       </span>
                       <p className="text-[10.5px] leading-relaxed">

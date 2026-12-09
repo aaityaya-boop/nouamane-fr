@@ -67,10 +67,10 @@ export default function GenerateBriefButton({
         type="button"
         onClick={handleGenerate}
         disabled={loading}
-        className="flex items-center gap-1.5 text-xs font-semibold bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 disabled:opacity-60 transition-colors cursor-pointer"
+        className="flex items-center gap-1.5 text-xs font-semibold bg-slate-900 text-white px-4 py-2 rounded-lg hover:bg-slate-800 disabled:opacity-60 transition-colors cursor-pointer"
       >
         <Play size={14} />
-        <span>{loading ? "Generating..." : "Generate AI Brief"}</span>
+        <span>{loading ? "Préparation..." : "Créer un brief éditorial"}</span>
       </button>
 
       {error && (
@@ -82,8 +82,8 @@ export default function GenerateBriefButton({
           <div className="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-xl p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
-                  AI Content Brief • {label}
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#0284c7]">
+                  Brief Éditorial SEO • {label}
                 </div>
                 <h3 className="text-lg font-bold text-gray-900 mt-0.5">
                   {brief.title}

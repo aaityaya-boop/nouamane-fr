@@ -97,6 +97,7 @@ export default function MobileTaskbar() {
             className="relative flex flex-col items-center justify-center -mt-5 group"
           >
             <div
+              id="mobile-cart-icon"
               className={`w-[50px] h-[50px] rounded-full flex items-center justify-center transition-all duration-200 active:scale-90 ring-[3.5px] ring-white ${
                 isCart
                   ? 'bg-gradient-to-tr from-[#0284c7] via-[#0ea5e9] to-[#38bdf8] text-white shadow-[0_8px_20px_-2px_rgba(2,132,199,0.45)]'

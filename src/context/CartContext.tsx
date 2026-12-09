@@ -404,6 +404,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     const finalSize = getTrueProductCapacity(product.name, product.slug, candidateSize);
 
+    const prevSubtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const nextSubtotal = prevSubtotal + priceNum * quantity;
 
     setCart((prev) => {
       const existing = prev.find(
@@ -438,6 +440,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
       quantity,
     });
 
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('nay:flyToCart', {
+          detail: {
+            id: product.id,
+            name: product.name,
+            image,
+            price: priceNum,
+            quantity,
+            size: finalSize,
+            previousSubtotal: prevSubtotal,
+            newSubtotal: nextSubtotal,
+          },
+        })
+      );
+    }
   };
 
   const removeFromCart = (id: number, size?: string) => {

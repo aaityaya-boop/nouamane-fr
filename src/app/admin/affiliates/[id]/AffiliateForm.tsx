@@ -14,7 +14,7 @@ import {
   Building2,
   Copy,
   Check,
-  Sparkles,
+  Gem,
   Share2,
   MessageCircle,
   ExternalLink,
@@ -263,7 +263,7 @@ export default function AffiliateForm({ initialData }: { initialData?: any }) {
                 onClick={generatePassword}
                 className="text-[11px] font-semibold text-amber-600 hover:text-amber-700 flex items-center gap-1 cursor-pointer"
               >
-                <Sparkles size={12} />
+                <Gem size={12} />
                 <span>Générer</span>
               </button>
             </div>
@@ -357,7 +357,7 @@ export default function AffiliateForm({ initialData }: { initialData?: any }) {
                 id: 'MONTHLY_RETAINER',
                 title: 'Forfait Mensuel Fixe',
                 desc: 'Salaire / contrat mensuel fixe (ex: 2 000 MAD / mois).',
-                icon: Sparkles,
+                icon: Gem,
               },
               {
                 id: 'HYBRID',

@@ -5,7 +5,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
-  Sparkles,
   Heart,
   Share2,
   Copy,
@@ -96,7 +95,7 @@ export default function ScentMatchResultsView({
         className="text-center space-y-3"
       >
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-sky-600 dark:text-sky-300 text-xs font-bold uppercase tracking-widest shadow-xs">
-          <Sparkles size={14} className="text-sky-500 animate-spin-slow" />
+          <Compass size={14} className="text-sky-500" />
           <span>{isAr ? 'البصمة العطرية الحصرية' : 'ADN Olfactif Certifié Maison NAY'}</span>
         </div>
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -149,7 +148,7 @@ export default function ScentMatchResultsView({
                     key={i}
                     className="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-white border border-white/15 backdrop-blur-md shadow-xs flex items-center gap-1.5"
                   >
-                    <Sparkles size={11} className="text-sky-300" />
+                    <Award size={11} className="text-sky-300" />
                     <span>{note}</span>
                   </span>
                 ))}
@@ -235,7 +234,7 @@ export default function ScentMatchResultsView({
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 text-xs font-extrabold border border-emerald-200 dark:border-emerald-800">
-                    <Sparkles size={13} />
+                    <Award size={13} />
                     <span>{item.matchScore}% Match</span>
                   </div>
                 </div>

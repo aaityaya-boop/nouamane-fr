@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Users, Copy, Check, MessageCircle, ArrowRight, Sparkles } from 'lucide-react';
+import { X, Users, Copy, Check, MessageCircle, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 interface FriendMatchModalProps {
@@ -157,7 +157,7 @@ export default function FriendMatchModal({
                     disabled={loading}
                     className="w-full py-3.5 bg-slate-900 hover:bg-sky-600 dark:bg-sky-500 dark:hover:bg-sky-400 text-white font-extrabold text-xs uppercase tracking-wider rounded-2xl transition-all shadow-md flex items-center justify-center gap-2"
                   >
-                    <Sparkles size={16} />
+                    <Users size={16} />
                     <span>{loading ? (isAr ? 'جارٍ الإنشاء...' : 'Création en cours...') : (isAr ? 'توليد رابط التحدي' : 'Générer mon Invitation Duo')}</span>
                   </button>
                 </div>

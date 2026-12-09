@@ -1,55 +1,57 @@
 import { MetadataRoute } from 'next';
 
+const DISALLOW_PRIVATE = [
+  '/admin',
+  '/api',
+  '/*/checkout',
+  '/*/cart',
+  '/*/account',
+  '/*/login',
+  '/*/wishlist',
+  '/*/invoice',
+  '/*/order-confirmation',
+  '/*/blog/preview',
+  '/*/prototype-concept-a',
+  '/*/prototype-concept-b',
+  '/*/prototype-concept-c',
+];
+
 export default function robots(): MetadataRoute.Robots {
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://nayparfum.ma').replace(/\/+$/, '');
+
   return {
     rules: [
       {
         userAgent: '*',
         allow: '/',
-        disallow: [
-          '/admin',
-          '/api',
-          '/*/checkout',
-          '/*/account',
-          '/*/invoice',
-          '/*/order-confirmation',
-          '/*/master-copier',
-          '/*/prototype-concept-a',
-          '/*/prototype-concept-b',
-          '/*/prototype-concept-c'
-        ],
+        disallow: DISALLOW_PRIVATE,
       },
-      // User-Facing Search Retrieval Crawlers (Allowed for search indexation & live user citations)
+      // Major Search Engines & Image Discovery (Google, Bing, Apple)
       {
-        userAgent: [
-          'OAI-SearchBot',   // OpenAI live web search crawler for ChatGPT Search citations
-          'PerplexityBot',   // Perplexity AI live search engine crawler
-        ],
+        userAgent: ['Googlebot', 'Googlebot-Image', 'Bingbot', 'Applebot'],
         allow: '/',
-        disallow: [
-          '/admin',
-          '/api',
-          '/*/checkout',
-          '/*/account',
-          '/*/invoice',
-          '/*/order-confirmation',
-          '/*/master-copier',
-          '/*/prototype-concept-a',
-          '/*/prototype-concept-b',
-          '/*/prototype-concept-c'
-        ],
+        disallow: DISALLOW_PRIVATE,
       },
-      // AI Foundation Model Training Scrapers (Explicitly disallowed from scraping catalog to train models)
+      // Live Answer & Generative Search Retrieval Crawlers (GEO / AEO citations)
       {
         userAgent: [
-          'GPTBot',          // OpenAI model pre-training crawler
-          'CCBot',           // Common Crawl data mining scraper
-          'Google-Extended', // Google Gemini / Vertex foundation model training
+          'OAI-SearchBot',
+          'ChatGPT-User',
+          'PerplexityBot',
+          'Perplexity-User',
+          'Claude-SearchBot',
+          'Claude-User',
         ],
+        allow: ['/', '/llms.txt', '/llms-full.txt'],
+        disallow: DISALLOW_PRIVATE,
+      },
+      // Foundation Model Bulk Pre-Training Scrapers (Disallowed from raw scraping)
+      {
+        userAgent: ['GPTBot', 'CCBot', 'Google-Extended'],
         disallow: '/',
-      }
+      },
     ],
-    sitemap: 'https://nayparfum.ma/sitemap.xml',
-    host: 'https://nayparfum.ma',
+    sitemap: `${baseUrl}/sitemap.xml`,
+    host: baseUrl,
   };
 }

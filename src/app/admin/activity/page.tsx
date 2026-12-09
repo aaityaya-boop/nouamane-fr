@@ -11,7 +11,6 @@ import {
   Clock, 
   User, 
   ShieldCheck, 
-  Sparkles, 
   Package, 
   ShoppingBag, 
   CheckSquare, 

@@ -155,6 +155,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                     if (d.glassOpacityPct) root.style.setProperty('--admin-glass-alpha', (d.glassOpacityPct / 100).toFixed(2));
                     if (d.sidebarTone) root.setAttribute('data-admin-sidebar', d.sidebarTone);
                     if (d.sidebarShape) root.setAttribute('data-admin-sidebar-shape', d.sidebarShape);
+                    if (d.sidebarMotion) root.setAttribute('data-admin-sb-motion', d.sidebarMotion);
+                    if (d.sidebarNavStyle) root.setAttribute('data-admin-sb-nav-style', d.sidebarNavStyle);
                     if (d.sidebarPosition) root.setAttribute('data-admin-sidebar-pos', d.sidebarPosition);
                     root.setAttribute('data-admin-sidebar-hidden', d.sidebarHidden ? 'true' : 'false');
                     if (d.headbarStyle) root.setAttribute('data-admin-headbar', d.headbarStyle);

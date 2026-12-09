@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ShoppingBag, Heart, Star, Flower, Sun, Leaf, Snowflake, Award, ArrowRightLeft, Check } from 'lucide-react';
+import { ShoppingBag, Heart, Star, Flower, Sun, Leaf, Snowflake, Award, ArrowRightLeft, Check, Maximize2 } from 'lucide-react';
 import { CodCashIcon } from '@/components/icons/MaisonIcons';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
@@ -14,6 +14,7 @@ import { useDictionary } from '@/context/DictionaryContext';
 import { formatMAD, type Product, isProductInStock } from '@/lib/products';
 import { getProductEditionInfo } from '@/lib/productEdition';
 import QuickBuyModal from '@/components/QuickBuyModal';
+import ProductImageLightbox from '@/components/ProductImageLightbox';
 
 type ProductCardProps = {
   product: Product;
@@ -29,6 +30,7 @@ export default function ProductCard({ product, showRating = true, onQuickView }:
   const isFavorite = isInWishlist(product.slug);
   const isComparedProduct = isCompared(product.slug);
   const [isQuickBuyOpen, setIsQuickBuyOpen] = useState(false);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   const dict = useDictionary();
   const pathname = usePathname();
@@ -115,6 +117,21 @@ export default function ProductCard({ product, showRating = true, onQuickView }:
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className="object-contain p-1.5 sm:p-2 scale-105 group-hover:scale-112 transition-transform duration-300 mix-blend-multiply"
             />
+
+            {/* Quick Zoom Lightbox Button */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsLightboxOpen(true);
+              }}
+              title={isAr ? 'تكبير الصورة' : isEn ? 'View larger photo' : 'Agrandir la photo'}
+              aria-label={isAr ? `تكبير صورة ${product.name}` : isEn ? `Zoom ${product.name}` : `Agrandir la photo de ${product.name}`}
+              className="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-10 w-8 h-8 rounded-full bg-white/92 hover:bg-[#0ea5e9] text-slate-700 hover:text-white border border-[#E5E0D6] hover:border-[#0ea5e9] backdrop-blur-sm flex items-center justify-center shadow-xs opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-200 cursor-pointer active:scale-95"
+            >
+              <Maximize2 size={13} />
+            </button>
 
             {/* Out of Stock Overlay */}
             {!inStock && (
@@ -294,6 +311,19 @@ export default function ProductCard({ product, showRating = true, onQuickView }:
         isOpen={isQuickBuyOpen}
         onClose={() => setIsQuickBuyOpen(false)}
       />
+
+      {/* Fullscreen Product Photo Lightbox */}
+      {isLightboxOpen && (
+        <ProductImageLightbox
+          isOpen={isLightboxOpen}
+          onClose={() => setIsLightboxOpen(false)}
+          images={product.images?.length ? product.images : [pImage]}
+          productName={product.name}
+          brandLabel={product.brandLabel || product.brand}
+          subtitle={product.subcategoryLabel}
+          priceLabel={formatMAD(product.price)}
+        />
+      )}
     </>
   );
 }

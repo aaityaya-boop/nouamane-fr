@@ -8,7 +8,7 @@ import {
   User,
   Package,
   TrendingUp,
-  Sparkles,
+  Gem,
   Zap,
   Flame,
   ArrowRight,
@@ -304,7 +304,7 @@ export default async function LiveCartsPage() {
         <div className="lg:col-span-4">
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4 sticky top-20">
             <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-2">
-              <Sparkles size={14} className="text-[#0ea5e9]" />
+              <Gem size={14} className="text-[#0ea5e9]" />
               Parfums les plus ajoutés (24h)
             </h3>
 

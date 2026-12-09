@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ArrowRight, ChevronRight, Sparkles, ShieldCheck, Star, Heart, Zap } from 'lucide-react';
+import { ArrowRight, ChevronRight, Award, ShieldCheck, Star, Heart, Zap } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ProductCard from '@/components/ProductCard';
@@ -206,7 +206,7 @@ export default function ConceptAClient({
         <section className="px-4 sm:px-6 lg:px-12 py-8">
           <div className="max-w-2xl mx-auto rounded-3xl bg-white border border-[#E0DDD4] p-6 sm:p-8 text-center shadow-xs">
             <div className="w-12 h-12 rounded-full bg-[#FAF9F5] border border-[#D4AF37]/40 flex items-center justify-center text-[#D4AF37] mx-auto mb-4">
-              <Sparkles size={22} />
+              <Award size={22} />
             </div>
 
             <span className="text-[10px] font-bold tracking-[0.25em] uppercase text-[#666] block mb-1">

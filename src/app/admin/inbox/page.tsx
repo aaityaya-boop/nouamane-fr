@@ -10,7 +10,6 @@ import {
   Clock,
   Archive,
   RefreshCw,
-  Sparkles,
   Phone,
   ArrowRight,
   ShieldCheck,

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Search as SearchIcon, ArrowRight, Sparkles, TrendingUp, Compass } from 'lucide-react';
+import { X, Search as SearchIcon, ArrowRight, TrendingUp, Compass } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';

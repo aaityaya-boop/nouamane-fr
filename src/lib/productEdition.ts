@@ -37,19 +37,24 @@ export function getProductEditionInfo(
     tags = [];
   }
 
-  // 1. Master Copy
+  // 1. Master Quality / Master Qualité
   const isMasterCopy =
     subcatLower === 'master-copier' ||
     tags.includes('master-copy') ||
     tags.includes('master-copier') ||
+    tags.includes('master-quality') ||
     slugLower.includes('master-cop') ||
-    nameLower.includes('master copy');
+    slugLower.includes('master-qual') ||
+    nameLower.includes('master copy') ||
+    nameLower.includes('master quality') ||
+    nameLower.includes('master qualité') ||
+    nameLower.includes('master qualite');
 
   if (isMasterCopy) {
     return {
       type: 'master_copy',
-      label: isAr ? 'ماستر كوبي' : 'MASTER COPY',
-      shortLabel: isAr ? 'ماستر كوبي' : 'MASTER COPY',
+      label: isAr ? 'ماستر كواليتي' : isEn ? 'MASTER QUALITY' : 'MASTER QUALITÉ',
+      shortLabel: isAr ? 'ماستر كواليتي' : isEn ? 'MASTER QUALITY' : 'MASTER QUALITÉ',
       badgeBg: 'bg-white/95',
       textColor: 'text-[#1E40AF]',
       borderColor: 'border-blue-200/70',

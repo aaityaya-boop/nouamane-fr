@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   TrendingDown,
   Package,
-  Sparkles,
+  Copy,
   Plus,
   Minus,
   RefreshCw,
@@ -24,9 +24,11 @@ import {
   Gift,
   Download,
   ArrowUpDown,
+  Maximize2,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import ProductImageLightbox from '@/components/ProductImageLightbox';
 
 type InventoryStockFilter = 'ALL' | 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 type InventorySectionFilter = 'ALL' | 'TESTER' | 'ORIGINAL' | 'MASTER_COPY' | 'COFFRET';
@@ -44,6 +46,7 @@ export default function AdminInventoryPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editStockValue, setEditStockValue] = useState<number>(0);
   const [categories, setCategories] = useState<string[]>([]);
+  const [lightboxProduct, setLightboxProduct] = useState<any | null>(null);
 
   const fetchProducts = async () => {
     setIsLoading(true);
@@ -171,7 +174,7 @@ export default function AdminInventoryPage() {
     const rows = filteredProducts.map((p) => {
       const section =
         p.subcategory === 'master-copier'
-          ? 'Master Copy'
+          ? 'Master Qualité'
           : p.subcategory === 'coffrets'
           ? 'Coffret'
           : p.isTester
@@ -521,7 +524,7 @@ export default function AdminInventoryPage() {
             { id: 'ALL', label: 'Tous les Rayons', icon: null },
             { id: 'TESTER', label: 'Testeurs', icon: <FlaskConical size={12} className="text-purple-500" /> },
             { id: 'ORIGINAL', label: 'Parfums Originaux', icon: <Crown size={12} className="text-emerald-500" /> },
-            { id: 'MASTER_COPY', label: 'Master Copy', icon: <Sparkles size={12} className="text-amber-500" /> },
+            { id: 'MASTER_COPY', label: 'Master Qualité', icon: <Copy size={12} className="text-[#0ea5e9]" /> },
             { id: 'COFFRET', label: 'Coffrets Cadeaux', icon: <Gift size={12} className="text-indigo-500" /> },
           ].map((sec) => {
             const isActive = sectionFilter === sec.id;
@@ -590,8 +593,128 @@ export default function AdminInventoryPage() {
         )}
       </div>
 
-      {/* 📦 INVENTORY TABLE */}
-      <div className="nay-enter spatial-card bg-white dark:bg-[#101524] border border-slate-200/80 dark:border-white/10 rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs">
+      {/* 📦 MOBILE STOCK CARDS (< 768px) */}
+      <div className="md:hidden space-y-2.5">
+        {isLoading ? (
+          <div className="rounded-2xl p-10 text-center bg-white dark:bg-[#101524] border border-slate-200/80 dark:border-white/10">
+            <div className="w-9 h-9 rounded-xl bg-sky-500/10 text-[#0ea5e9] flex items-center justify-center mx-auto mb-2 animate-spin">
+              <RefreshCw size={16} />
+            </div>
+            <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Chargement de l&apos;inventaire...</p>
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="rounded-2xl p-10 text-center bg-white dark:bg-[#101524] border border-slate-200/80 dark:border-white/10">
+            <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Aucun produit trouvé.</p>
+          </div>
+        ) : (
+          filteredProducts.map((product) => {
+            const stock = product.stock || 0;
+            const imageSrc =
+              Array.isArray(product.images) && product.images[0]
+                ? product.images[0]
+                : '/placeholder-perfume.jpg';
+            const sectionLabel =
+              product.subcategory === 'master-copier'
+                ? 'Master Qualité'
+                : product.subcategory === 'coffrets'
+                ? 'Coffret'
+                : product.isTester
+                ? 'Testeur'
+                : 'Original';
+
+            return (
+              <div
+                key={`mob-${product.id}`}
+                className="rounded-2xl p-3.5 bg-white dark:bg-[#101524] border border-slate-200/85 dark:border-white/10 shadow-2xs space-y-3"
+              >
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setLightboxProduct(product)}
+                    className="group/thumb w-14 h-14 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 overflow-hidden relative shrink-0 flex items-center justify-center cursor-zoom-in"
+                    aria-label={`Agrandir ${product.name}`}
+                  >
+                    {imageSrc.startsWith('http') || imageSrc.startsWith('/') ? (
+                      <Image src={imageSrc} alt={product.name} fill className="object-contain p-1" sizes="56px" />
+                    ) : (
+                      <Package size={18} className="text-slate-400" />
+                    )}
+                    <span className="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-md bg-slate-900/75 text-white flex items-center justify-center">
+                      <Maximize2 size={9} />
+                    </span>
+                  </button>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0284c7] dark:text-[#38bdf8]">
+                        {product.brandLabel || 'NAY'}
+                      </span>
+                      <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border border-sky-500/20">
+                        {sectionLabel}
+                      </span>
+                    </div>
+                    <h4 className="font-bold text-[13.5px] text-slate-900 dark:text-white truncate mt-0.5">
+                      {product.name}
+                    </h4>
+                    <div className="flex items-center justify-between gap-2 mt-0.5">
+                      <span className="text-[11px] font-mono text-slate-400 truncate">
+                        {product.sku || `#${product.id}`}
+                      </span>
+                      <span className="text-xs font-extrabold font-mono text-slate-900 dark:text-white tabular-nums shrink-0">
+                        {product.price || 0} MAD
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-white/[0.06]">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-extrabold font-mono tabular-nums ${
+                      stock <= 0
+                        ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
+                        : stock <= 3
+                        ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
+                        : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400'
+                    }`}
+                  >
+                    <span>{stock <= 0 ? 'Rupture (0)' : `${stock} en stock`}</span>
+                  </span>
+
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAdjust(product, -1)}
+                      disabled={stock <= 0}
+                      className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/[0.07] hover:bg-rose-500/15 hover:text-rose-600 disabled:opacity-35 flex items-center justify-center font-bold active:scale-95 transition cursor-pointer"
+                      aria-label="Retirer 1"
+                    >
+                      <Minus size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAdjust(product, 1)}
+                      className="w-9 h-9 rounded-xl bg-sky-500/12 text-[#0284c7] dark:text-[#38bdf8] border border-sky-500/20 flex items-center justify-center font-bold active:scale-95 transition cursor-pointer"
+                      aria-label="Ajouter 1"
+                    >
+                      <Plus size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAdjust(product, 5)}
+                      className="h-9 px-2.5 rounded-xl bg-[#0ea5e9] text-white text-xs font-extrabold active:scale-95 transition cursor-pointer"
+                    >
+                      +5
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* 📦 INVENTORY TABLE (DESKTOP & TABLET >= 768px) */}
+      <div className="hidden md:block nay-enter spatial-card bg-white dark:bg-[#101524] border border-slate-200/80 dark:border-white/10 rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[13px]">
             <thead className="bg-slate-50/80 dark:bg-[#0c0f1a]/80 text-slate-500 dark:text-slate-400 text-[11px] uppercase font-extrabold tracking-wider border-b border-slate-200/80 dark:border-white/10">
@@ -637,10 +760,10 @@ export default function AdminInventoryPage() {
                   const sectionBadge =
                     product.subcategory === 'master-copier'
                       ? {
-                          label: 'Master Copy',
-                          href: '/admin/master-copier',
-                          icon: <Sparkles size={10} className="text-amber-500" />,
-                          color: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
+                          label: 'Master Qualité',
+                          href: '/admin/master-quality',
+                          icon: <Copy size={10} className="text-[#0ea5e9]" />,
+                          color: 'bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border-sky-400/25',
                         }
                       : product.subcategory === 'coffrets'
                       ? {
@@ -671,8 +794,14 @@ export default function AdminInventoryPage() {
                       {/* Product & Thumbnail */}
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3.5">
-                          <div className="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 overflow-hidden relative shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform">
-                            {imageSrc.startsWith('http') || imageSrc.startsWith('/') ? (
+                          {imageSrc.startsWith('http') || imageSrc.startsWith('/') ? (
+                            <button
+                              type="button"
+                              onClick={() => setLightboxProduct(product)}
+                              title="Cliquer pour agrandir la photo"
+                              aria-label={`Agrandir la photo de ${product.name}`}
+                              className="group/thumb w-11 h-11 rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 hover:border-[#0ea5e9] overflow-hidden relative shrink-0 flex items-center justify-center hover:scale-105 transition-all cursor-zoom-in"
+                            >
                               <Image
                                 src={imageSrc}
                                 alt={product.name}
@@ -680,10 +809,15 @@ export default function AdminInventoryPage() {
                                 className="object-contain p-1"
                                 sizes="44px"
                               />
-                            ) : (
-                              <Sparkles size={16} className="text-slate-400" />
-                            )}
-                          </div>
+                              <span className="absolute inset-0 bg-slate-950/45 text-white flex items-center justify-center opacity-0 group-hover/thumb:opacity-100 transition-opacity">
+                                <Maximize2 size={13} />
+                              </span>
+                            </button>
+                          ) : (
+                            <div className="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 overflow-hidden relative shrink-0 flex items-center justify-center">
+                              <Package size={16} className="text-slate-400" />
+                            </div>
+                          )}
                           <div className="min-w-0">
                             <div className="font-bold text-slate-900 dark:text-white truncate max-w-[220px] group-hover:text-[#0ea5e9] dark:group-hover:text-[#38bdf8] transition-colors">
                               {product.name}
@@ -827,6 +961,26 @@ export default function AdminInventoryPage() {
           </table>
         </div>
       </div>
+      {/* Fullscreen Product Photo Lightbox */}
+      {lightboxProduct && (
+        <ProductImageLightbox
+          isOpen={!!lightboxProduct}
+          onClose={() => setLightboxProduct(null)}
+          images={
+            Array.isArray(lightboxProduct.images) && lightboxProduct.images.length > 0
+              ? lightboxProduct.images
+              : ['/placeholder-perfume.jpg']
+          }
+          productName={lightboxProduct.name}
+          brandLabel={lightboxProduct.brandLabel || 'NAY'}
+          subtitle={
+            lightboxProduct.sku
+              ? `SKU: ${lightboxProduct.sku} · Stock: ${lightboxProduct.stock ?? 0}`
+              : `Stock: ${lightboxProduct.stock ?? 0}`
+          }
+          priceLabel={lightboxProduct.price ? `${lightboxProduct.price} MAD` : undefined}
+        />
+      )}
     </div>
   );
 }

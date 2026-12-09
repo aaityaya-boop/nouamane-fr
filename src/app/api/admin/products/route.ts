@@ -1,9 +1,20 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requirePermission } from '@/lib/auth/rbac/serverGuard';
+import { getBaseSubcategoryFromFamily, isRealOlfactiveFamily } from '@/lib/olfactiveFamilies';
 
 async function createSectionCopies(source: any, pendingSections: any) {
   if (!pendingSections) return;
+
+  const sourceSection: 'tester' | 'original' | 'master-copier' | 'coffrets' =
+    source.subcategory === 'master-copier'
+      ? 'master-copier'
+      : source.subcategory === 'coffrets'
+      ? 'coffrets'
+      : source.isTester
+      ? 'tester'
+      : 'original';
+
   const targetKeys: Array<{ key: 'tester' | 'original' | 'masterCopy'; section: 'tester' | 'original' | 'master-copier' }> = [
     { key: 'tester', section: 'tester' },
     { key: 'original', section: 'original' },
@@ -11,36 +22,53 @@ async function createSectionCopies(source: any, pendingSections: any) {
   ];
 
   for (const { key, section } of targetKeys) {
+    // NEVER duplicate into the product's own section
+    if (section === sourceSection) continue;
+
     const draft = pendingSections[key];
     if (!draft || !draft.enabled) continue;
 
+    // Skip if a sibling with the exact same name already exists in the target section
+    const existingSibling = await prisma.product.findFirst({
+      where: {
+        id: { not: source.id },
+        name: { equals: source.name, mode: 'insensitive' },
+        ...(section === 'master-copier'
+          ? { subcategory: 'master-copier' }
+          : section === 'tester'
+          ? { isTester: true, subcategory: { notIn: ['master-copier', 'coffrets'] } }
+          : { isTester: false, subcategory: { notIn: ['master-copier', 'coffrets'] } }),
+      },
+      select: { id: true },
+    });
+    if (existingSibling) continue;
+
     let isTester = section === 'tester';
     let subcategory = source.subcategory;
-    let subcategoryLabel = source.subcategoryLabel;
-    let slugSuffix = section === 'tester' ? 'tester' : section === 'original' ? 'original' : 'master-copy';
+    let subcategoryLabel = isRealOlfactiveFamily(source.subcategoryLabel)
+      ? source.subcategoryLabel
+      : 'Boisé Aromatique';
+    let slugSuffix = section === 'tester' ? 'tester' : section === 'original' ? 'original' : 'master-quality';
     let price = typeof draft.price === 'number' && draft.price > 0 ? draft.price : source.price;
     let stock = typeof draft.stock === 'number' ? draft.stock : 10;
 
     if (section === 'master-copier') {
       isTester = false;
       subcategory = 'master-copier';
-      subcategoryLabel = 'Master Copy 1:1';
     } else if (section === 'original') {
       isTester = false;
       if (subcategory === 'master-copier' || subcategory === 'coffrets') {
-        subcategory = 'floral';
-        subcategoryLabel = 'Floral';
+        subcategory = getBaseSubcategoryFromFamily(subcategoryLabel, 'floral');
       }
     } else if (section === 'tester') {
       isTester = true;
       if (subcategory === 'master-copier' || subcategory === 'coffrets') {
-        subcategory = 'floral';
-        subcategoryLabel = 'Floral';
+        subcategory = getBaseSubcategoryFromFamily(subcategoryLabel, 'floral');
       }
     }
 
     const cleanBaseSlug = source.slug
-      .replace(/-(tester|original|master-copy|master-copier|coffret)(-\d+)?$/g, '')
+      .replace(/-(tester|original|master-copy|master-copier|master-quality|coffret)(-\d+)?$/g, '')
       .replace(/-+$/, '');
 
     let candidateSlug = `${cleanBaseSlug}-${slugSuffix}`;
@@ -85,7 +113,7 @@ async function createSectionCopies(source: any, pendingSections: any) {
         inStock: stock > 0,
         stock,
         isTester,
-        published: true,
+        published: source.published !== false,
       },
     }).catch((err) => console.error('Failed to auto-create section copy:', err));
   }
@@ -99,7 +127,11 @@ export async function GET(request: Request) {
     const products = await prisma.product.findMany({
       orderBy: { createdAt: 'desc' },
     });
-    return NextResponse.json(products);
+    const normalized = products.map((p) => ({
+      ...p,
+      brand: p.brandId,
+    }));
+    return NextResponse.json(normalized);
   } catch (error) {
     return NextResponse.json({ error: 'Failed to fetch products' }, { status: 500 });
   }

@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   RotateCcw,
-  Sparkles,
   ShoppingBag,
   Check,
   ArrowRight,
@@ -109,7 +108,7 @@ export default function PerfumeFinderClient({ products, locale }: PerfumeFinderC
       id: 'arabic' as const,
       title: isArabic ? 'شرقي عربي وعود' : 'Oriental Arabe & Oud',
       subtitle: isArabic ? 'العود الملكي، الزعفران، والمسك الفاخر' : 'Oud noble, safran précieux et accords de caractère',
-      icon: <Sparkles size={22} className="text-amber-600" />,
+      icon: <Droplets size={22} className="text-[#0284c7]" />,
     },
     {
       id: 'any' as const,

@@ -14,7 +14,16 @@ export async function GET() {
 
     const now = new Date();
 
-    const [activeVisitorsRes, todayVisitorsRes, recentPageViews, activeCarts] = await Promise.all([
+    const [
+      activeVisitorsRes,
+      todayVisitorsRes,
+      recentPageViews,
+      activeCarts,
+      pendingOrdersCount,
+      openTasksCount,
+      unreadMessagesCount,
+      openSavCount,
+    ] = await Promise.all([
       // 2-minute active window evaluated directly on database server
       prisma.$queryRaw<Array<{ count: number }>>`
         SELECT COUNT(*)::int as count 
@@ -38,7 +47,21 @@ export async function GET() {
           lastActivity: { gte: new Date(Date.now() - 15 * 60000) },
           totalValue: { gt: 0 }
         }
-      })
+      }),
+      prisma.order
+        .count({
+          where: { status: { in: ['pending', 'en-attente', 'unconfirmed'] } },
+        })
+        .catch(() => 0),
+      prisma.adminTask
+        .count({
+          where: { status: { in: ['TODO', 'IN_PROGRESS', 'IN_REVIEW'] } },
+        })
+        .catch(() => 0),
+      prisma.contactMessage.count({ where: { status: 'unread' } }).catch(() => 0),
+      prisma.claimTicket
+        .count({ where: { status: { in: ['NEW', 'IN_PROGRESS', 'PENDING'] } } })
+        .catch(() => 0),
     ]);
 
     const activeVisitorsCount = Number(activeVisitorsRes[0]?.count || 0);
@@ -50,6 +73,10 @@ export async function GET() {
       todayVisitorsCount,
       recentPageViews,
       activeCarts,
+      pendingOrdersCount,
+      openTasksCount,
+      unreadMessagesCount,
+      openSavCount,
       timestamp: now.toISOString()
     });
   } catch (error) {

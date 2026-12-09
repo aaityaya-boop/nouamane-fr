@@ -7,8 +7,9 @@ import SettingsClient from './SettingsClient';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Paramètres Boutique — Configuration & Identité | Admin NAY Parfums',
-  description: 'Gérez l’identité commerciale, la tarification de livraison, la vitrine d’accueil, les coordonnées de contact et la sécurité de votre boutique NAY Parfums.',
+  title: 'Paramètres & Contrôle Boutique — Maison NAY Parfums',
+  description:
+    'Centre de configuration complet de la boutique et du back-office Maison NAY Parfums : identité, livraison, vitrine, outils opérationnels, SEO et sécurité.',
 };
 
 export default async function SettingsPage() {
@@ -28,7 +29,8 @@ export default async function SettingsPage() {
         contactPhone: '+212 663-380011',
         contactEmail: 'contact@nayparfum.ma',
         heroTitle: "L'Essence de l'Élégance",
-        heroSubtitle: "Découvrez notre collection de parfums de luxe, conçue pour laisser une empreinte inoubliable.",
+        heroSubtitle:
+          'Découvrez notre collection de parfums de luxe, conçue pour laisser une empreinte inoubliable.',
         monthlyRevenueGoal: 150000,
         coffretsCoverImage: '/images/category/pack-decouverte-luxe.jpg',
         seasonalTrendTitle: 'Tendances Printemps-Été',
@@ -43,18 +45,44 @@ export default async function SettingsPage() {
     updatedAt: config.updatedAt ? config.updatedAt.toISOString() : undefined,
   };
 
-  const adminUsers = await prisma.adminUser.findMany({
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      status: true,
-      jobTitle: true,
-      phone: true,
-    },
-    orderBy: { createdAt: 'asc' },
-  });
+  const [
+    adminUsers,
+    totalProducts,
+    publishedProducts,
+    draftProducts,
+    mqTotal,
+    mqPublished,
+    outOfStockCount,
+    seoCoveredCount,
+    brandsCount,
+    pendingOrdersCount,
+    openSavCount,
+    publishedBlogCount,
+  ] = await Promise.all([
+    prisma.adminUser.findMany({
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+        jobTitle: true,
+        phone: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    }),
+    prisma.product.count(),
+    prisma.product.count({ where: { published: true } }),
+    prisma.product.count({ where: { published: false } }),
+    prisma.product.count({ where: { subcategory: 'master-copier' } }),
+    prisma.product.count({ where: { subcategory: 'master-copier', published: true } }),
+    prisma.product.count({ where: { OR: [{ inStock: false }, { stock: { lte: 0 } }] } }),
+    prisma.productSeo.count(),
+    prisma.brand.count(),
+    prisma.order.count({ where: { status: { in: ['pending', 'unconfirmed'] } } }),
+    prisma.claimTicket.count({ where: { status: { notIn: ['RESOLVED', 'CLOSED'] } } }).catch(() => 0),
+    prisma.blogPost.count({ where: { status: 'published' } }),
+  ]);
 
   return (
     <SettingsClient
@@ -65,6 +93,20 @@ export default async function SettingsPage() {
         role: admin.role,
       }}
       adminUsers={adminUsers}
+      initialTelemetry={{
+        totalProducts,
+        publishedProducts,
+        draftProducts,
+        mqTotal,
+        mqPublished,
+        mqDrafts: Math.max(0, mqTotal - mqPublished),
+        outOfStockCount,
+        seoCoveredCount,
+        brandsCount,
+        pendingOrdersCount,
+        openSavCount,
+        publishedBlogCount,
+      }}
     />
   );
 }

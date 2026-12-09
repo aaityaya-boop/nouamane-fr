@@ -14,7 +14,6 @@ import {
   Wallet,
   LogOut,
   Calendar,
-  Sparkles,
   QrCode,
   Download,
   Building2,
@@ -204,7 +203,7 @@ export default function AmbassadeurDashboardClient({ ambassador: initialAmbassad
     if (type === 'PERCENTAGE') {
       return (
         <span className="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-800 px-2.5 py-1 rounded-full text-xs font-semibold">
-          <Sparkles size={13} className="text-amber-600" />
+          <Award size={13} className="text-[#0284c7]" />
           <span>Contrat : {ambassador.commissionRate}% sur chaque vente</span>
         </span>
       );
@@ -244,7 +243,7 @@ export default function AmbassadeurDashboardClient({ ambassador: initialAmbassad
     if (type === 'HYBRID') {
       return (
         <span className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-50 to-emerald-50 border border-amber-200 text-neutral-800 px-2.5 py-1 rounded-full text-xs font-semibold">
-          <Sparkles size={13} className="text-amber-600" />
+          <Award size={13} className="text-[#0284c7]" />
           <span>Contrat Hybride : {ambassador.commissionRate}% + {ambassador.fixedPerOrder} MAD/commande</span>
         </span>
       );
@@ -430,7 +429,7 @@ export default function AmbassadeurDashboardClient({ ambassador: initialAmbassad
 
             <a
               href={`https://wa.me/?text=${encodeURIComponent(
-                `✨ Découvrez la collection exclusive de parfums authentiques chez NAY Parfums avec mon lien VIP : ${vipUrl}`
+                `Découvrez la collection exclusive de parfums authentiques chez NAY Parfums avec mon lien VIP : ${vipUrl}`
               )}`}
               target="_blank"
               rel="noreferrer"
@@ -805,7 +804,7 @@ export default function AmbassadeurDashboardClient({ ambassador: initialAmbassad
           <div className="bg-white border border-neutral-200 rounded-2xl p-6 sm:p-7 shadow-2xs space-y-6">
             <div>
               <div className="flex items-center gap-2 text-neutral-900 mb-1">
-                <Sparkles size={16} className="text-amber-600" />
+                <Award size={16} className="text-[#0284c7]" />
                 <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-900">Kit Créatif & Supports de Communication</h3>
               </div>
               <p className="text-xs text-neutral-500">
@@ -852,7 +851,7 @@ export default function AmbassadeurDashboardClient({ ambassador: initialAmbassad
                 <button
                   onClick={() => {
                     navigator.clipboard.writeText(
-                      `Découvrez des parfums 100% authentiques et testeurs de luxe chez NAY Parfums ! ✨\nLivraison rapide et paiement à la livraison partout au Maroc 🇲🇦\nCommandez directement via mon lien VIP : ${vipUrl}`
+                      `Découvrez des parfums 100% authentiques et testeurs de luxe chez NAY Parfums.\nLivraison rapide et paiement à la livraison partout au Maroc.\nCommandez directement via mon lien VIP : ${vipUrl}`
                     );
                     alert('Texte d\'accroche copié dans le presse-papiers !');
                   }}

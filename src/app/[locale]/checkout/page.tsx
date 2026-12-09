@@ -25,7 +25,6 @@ import {
   Phone,
   Check,
   PackageCheck,
-  Sparkles,
   ShoppingBag,
   ArrowRight,
   MapPin,
@@ -1460,7 +1459,7 @@ function CheckoutPageInner() {
                   {!appliedPromo && dealDiscount > 0 && appliedDeal && (
                     <div className="flex justify-between gap-2 text-[#0f172a] bg-[#f8f7f3] px-2.5 py-1.5 rounded-lg border border-[#e6e2d8] text-[12px] font-semibold">
                       <span className="flex items-center gap-1.5 min-w-0">
-                        <Sparkles size={13} className="text-[#0ea5e9] shrink-0" />
+                        <Tag size={13} className="text-[#0ea5e9] shrink-0" />
                         <span className="truncate">{appliedDeal.badgeText || appliedDeal.title}</span>
                       </span>
                       <span className="text-[#0284c7] shrink-0 tabular-nums">-{formatMAD(dealDiscount)}</span>

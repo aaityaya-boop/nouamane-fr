@@ -182,7 +182,7 @@ export default async function TopicDetailPage({
                )}
                {gaps.length > 5 && (
                  <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg">
-                   <strong>Content Gap:</strong> Missing {gaps.length} important subtopics. Generate AI Briefs for top 3 missing intents.
+                   <strong>Lacune éditoriale :</strong> {gaps.length} sous-thèmes manquants. Préparez des briefs éditoriaux pour les 3 intentions prioritaires.
                  </div>
                )}
                {covered.length > 0 && (

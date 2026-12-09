@@ -1,6 +1,6 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
-import { AlertCircle, Search, Key, Globe2, ArrowUpRight, TrendingUp, Sparkles, Filter } from 'lucide-react';
+import { AlertCircle, Search, Key, Globe2, ArrowUpRight, TrendingUp, Filter } from 'lucide-react';
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';

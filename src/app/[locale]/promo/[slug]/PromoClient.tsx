@@ -14,7 +14,7 @@ import {
   Star, 
   Clock, 
   Flame, 
-  Sparkles, 
+  Award,
   HelpCircle, 
   Check, 
   PhoneCall, 
@@ -258,7 +258,7 @@ export default function PromoClient({
     {
       title: 'Vérification du Colis Possible',
       description: 'Vous pouvez ouvrir et vérifier l’état de votre commande en présence du livreur avant le paiement.',
-      icon: 'Sparkles'
+      icon: 'Award'
     }
   ];
 
@@ -362,7 +362,7 @@ export default function PromoClient({
           <div className="lg:col-span-7 flex flex-col justify-center">
             {landingPage.badgeText && (
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold tracking-wider uppercase mb-5 w-fit">
-                <Sparkles size={13} className="text-amber-600" />
+                <Award size={13} className="text-[#0284c7]" />
                 {landingPage.badgeText}
               </div>
             )}
@@ -443,7 +443,7 @@ export default function PromoClient({
               {/* Floating Quality Seal */}
               <div className="absolute top-4 right-4 bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-xl shadow-lg border border-amber-200/50 flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-700">
-                  <Sparkles size={16} />
+                  <Award size={16} />
                 </div>
                 <div>
                   <div className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Qualité Prestige</div>
@@ -722,7 +722,7 @@ export default function PromoClient({
                 <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-amber-700 flex items-center justify-center mb-4">
                   {feat.icon === 'Truck' ? <Truck size={28} /> :
                    feat.icon === 'Clock' ? <Clock size={28} /> :
-                   feat.icon === 'Sparkles' ? <Sparkles size={28} /> :
+                   feat.icon === 'Award' || feat.icon === 'Sparkles' ? <Award size={28} /> :
                    <ShieldCheck size={28} />}
                 </div>
                 <h4 className="font-bold text-gray-900 text-base mb-2">{feat.title}</h4>

@@ -1,6 +1,9 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import type { AdminSidebarMotion, AdminSidebarNavStyle } from '@/lib/sidebarPresets';
+
+export type { AdminSidebarMotion, AdminSidebarNavStyle };
 
 type Theme = 'light' | 'dark';
 
@@ -73,8 +76,28 @@ export type AdminSidebarTone =
   | 'burgundy_atelier'
   | 'frosted_iris'
   | 'graphite_rail'
-  | 'linen_paper';
-export type AdminSidebarShape = 'floating' | 'docked' | 'pill_nav' | 'inset_frame' | 'icon_dock';
+  | 'linen_paper'
+  | 'carbon_weave'
+  | 'abyssal_teal'
+  | 'indigo_velvet'
+  | 'slate_architect'
+  | 'arctic_porcelain'
+  | 'titanium_brushed'
+  | 'cobalt_noir'
+  | 'rose_obsidian'
+  | 'monochrome_matte'
+  | 'cerulean_mist';
+export type AdminSidebarShape =
+  | 'floating'
+  | 'docked'
+  | 'pill_nav'
+  | 'inset_frame'
+  | 'icon_dock'
+  | 'split_island'
+  | 'architect_sharp'
+  | 'curved_blade'
+  | 'accent_rail'
+  | 'framed_glass';
 export type AdminSidebarPosition = 'left' | 'right';
 export type AdminContentWidth = 'standard' | 'wide' | 'full';
 export type AdminHeadbarStyle =
@@ -138,6 +161,8 @@ export interface AdminDesignConfig {
   cardHoverLift: boolean;
   sidebarTone: AdminSidebarTone;
   sidebarShape: AdminSidebarShape;
+  sidebarMotion: AdminSidebarMotion;
+  sidebarNavStyle: AdminSidebarNavStyle;
   sidebarPosition: AdminSidebarPosition;
   sidebarHidden: boolean;
   sidebarWidthPx: number;
@@ -192,15 +217,17 @@ export const DEFAULT_ADMIN_DESIGN: AdminDesignConfig = {
   accentColor: '#0ea5e9',
   fontFamily: 'inter',
   rootFontSizePx: 16,
-  cardStyle: 'glass',
+  cardStyle: 'bordered',
   borderRadius: 'balanced',
   density: 'comfortable',
-  glassBlurPx: 24,
-  glassOpacityPct: 62,
-  specularRim: true,
-  cardHoverLift: true,
+  glassBlurPx: 12,
+  glassOpacityPct: 92,
+  specularRim: false,
+  cardHoverLift: false,
   sidebarTone: 'auto',
   sidebarShape: 'floating',
+  sidebarMotion: 'spring_glide',
+  sidebarNavStyle: 'atelier_pill',
   sidebarPosition: 'left',
   sidebarHidden: false,
   sidebarWidthPx: 278,
@@ -218,7 +245,7 @@ export const DEFAULT_ADMIN_DESIGN: AdminDesignConfig = {
   taskbarShowOnDesktop: false,
   taskbarShowLabels: true,
   taskbarCompact: false,
-  backgroundEffect: 'aurora',
+  backgroundEffect: 'solid',
   pillStyle: 'rounded',
   tableStyle: 'clean',
   chartPalette: 'default',
@@ -327,6 +354,8 @@ export function applyDesignToDom(design: AdminDesignConfig) {
   root.setAttribute('data-admin-hover-lift', design.cardHoverLift === false ? 'off' : 'on');
   root.setAttribute('data-admin-sidebar', design.sidebarTone || 'auto');
   root.setAttribute('data-admin-sidebar-shape', design.sidebarShape || 'floating');
+  root.setAttribute('data-admin-sb-motion', design.sidebarMotion || 'spring_glide');
+  root.setAttribute('data-admin-sb-nav-style', design.sidebarNavStyle || 'atelier_pill');
   root.setAttribute('data-admin-sidebar-pos', design.sidebarPosition || 'left');
   root.setAttribute('data-admin-sidebar-hidden', design.sidebarHidden ? 'true' : 'false');
   root.setAttribute('data-admin-headbar', design.headbarStyle || 'floating');

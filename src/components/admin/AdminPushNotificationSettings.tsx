@@ -10,7 +10,7 @@ import {
   Smartphone,
   Laptop,
   Trash2,
-  Sparkles,
+  Gem,
   ShieldAlert,
   ShoppingBag,
   Package,
@@ -521,7 +521,7 @@ export default function AdminPushNotificationSettings() {
         <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <Sparkles size={15} className="text-[#0ea5e9]" />
+              <Gem size={15} className="text-[#0ea5e9]" />
               <span>Tester une notification push en direct</span>
             </h4>
             <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -547,7 +547,7 @@ export default function AdminPushNotificationSettings() {
               disabled={testLoading || !isEnabled}
               className="px-3.5 py-1.5 bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0ea5e9] border border-sky-200 dark:border-sky-800 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
             >
-              {testLoading ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+              {testLoading ? <Loader2 size={13} className="animate-spin" /> : <Gem size={13} />}
               <span>Envoyer le test</span>
             </button>
           </div>

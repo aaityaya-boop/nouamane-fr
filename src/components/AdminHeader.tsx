@@ -30,7 +30,7 @@ import {
   Search,
   Command,
   Plus,
-  Sparkles,
+  Megaphone,
   BarChart3,
   Boxes,
   Users,
@@ -48,6 +48,13 @@ import {
   Menu
 } from 'lucide-react';
 import { useAdminTheme } from '@/context/AdminThemeContext';
+import {
+  BellAnimIcon,
+  GlobeAnimIcon,
+  MoonAnimIcon,
+  PaletteAnimIcon,
+  SunAnimIcon,
+} from '@/components/admin/AnimatedIcons';
 
 interface AdminUser {
   id: string;
@@ -71,22 +78,23 @@ interface NotificationItem {
 }
 
 const WORKSPACE_COMMANDS = [
-  { label: 'Tableau de Bord Global', path: '/admin', icon: BarChart3, category: 'Pilotage', shortcut: 'D' },
-  { label: 'Commandes & Suivi Logistique', path: '/admin/orders', icon: ShoppingBag, category: 'Ventes', badge: 'Direct' },
-  { label: 'Catalogue des Parfums & Testeurs', path: '/admin/products', icon: Package, category: 'Catalogue' },
-  { label: 'Inventaire & Alertes de Stock', path: '/admin/inventory', icon: Boxes, category: 'Catalogue' },
-  { label: 'Finance, Marges & Trésorerie NAY', path: '/admin/finance', icon: Coins, category: 'Finance', badge: 'Fintech' },
-  { label: 'Gestionnaire Publicités (Meta Ads)', path: '/admin/ads', icon: Sparkles, category: 'Marketing', badge: 'Live' },
+  { label: 'Tableau de Bord', path: '/admin', icon: BarChart3, category: 'Pilotage', shortcut: 'D' },
+  { label: 'Commandes & Expéditions', path: '/admin/orders', icon: ShoppingBag, category: 'Ventes' },
+  { label: 'Master Qualité · Collection', path: '/admin/master-quality', icon: Package, category: 'Catalogue' },
+  { label: 'Catalogue Parfums & Testeurs', path: '/admin/products', icon: Package, category: 'Catalogue' },
+  { label: 'Inventaire & Alertes Stock', path: '/admin/inventory', icon: Boxes, category: 'Catalogue' },
+  { label: 'Finance, Marges & Trésorerie', path: '/admin/finance', icon: Coins, category: 'Finance' },
+  { label: 'Publicités & Acquisition (Meta Ads)', path: '/admin/ads', icon: Megaphone, category: 'Marketing' },
   { label: 'Marketing & Rétention Client', path: '/admin/marketing', icon: Share2, category: 'Marketing' },
-  { label: 'Landing Pages & Studio Créatif AI', path: '/admin/landing-pages', icon: Globe2, category: 'Croissance' },
-  { label: 'Blog & Rédaction SEO IA', path: '/admin/blog', icon: BarChart3, category: 'SEO' },
+  { label: 'Landing Pages & Conversion', path: '/admin/landing-pages', icon: Globe2, category: 'Croissance' },
+  { label: 'Journal & Articles SEO', path: '/admin/blog', icon: BarChart3, category: 'SEO' },
   { label: 'Fichier Clients & CRM', path: '/admin/customers', icon: Users, category: 'Clients' },
   { label: 'Équipe, Paie & Gouvernance', path: '/admin/team', icon: ShieldCheck, category: 'RH' },
   { label: 'Missions & Tâches Kanban', path: '/admin/tasks', icon: CheckSquare, category: 'Équipe' },
   { label: 'NAY Connect (Messagerie)', path: '/admin/chat', icon: MessageSquare, category: 'Équipe' },
   { label: 'Santé Système & Statuts APIs', path: '/admin/system/health', icon: Radio, category: 'Système' },
   { label: 'Journal d\'Activité & Audit', path: '/admin/activity', icon: History, category: 'Sécurité' },
-  { label: 'Mon Apparence & Studio Design', path: '/admin/appearance', icon: Palette, category: 'Personnel' },
+  { label: 'Apparence & Personnalisation', path: '/admin/appearance', icon: Palette, category: 'Personnel' },
   { label: 'Paramètres Généraux de la Boutique', path: '/admin/settings', icon: Settings, category: 'Système' },
 ];
 
@@ -323,21 +331,21 @@ export default function AdminHeader() {
     if (path.startsWith('/admin/products')) return 'Catalogue Testeurs';
     if (path.startsWith('/admin/coffrets')) return 'Coffrets Cadeaux';
     if (path.startsWith('/admin/parfums-originaux')) return 'Parfums Originaux';
-    if (path.startsWith('/admin/master-copier')) return 'Master Copy 1:1';
+    if (path.startsWith('/admin/master-quality') || path.startsWith('/admin/master-copier')) return 'Master Qualité';
     if (path.startsWith('/admin/inventory')) return 'Inventaire & Stocks';
     if (path.startsWith('/admin/suppliers')) return 'Fournisseurs & Achats';
     if (path.startsWith('/admin/brands')) return 'Marques de Luxe';
     if (path.startsWith('/admin/bills') || path.startsWith('/admin/expenses')) return 'Factures & Charges';
     if (path.startsWith('/admin/ads')) return 'Meta Ads & Dépenses';
     if (path.startsWith('/admin/marketing')) return 'Marketing & Rétention';
-    if (path.startsWith('/admin/landing-pages')) return 'Landing Pages & Créas';
+    if (path.startsWith('/admin/landing-pages')) return 'Landing Pages';
     if (path.startsWith('/admin/promos')) return 'Codes Promo & Offres';
     if (path.startsWith('/admin/affiliates')) return 'Ambassadeurs & Affiliés';
     if (path.startsWith('/admin/seo')) return 'Référencement SEO';
-    if (path.startsWith('/admin/blog')) return 'Blog & Articles IA';
+    if (path.startsWith('/admin/blog')) return 'Journal & Articles SEO';
     if (path.startsWith('/admin/team')) return 'Équipe, Paie & Rôles';
     if (path.startsWith('/admin/tasks')) return 'Missions & Kanban';
-    if (path.startsWith('/admin/chat')) return 'NAY Connect Hub';
+    if (path.startsWith('/admin/chat')) return 'Messagerie Équipe';
     if (path.startsWith('/admin/notifications')) return 'Notifications';
     if (path.startsWith('/admin/activity')) return "Journal d'Activité";
     if (path.startsWith('/admin/customers')) return 'Clients & CRM';
@@ -347,7 +355,7 @@ export default function AdminHeader() {
     if (path.startsWith('/admin/appearance')) return 'Apparence & Design';
     if (path.startsWith('/admin/profile')) return 'Profil & Sécurité';
     if (path.startsWith('/admin/settings')) return 'Paramètres Boutique';
-    return 'Console Exécutive';
+    return 'Maison NAY Admin';
   };
 
   const getMobileShortLabel = (path: string) => {
@@ -356,7 +364,7 @@ export default function AdminHeader() {
     if (path.startsWith('/admin/products')) return 'Testeurs';
     if (path.startsWith('/admin/coffrets')) return 'Coffrets';
     if (path.startsWith('/admin/parfums-originaux')) return 'Parfums';
-    if (path.startsWith('/admin/master-copier')) return 'Master Copy';
+    if (path.startsWith('/admin/master-quality') || path.startsWith('/admin/master-copier')) return 'Master Qualité';
     if (path.startsWith('/admin/inventory')) return 'Stocks';
     if (path.startsWith('/admin/suppliers')) return 'Fournisseurs';
     if (path.startsWith('/admin/brands')) return 'Marques';
@@ -386,12 +394,10 @@ export default function AdminHeader() {
 
   return (
     <>
-      {/* ── EDGE-TO-EDGE MOBILE BAR + FLOATING DESKTOP SPATIAL TASKBAR ── */}
+      {/* ── EDITORIAL EDGE-TO-EDGE PHONE APP BAR + DESKTOP SPATIAL TASKBAR ── */}
       <header
         style={{
-          ...(design.headbarStyle !== 'compact_slim' && design.headbarHeightPx
-            ? { height: `${design.headbarHeightPx}px` }
-            : {}),
+          paddingTop: 'env(safe-area-inset-top)',
           ...(design.headbarStyle !== 'minimal' && design.headbarStyle !== 'capsule_split'
             ? {
                 backdropFilter: `blur(${design.glassBlurPx ?? 24}px) saturate(210%)`,
@@ -399,36 +405,52 @@ export default function AdminHeader() {
               }
             : {}),
         }}
-        className="nay-taskbar-2027 sticky top-0 lg:top-3 z-40 -mx-3.5 sm:-mx-4 lg:mx-0 w-[calc(100%+1.75rem)] sm:w-[calc(100%+2rem)] lg:w-full mb-4 lg:mb-5 rounded-none lg:rounded-2xl bg-white/92 dark:bg-[#0a0f1d]/92 backdrop-blur-2xl border-b border-slate-900/[0.08] lg:border dark:border-white/[0.09] px-3.5 sm:px-5 lg:px-4 h-14 lg:h-[54px] flex items-center justify-between gap-2 sm:gap-3 select-none transition-all"
+        className="nay-taskbar-2027 sticky top-0 lg:top-3 z-40 -mx-3.5 sm:-mx-4 lg:mx-0 w-[calc(100%+1.75rem)] sm:w-[calc(100%+2rem)] lg:w-full mb-4 lg:mb-5 rounded-none lg:rounded-2xl bg-white/88 dark:bg-[#080d1a]/90 backdrop-blur-2xl border-b border-slate-200/80 lg:border dark:border-white/[0.08] px-4 sm:px-5 lg:px-4 min-h-[56px] lg:min-h-[54px] flex items-center justify-between gap-2 sm:gap-3 select-none transition-all"
       >
         {/* ── ZONE 1 (LEFT): NAVIGATION CONTROLS & ACTIVE MODULE CONTEXT ── */}
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 lg:flex-initial lg:shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('nay_open_admin_drawer'));
-              }
-            }}
-            className="lg:hidden w-9 h-9 rounded-xl bg-slate-900/[0.05] dark:bg-white/[0.08] border border-slate-900/[0.08] dark:border-white/10 flex items-center justify-center text-slate-700 dark:text-slate-200 shrink-0 cursor-pointer active:scale-95 transition-transform"
-            aria-label="Ouvrir le menu complet"
-          >
-            <Menu size={17} />
-          </button>
-          {/* Mobile Brand & Clean Short Title */}
+        <div className="flex items-center gap-2.5 min-w-0 flex-1 lg:flex-initial lg:shrink-0">
+          {pathname !== '/admin' ? (
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="lg:hidden w-9 h-9 rounded-full bg-slate-100/90 dark:bg-white/[0.07] border border-slate-200/70 dark:border-white/10 flex items-center justify-center text-slate-800 dark:text-slate-100 shrink-0 cursor-pointer active:scale-95 transition-transform"
+              aria-label="Revenir à la page précédente"
+            >
+              <ChevronLeft size={18} strokeWidth={2.2} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent('nay_open_admin_drawer'));
+                }
+              }}
+              className="lg:hidden w-9 h-9 rounded-full bg-slate-100/90 dark:bg-white/[0.07] border border-slate-200/70 dark:border-white/10 text-slate-800 dark:text-slate-100 flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
+              aria-label="Ouvrir le menu complet"
+            >
+              <Menu size={17} strokeWidth={2} />
+            </button>
+          )}
+          {/* Mobile Brand & Editorial Page Title */}
           <Link
             href="/admin"
             className="lg:hidden flex items-center gap-2 min-w-0"
           >
-            <div className="w-8 h-8 rounded-xl bg-slate-900/[0.04] dark:bg-white/[0.06] border border-slate-900/[0.08] dark:border-white/10 flex items-center justify-center p-1.5 shrink-0">
-              <Image src="/images/nay/nay-emblem.png" alt="NAY" width={18} height={18} className="object-contain" priority />
-            </div>
             <div className="min-w-0 leading-tight">
-              <div className="text-[9px] font-semibold tracking-[0.14em] uppercase text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+              <div className="text-[9.5px] font-bold tracking-[0.14em] uppercase text-[#0284c7] dark:text-[#38bdf8] flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0ea5e9] inline-block shrink-0" />
                 <span>Maison NAY</span>
+                {currentTimeCasablanca && (
+                  <>
+                    <span className="text-slate-300 dark:text-slate-700">·</span>
+                    <span className="font-mono text-slate-400 dark:text-slate-500 tracking-normal">
+                      {currentTimeCasablanca.slice(0, 5)}
+                    </span>
+                  </>
+                )}
               </div>
-              <div className="text-[14px] font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+              <div className="text-[15.5px] font-extrabold tracking-tight text-slate-950 dark:text-white truncate">
                 {getMobileShortLabel(pathname)}
               </div>
             </div>
@@ -518,10 +540,11 @@ export default function AdminHeader() {
           <button
             type="button"
             onClick={() => setIsCommandPaletteOpen(true)}
-            className="md:hidden w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
+            className="md:hidden w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-white/[0.07] border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
             title="Rechercher (Ctrl+K)"
+            aria-label="Rechercher dans l'admin"
           >
-            <Search size={14} />
+            <Search size={16} />
           </button>
 
           {/* Clean Bare Telemetry Clock */}
@@ -610,7 +633,7 @@ export default function AdminHeader() {
             <div className="relative" ref={notifRef}>
               <button
                 onClick={() => setIsNotifOpen(!isNotifOpen)}
-                className={`w-7 h-7 rounded-full relative flex items-center justify-center transition-all cursor-pointer ${
+                className={`w-8 h-8 lg:w-7 lg:h-7 rounded-full relative flex items-center justify-center transition-all cursor-pointer ${
                   isNotifOpen
                     ? 'bg-[#0ea5e9] text-white'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/10 hover:text-[#0ea5e9]'
@@ -618,14 +641,11 @@ export default function AdminHeader() {
                 aria-label="Centre de notifications"
                 title="Notifications & Alertes"
               >
-                <Bell size={14} />
+                <BellAnimIcon size={15} active={unreadCount > 0} />
                 {unreadCount > 0 && (
-                  <>
-                    <span className="lg:hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#0c1220]" />
-                    <span className="hidden lg:flex absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] bg-rose-500 text-white text-[8.5px] font-black rounded-full items-center justify-center px-0.5 shadow-xs">
-                      {unreadCount > 9 ? '9+' : unreadCount}
-                    </span>
-                  </>
+                  <span className="flex absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] bg-rose-500 text-white text-[8.5px] font-black rounded-full items-center justify-center px-1 shadow-xs ring-2 ring-white dark:ring-[#0a0f1d]">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
                 )}
               </button>
 
@@ -733,7 +753,7 @@ export default function AdminHeader() {
             <button
               onClick={toggleTheme}
               type="button"
-              className="w-7 h-7 rounded-full text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/10 hover:text-amber-500 dark:hover:text-amber-400 transition-all flex items-center justify-center cursor-pointer"
+              className="group w-8 h-8 lg:w-7 lg:h-7 rounded-full text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/10 hover:text-[#0ea5e9] dark:hover:text-[#38bdf8] transition-all flex items-center justify-center cursor-pointer"
               title={isDark ? 'Passer en Mode Clair' : 'Passer en Mode Sombre'}
               aria-label="Changer de thème"
             >
@@ -746,7 +766,7 @@ export default function AdminHeader() {
                   transition={{ duration: 0.16 }}
                   className="flex items-center justify-center"
                 >
-                  {isDark ? <Sun size={14} className="text-amber-400" /> : <Moon size={14} />}
+                  {isDark ? <SunAnimIcon size={15} className="text-[#38bdf8]" /> : <MoonAnimIcon size={15} />}
                 </motion.span>
               </AnimatePresence>
             </button>
@@ -754,16 +774,16 @@ export default function AdminHeader() {
             {/* Studio Apparence 1-Clic */}
             <Link
               href="/admin/appearance"
-              className={`hidden md:flex w-7 h-7 rounded-full transition-all items-center justify-center ${
+              className={`group hidden md:flex w-7 h-7 rounded-full transition-all items-center justify-center ${
                 pathname.startsWith('/admin/appearance')
                   ? 'bg-white dark:bg-white/15 shadow-2xs'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/10'
               }`}
               style={pathname.startsWith('/admin/appearance') ? { color: design.accentColor } : undefined}
-              title="Atelier Apparence & Design (24 Thèmes, 14 Headbars, 12 Taskbars)"
-              aria-label="Ouvrir l'atelier d'apparence"
+              title="Apparence & Personnalisation"
+              aria-label="Ouvrir les préférences d'apparence"
             >
-              <Palette size={13.5} />
+              <PaletteAnimIcon size={15} active={pathname.startsWith('/admin/appearance')} />
             </Link>
 
             {/* Vitrine Ghost Chip */}
@@ -771,10 +791,10 @@ export default function AdminHeader() {
               href="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1 rounded-full text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-white/10 transition-all shrink-0"
+              className="group hidden sm:inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1 rounded-full text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-white/10 transition-all shrink-0"
               title="Ouvrir la vitrine publique"
             >
-              <Globe2 size={13} className="text-[#0ea5e9]" />
+              <GlobeAnimIcon size={14} className="text-[#0ea5e9]" />
               <span>Vitrine</span>
             </Link>
           </div>
@@ -928,23 +948,63 @@ export default function AdminHeader() {
               onClick={(e) => e.stopPropagation()}
             >
             {/* Input Bar */}
-            <div className="p-3.5 border-b border-slate-100 dark:border-white/10 flex items-center gap-3 bg-slate-50/50 dark:bg-[#111728]/50">
+            <div className="p-3.5 border-b border-slate-100 dark:border-white/10 flex items-center gap-3 bg-slate-50/70 dark:bg-[#111728]/60">
               <Search size={18} className="text-[#0ea5e9] shrink-0" />
               <input
                 ref={paletteInputRef}
                 type="text"
                 value={paletteQuery}
                 onChange={(e) => setPaletteQuery(e.target.value)}
-                placeholder="Taper une destination ou une commande..."
-                className="w-full bg-transparent text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none"
+                placeholder="Rechercher un module, commande, parfum..."
+                className="w-full bg-transparent text-[16px] sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none"
               />
-              <kbd className="px-2 py-0.5 rounded bg-slate-200 dark:bg-white/10 text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">
-                ESC
-              </kbd>
+              {paletteQuery ? (
+                <button
+                  type="button"
+                  onClick={() => setPaletteQuery('')}
+                  className="w-7 h-7 rounded-lg bg-slate-200/80 dark:bg-white/10 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
+                  aria-label="Effacer la recherche"
+                >
+                  <X size={14} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsCommandPaletteOpen(false)}
+                  className="px-2 py-1 rounded-lg bg-slate-200/80 dark:bg-white/10 text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300 shrink-0 cursor-pointer"
+                >
+                  ESC
+                </button>
+              )}
             </div>
 
+            {/* Mobile Quick Jump Chips */}
+            {!paletteQuery && (
+              <div className="px-3 py-2.5 border-b border-slate-100 dark:border-white/[0.06] flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+                {[
+                  { label: 'Commandes', path: '/admin/orders' },
+                  { label: 'Master Qualité', path: '/admin/master-quality' },
+                  { label: 'Stocks', path: '/admin/inventory' },
+                  { label: 'Clients', path: '/admin/customers' },
+                  { label: 'Paramètres', path: '/admin/settings' },
+                ].map((chip) => (
+                  <button
+                    key={chip.path}
+                    type="button"
+                    onClick={() => {
+                      setIsCommandPaletteOpen(false);
+                      router.push(chip.path);
+                    }}
+                    className="px-2.5 py-1.5 rounded-xl bg-sky-500/10 hover:bg-[#0ea5e9] text-[#0284c7] dark:text-[#38bdf8] hover:text-white border border-sky-500/20 text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0"
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Quick Suggestions List */}
-            <div className="max-h-[360px] overflow-y-auto p-2 divide-y divide-slate-100 dark:divide-white/[0.04]">
+            <div className="max-h-[58dvh] sm:max-h-[360px] overflow-y-auto p-2 divide-y divide-slate-100 dark:divide-white/[0.04]">
               {filteredCommands.length === 0 ? (
                 <div className="py-10 text-center text-xs text-slate-400">
                   Aucun résultat trouvé pour « {paletteQuery} »
@@ -960,7 +1020,7 @@ export default function AdminHeader() {
                         setIsCommandPaletteOpen(false);
                         router.push(cmd.path);
                       }}
-                      className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer group text-left"
+                      className="w-full flex items-center justify-between p-3 sm:p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] active:scale-[0.99] transition-all cursor-pointer group text-left"
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-300 flex items-center justify-center group-hover:bg-[#0ea5e9] group-hover:text-white transition-colors">
@@ -976,11 +1036,9 @@ export default function AdminHeader() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        {cmd.badge && (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-500/10 text-[#0ea5e9] dark:text-[#38bdf8] border border-sky-500/20">
-                            {cmd.badge}
-                          </span>
-                        )}
+                        <span className="text-[10px] font-medium text-slate-400">
+                          {cmd.category}
+                        </span>
                         <span className="text-slate-300 dark:text-slate-600 group-hover:translate-x-1 transition-transform">
                           →
                         </span>

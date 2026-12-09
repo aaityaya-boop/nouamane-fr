@@ -6,7 +6,6 @@ import {
   ExternalLink, 
   CheckCircle2, 
   AlertTriangle, 
-  Sparkles, 
   RefreshCw, 
   Filter, 
   Package, 
@@ -313,7 +312,7 @@ export default function PagesSeoPage() {
                           {optimizingId === page.id ? (
                             <RefreshCw size={11} className="animate-spin" />
                           ) : (
-                            <Sparkles size={11} className="text-amber-300" />
+                            <SlidersHorizontal size={11} className="text-sky-300" />
                           )}
                           <span>Auto-Optimiser</span>
                         </button>

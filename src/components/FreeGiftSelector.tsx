@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
-import { Gift, Sparkles, Check, Search, X, ChevronRight } from 'lucide-react';
+import { Gift, Check, Search, X, ChevronRight } from 'lucide-react';
 import { useCart, FreeGiftSelection } from '@/context/CartContext';
 
 interface FreeGiftSelectorProps {
@@ -153,7 +153,7 @@ export default function FreeGiftSelector({ compact = false }: FreeGiftSelectorPr
             <div className="p-4 border-b border-neutral-150 flex items-center justify-between bg-sky-50/50">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-[#0ea5e9] text-white flex items-center justify-center shadow-xs">
-                  <Sparkles size={16} />
+                  <Gift size={16} />
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-neutral-900">

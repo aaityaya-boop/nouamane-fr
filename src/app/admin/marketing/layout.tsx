@@ -15,7 +15,7 @@ import {
   Sliders,
   PhoneCall,
   TicketPercent,
-  Sparkles,
+  Gem,
 } from 'lucide-react';
 
 const MARKETING_TABS = [
@@ -50,7 +50,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
               Moteur Rétention En Direct
             </span>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-[#0284c7] border border-sky-200/80">
-              <Sparkles size={11} />
+              <Gem size={11} />
               WhatsApp +212 &amp; CRM Unifié
             </span>
           </div>

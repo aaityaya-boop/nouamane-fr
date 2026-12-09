@@ -11,7 +11,7 @@ import {
   type Gender,
 } from '@/lib/products';
 import prisma from '@/lib/prisma';
-import { ChevronRight, Sparkles, ShieldCheck, Truck, Clock, HelpCircle } from 'lucide-react';
+import { ChevronRight, Award, ShieldCheck, Truck, Clock, HelpCircle } from 'lucide-react';
 import { getCategoryFaq, createFaqJsonLd } from '@/lib/seoFaq';
 
 type Params = { locale: string; gender: string };
@@ -189,7 +189,7 @@ export default async function TesteursGenderPage({
           </nav>
 
           <span className="text-[10px] font-bold tracking-[0.3em] uppercase text-[#0ea5e9] flex items-center gap-1.5">
-            <Sparkles size={13} /> Collection Testeurs
+            <Award size={13} /> Collection Testeurs
           </span>
           <h1 className="heading-font text-[#1A1A1A] text-5xl lg:text-7xl mt-3 tracking-wide">
             Testeurs {category.label}

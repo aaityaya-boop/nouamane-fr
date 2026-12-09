@@ -7,7 +7,7 @@ import Footer from '@/components/Footer';
 import prisma from '@/lib/prisma';
 import BlogListingClient, { SerializedBlogPost, CatalogProduct } from '@/components/blog/BlogListingClient';
 import { calculateReadingTime } from '@/lib/blog';
-import { Sparkles, ArrowDown } from 'lucide-react';
+import { ArrowDown } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 

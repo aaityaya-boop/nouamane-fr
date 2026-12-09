@@ -1,9 +1,10 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import { RotateCw, Sparkles, MessageCircle } from 'lucide-react';
+import { RotateCw, MessageCircle } from 'lucide-react';
 
 interface HomePageUnavailableProps {
   locale: string;
@@ -49,8 +50,8 @@ export default function HomePageUnavailable({ locale }: HomePageUnavailableProps
       
       <main className="flex-1 flex items-center justify-center py-20 px-4 sm:px-6">
         <div className="max-w-md w-full bg-white rounded-3xl border border-[#e0ddd4] p-8 sm:p-10 text-center shadow-[0_10px_30px_-10px_rgba(0,0,0,0.05)]">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center text-[#0ea5e9] mb-5">
-            <Sparkles size={24} strokeWidth={1.75} />
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#FAF9F6] border border-[#E5E0D6] flex items-center justify-center mb-5 p-3">
+            <Image src="/images/nay/nay-emblem.png" alt="Maison NAY" width={30} height={30} className="object-contain" />
           </div>
           
           <span className="text-[10px] font-bold tracking-[0.3em] uppercase text-[#0ea5e9] block mb-2">

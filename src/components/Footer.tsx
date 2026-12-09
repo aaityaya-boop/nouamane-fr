@@ -9,7 +9,6 @@ import {
   Mail, 
   CheckCircle2, 
   ArrowRight, 
-  Sparkles, 
   ShieldCheck, 
   Truck, 
   Banknote, 
@@ -267,7 +266,7 @@ export default function Footer() {
               <ul className="space-y-2.5">
                 <li>
                   <Link href={`/${locale}/testeurs`} className="text-[12px] sm:text-[12.5px] font-bold text-[#0284c7] hover:text-[#0369a1] transition-colors inline-flex items-center gap-1.5">
-                    <Sparkles size={12} className="text-[#0284c7] shrink-0" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0284c7] shrink-0" />
                     <span>{dict.footer.testers}</span>
                   </Link>
                 </li>
@@ -287,7 +286,7 @@ export default function Footer() {
                   </Link>
                 </li>
                 <li>
-                  <Link href={`/${locale}/master-copier`} className="text-[12px] sm:text-[12.5px] text-[#4B5563] hover:text-[#111827] transition-colors block">
+                  <Link href={`/${locale}/master-quality`} className="text-[12px] sm:text-[12.5px] text-[#4B5563] hover:text-[#111827] transition-colors block">
                     {dict.footer.masterCopy}
                   </Link>
                 </li>
@@ -350,8 +349,8 @@ export default function Footer() {
               {/* Subtle Ambient Radial Glow */}
               <div className="absolute top-0 right-0 w-32 h-32 bg-amber-400/10 rounded-full blur-2xl pointer-events-none" />
 
-              <div className="flex items-center gap-1.5 mb-1.5">
-                <Sparkles size={14} className="text-[#0284c7]" />
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0284c7]" />
                 <span className="text-[9.5px] font-bold tracking-[0.2em] uppercase text-[#0284c7]">
                   {isAr ? 'الدائرة الخاصة' : isEn ? 'THE PRIVATE CIRCLE' : 'LE CERCLE PRIVÉ'}
                 </span>

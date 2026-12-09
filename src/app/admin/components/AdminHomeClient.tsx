@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import TrafficChart from './TrafficChart';
 import LiveActivityStream from './LiveActivityStream';
+import AdminMobileHome from './AdminMobileHome';
 import { CalculatorNumber, PrivacyMask, PrivacyToggleButton } from './PrivacyMask';
 import { useAdminTheme } from '@/context/AdminThemeContext';
 
@@ -277,152 +278,11 @@ export default function AdminHomeClient(props: AdminHomeProps) {
 
   return (
     <div className="w-full max-w-[1720px] mx-auto space-y-5 pb-6 font-sans text-slate-900 dark:text-slate-100">
-      {/* ── PHONE-NATIVE HERO & EXPRESS TELEMETRY (< 768px) ─────────────────── */}
-      <div className="md:hidden space-y-4">
-        {/* Executive Mobile Hero Wallet Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28 }}
-          className="relative overflow-hidden rounded-[26px] p-4.5 text-white shadow-xl"
-          style={{
-            background: `linear-gradient(145deg, #0b1326 0%, #0f1d38 58%, ${accentHex}dd 140%)`,
-          }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white/75">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{adminFirstName} · {todayFormatted.split(' ').slice(0, 2).join(' ')}</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <PrivacyToggleButton variant="greeting-pill" />
-              <div className="inline-flex items-center p-0.5 rounded-lg bg-white/10 text-[10px] font-bold">
-                {(['GLOBAL', '7J'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setHeroScope(tab)}
-                    className={`px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
-                      heroScope === tab ? 'bg-white text-slate-950' : 'text-white/70'
-                    }`}
-                  >
-                    {tab === 'GLOBAL' ? 'Global' : '7J'}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
+      {/* ── BESPOKE PHONE-EXCLUSIVE ATELIER POCKET OS (< 768px) ──────────────── */}
+      <AdminMobileHome {...props} />
 
-          <div className="mt-3.5 flex items-baseline justify-between gap-2">
-            <div>
-              <div className="text-[10.5px] uppercase tracking-wider text-white/65 font-semibold">
-                {canViewRevenue ? "Chiffre d'Affaires" : 'Colis Validés'}
-              </div>
-              <div className="text-[28px] font-black tracking-tight tabular-nums leading-tight mt-0.5">
-                <CalculatorNumber value={displayedHeroValue} mask="•••••• MAD" duration={680} />
-              </div>
-            </div>
-            <span
-              className={`inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-1 rounded-full ${
-                isRevenueGrowthPositive ? 'bg-emerald-400/20 text-emerald-300' : 'bg-rose-400/20 text-rose-200'
-              }`}
-            >
-              <TrendingUp size={11} />
-              {revenueGrowthText}
-            </span>
-          </div>
-
-          {canViewRevenue && (
-            <div className="grid grid-cols-2 gap-2 mt-3.5 pt-3 border-t border-white/15 text-[11px]">
-              <div className="rounded-xl bg-white/[0.08] px-2.5 py-2">
-                <span className="text-white/65 block text-[9.5px] uppercase font-bold">Encaissé Net</span>
-                <span className="font-mono font-extrabold text-emerald-300 tabular-nums">
-                  <PrivacyMask value={formatMAD(deliveredRevenue)} mask="••• MAD" />
-                </span>
-              </div>
-              <div className="rounded-xl bg-white/[0.08] px-2.5 py-2">
-                <span className="text-white/65 block text-[9.5px] uppercase font-bold">COD En Cours</span>
-                <span className="font-mono font-extrabold text-sky-200 tabular-nums">
-                  <PrivacyMask value={formatMAD(inTransitRevenue)} mask="••• MAD" />
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* Thumb-Zone Primary CTAs */}
-          <div className="grid grid-cols-2 gap-2 mt-3.5">
-            <Link
-              href="/admin/orders"
-              className="h-10 rounded-xl bg-white text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
-            >
-              <ShoppingBag size={14} />
-              <span>Commandes</span>
-              <span className="px-1.5 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-mono">
-                <PrivacyMask value={pendingOrders + unconfirmedCount} mask="••" />
-              </span>
-            </Link>
-            <Link
-              href="/admin/orders?tab=UNCONFIRMED"
-              className="h-10 rounded-xl bg-white/15 border border-white/20 text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
-            >
-              <Phone size={13.5} />
-              <span>Confirmer ({unconfirmedCount})</span>
-            </Link>
-          </div>
-        </motion.div>
-
-        {/* Compact 2x2 Phone KPI Grid */}
-        <div className="grid grid-cols-2 gap-2.5">
-          <div className="p-3.5 rounded-2xl bg-white dark:bg-[#0c1322] border border-slate-200/85 dark:border-white/[0.08]">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              <span>Commandes</span>
-              <span className="text-emerald-600 dark:text-emerald-400">{ordersGrowthText}</span>
-            </div>
-            <div className="text-xl font-black font-mono mt-1 tabular-nums">{totalOrders}</div>
-            <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
-              {pendingOrders + unconfirmedCount} à traiter
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-white dark:bg-[#0c1322] border border-slate-200/85 dark:border-white/[0.08]">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              <span>Audience / j</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            </div>
-            <div className="text-xl font-black font-mono mt-1 tabular-nums">{todayVisitorsCount}</div>
-            <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
-              {activeVisitorsCount} en ligne · {tauxConversionVisiteurs}%
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-white dark:bg-[#0c1322] border border-slate-200/85 dark:border-white/[0.08]">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              <span>Panier Moyen</span>
-              <span className="text-sky-600 dark:text-sky-400">COD</span>
-            </div>
-            <div className="text-xl font-black font-mono mt-1 tabular-nums">
-              {canViewRevenue ? formatMAD(averageOrderValue) : `${totalCustomers} clients`}
-            </div>
-            <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
-              {productsCount} parfums actifs
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-white dark:bg-[#0c1322] border border-slate-200/85 dark:border-white/[0.08]">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              <span>Délivrabilité</span>
-              <span className="text-rose-500 font-mono">{tauxRetourGlobal}% ret.</span>
-            </div>
-            <div className="text-xl font-black font-mono text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
-              {tauxLivraisonExpedie}%
-            </div>
-            <div className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
-              {deliveredCount} colis clôturés
-            </div>
-          </div>
-        </div>
-      </div>
-
+      {/* ── DESKTOP & TABLET EXECUTIVE DASHBOARD (>= 768px) ──────────────────── */}
+      <div className="hidden md:block space-y-5">
       {/* ── 1. EDITORIAL ATELIER MASTHEAD (DESKTOP / TABLET) ───────────────── */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
@@ -1764,6 +1624,7 @@ export default function AdminHomeClient(props: AdminHomeProps) {
             </Link>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

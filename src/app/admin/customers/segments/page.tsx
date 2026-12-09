@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { PieChart, ArrowRight, Users, Sparkles } from 'lucide-react';
+import { PieChart, ArrowRight, Users } from 'lucide-react';
 import { getUnifiedCustomers } from '@/lib/unifiedCustomers';
 import { formatMAD } from '@/lib/products';
 

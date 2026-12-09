@@ -13,7 +13,6 @@ import {
   EyeOff,
   Tag,
   KeyRound,
-  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 

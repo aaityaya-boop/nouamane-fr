@@ -6,7 +6,6 @@ import {
   X,
   SlidersHorizontal,
   Check,
-  Sparkles,
   Compass,
   TreePine,
   Flame,
@@ -17,7 +16,7 @@ import {
   Users,
   User,
   Layers,
-  Sparkle
+  Droplets
 } from 'lucide-react';
 import { ScentMatchFilters, GenderFilter, FragranceFamily } from '@/lib/scentMatch/types';
 
@@ -64,7 +63,7 @@ export default function ScentMatchFilterDrawer({
     { id: 'oriental', labelFr: 'Oriental & Ambré', labelAr: 'شرقي وعنبري', icon: Flame, accentColor: 'text-orange-500' },
     { id: 'floral', labelFr: 'Floral Délicat', labelAr: 'زهري رقيق', icon: Flower2, accentColor: 'text-rose-500' },
     { id: 'fresh', labelFr: 'Frais & Hespéridé', labelAr: 'منعش وحمضي', icon: Wind, accentColor: 'text-cyan-500' },
-    { id: 'sweet', labelFr: 'Gourmand & Sucré', labelAr: 'حلو ومخملي', icon: Sparkle, accentColor: 'text-amber-400' },
+    { id: 'sweet', labelFr: 'Gourmand & Sucré', labelAr: 'حلو ومخملي', icon: Droplets, accentColor: 'text-amber-400' },
     { id: 'spicy', labelFr: 'Épicé & Vibrant', labelAr: 'متبل وجريء', icon: Zap, accentColor: 'text-red-500' }
   ];
 
@@ -223,7 +222,7 @@ export default function ScentMatchFilterDrawer({
               onClick={onClose}
               className="w-full py-3.5 bg-slate-900 hover:bg-sky-600 dark:bg-sky-500 dark:hover:bg-sky-400 text-white font-extrabold text-xs uppercase tracking-wider rounded-2xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-98"
             >
-              <Sparkles size={16} />
+              <SlidersHorizontal size={16} />
               <span>{isAr ? 'تطبيق والبدء في الاكتشاف' : 'Appliquer & Découvrir'}</span>
             </button>
           </div>

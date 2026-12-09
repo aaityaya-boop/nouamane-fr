@@ -11,7 +11,6 @@ import {
   Check,
   AlertCircle,
   ShoppingBag,
-  Sparkles,
   Flame,
   Clock,
   Wind,
@@ -125,7 +124,7 @@ export default function ComparisonModal() {
                     {isAr ? 'مقارن العطور والتحليل الشمي' : 'Cabinet d’Analyses Olfactives'}
                   </h2>
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#F0FDF4] text-[#15803d] border border-[#BBF7D0]">
-                    <Sparkles size={10} /> {isAr ? 'بيانات Fragrantica.fr' : 'Certifié Fragrantica.fr'}
+                    <ShieldCheck size={10} /> {isAr ? 'بيانات Fragrantica.fr' : 'Certifié Fragrantica.fr'}
                   </span>
                 </div>
                 <p className="text-[11px] sm:text-[12px] text-[#6B7280] flex items-center gap-2 mt-0.5">
@@ -356,7 +355,7 @@ export default function ComparisonModal() {
                           {perfumerVerdict.verdict}
                         </p>
                         <div className="pt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#0284c7]">
-                          <Sparkles size={12} />
+                          <Feather size={12} />
                           <span>{perfumerVerdict.keyDifferentiator}</span>
                         </div>
                       </div>

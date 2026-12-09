@@ -15,7 +15,6 @@ import {
   ExternalLink,
   Download,
   Filter,
-  Sparkles,
   MapPin,
   Clock,
   CheckCircle2,

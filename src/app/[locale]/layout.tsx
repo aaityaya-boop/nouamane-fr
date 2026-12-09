@@ -10,6 +10,7 @@ import { ComparisonProvider } from "@/context/ComparisonContext";
 import ComparisonTray from "@/components/ComparisonTray";
 import ComparisonModal from "@/components/ComparisonModal";
 import MobileTaskbar from "@/components/MobileTaskbar";
+import CartFlightOverlay from "@/components/CartFlightOverlay";
 import { DictionaryProvider } from "@/context/DictionaryContext";
 import { getDictionary } from "@/lib/dictionaries";
 import { AuthProvider } from "@/context/AuthContext";
@@ -88,10 +89,11 @@ export const metadata: Metadata = {
     template: "%s | NAY Parfums",
     default: "NAY Parfums - Haute Parfumerie & Testeurs de Luxe au Maroc",
   },
-  description: "Découvrez NAY Parfums, vos parfums d'exception et testeurs de haute tenue au Maroc. Mêmes notes et même odeur, livraison rapide 24/48h et paiement à la livraison (Casablanca, Rabat, Marrakech...).",
+  description: "Découvrez NAY Parfums au Maroc : parfums Master Qualité (350 MAD), testeurs de luxe (299 MAD), parfums originaux et coffrets. Vérification du colis avant paiement à la livraison (COD), livraison express 24-48h (Casablanca, Rabat, Marrakech, Tanger, Fès, Agadir).",
   keywords: [
-    "parfum original Maroc", "acheter parfum luxe Maroc", "testeur parfum authentique", "site vente parfum Maroc", 
-    "parfumerie en ligne Maroc", "عطور أصلية في المغرب", "تستر عطور ماركات", "nay parfum", 
+    "parfum master qualité maroc", "master quality parfum maroc", "عطور ماستر كواليتي المغرب",
+    "parfum original Maroc", "acheter parfum luxe Maroc", "testeur parfum authentique", "site vente parfum Maroc",
+    "parfumerie en ligne Maroc", "عطور أصلية في المغرب", "تستر عطور ماركات", "nay parfum",
     "parfum marrakech", "agadir", "casablanca", "rabat", "tanger", "parfum oriental", "oud",
     "parfum pas cher maroc", "meilleur parfum homme maroc", "parfum femme maroc", "توصيل عطور بالمغرب",
     "شراء عطور الدار البيضاء", "عطور فرنسية أصلية المغرب", "testeur parfum maroc", "boutique parfum maroc"
@@ -149,6 +151,8 @@ export const metadata: Metadata = {
     },
   },
   verification: {
+    ...(process.env.NEXT_PUBLIC_GSC_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION } : {}),
+    ...(process.env.NEXT_PUBLIC_YANDEX_VERIFICATION ? { yandex: process.env.NEXT_PUBLIC_YANDEX_VERIFICATION } : {}),
     other: {
       "msvalidate.01": "B1F888E794820820E31C64BB43593BE1"
     }
@@ -282,9 +286,17 @@ export default async function LocaleLayout({
                   "@type": "WebSite",
                   "@id": "https://nayparfum.ma/#website",
                   "name": storeNames[validLocale],
-                  "alternateName": ["NAY Parfums Maroc", "عطور ناي بالمغرب"],
+                  "alternateName": ["NAY Parfums Maroc", "Maison NAY Parfums", "عطور ناي بالمغرب"],
                   "url": "https://nayparfum.ma",
-                  "inLanguage": ["fr-MA", "ar-MA"]
+                  "inLanguage": ["fr-MA", "en-MA", "ar-MA"],
+                  "potentialAction": {
+                    "@type": "SearchAction",
+                    "target": {
+                      "@type": "EntryPoint",
+                      "urlTemplate": `https://nayparfum.ma/${validLocale}/shop?q={search_term_string}`
+                    },
+                    "query-input": "required name=search_term_string"
+                  }
                 },
                 {
                   "@type": "OnlineStore",
@@ -295,7 +307,7 @@ export default async function LocaleLayout({
               logo: "https://nayparfum.ma/android-chrome-512x512.png",
               image: "https://nayparfum.ma/android-chrome-512x512.png",
               telephone: "+212 663-380011",
-              priceRange: "299 MAD - 450 MAD",
+              priceRange: "299 MAD - 1500 MAD",
               currenciesAccepted: "MAD",
               paymentAccepted: "Cash on Delivery",
               address: {
@@ -308,22 +320,40 @@ export default async function LocaleLayout({
                 { "@type": "Country", name: "Morocco" },
                 { "@type": "City", name: "Casablanca" },
                 { "@type": "City", name: "Rabat" },
+                { "@type": "City", name: "Salé" },
                 { "@type": "City", name: "Marrakech" },
                 { "@type": "City", name: "Tanger" },
+                { "@type": "City", name: "Tétouan" },
                 { "@type": "City", name: "Fès" },
                 { "@type": "City", name: "Meknès" },
                 { "@type": "City", name: "Agadir" },
-                { "@type": "City", name: "Oujda" }
+                { "@type": "City", name: "Oujda" },
+                { "@type": "City", name: "Kénitra" },
+                { "@type": "City", name: "Mohammedia" }
               ],
               hasMerchantReturnPolicy: {
                 "@type": "MerchantReturnPolicy",
                 applicableCountry: "MA",
+                returnPolicyCountry: "MA",
                 returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
                 merchantReturnDays: 7,
                 returnMethod: "https://schema.org/ReturnByMail",
                 returnFees: "https://schema.org/FreeReturn"
               },
+              hasOfferCatalog: {
+                "@type": "OfferCatalog",
+                name: "Catalogue Maison NAY Parfums Maroc",
+                itemListElement: [
+                  { "@type": "OfferCatalog", name: "Parfums Master Qualité (350 MAD)", url: "https://nayparfum.ma/fr/master-quality" },
+                  { "@type": "OfferCatalog", name: "Testeurs de Luxe (299 MAD)", url: "https://nayparfum.ma/fr/testeurs" },
+                  { "@type": "OfferCatalog", name: "Parfums Originaux Scellés", url: "https://nayparfum.ma/fr/parfums-originaux" },
+                  { "@type": "OfferCatalog", name: "Parfums Orientaux & Oud", url: "https://nayparfum.ma/fr/parfums-orientaux" },
+                  { "@type": "OfferCatalog", name: "Coffrets Cadeaux Parfums", url: "https://nayparfum.ma/fr/coffrets" }
+                ]
+              },
               knowsAbout: [
+                "Parfums Master Qualité Maroc",
+                "Master Quality Perfumes",
                 "Authentic Perfume Testers",
                 "Luxury Fragrances",
                 "CheckFresh Batch Code Verification",
@@ -333,7 +363,17 @@ export default async function LocaleLayout({
                 "Giorgio Armani",
                 "Tom Ford",
                 "Creed",
-                "Xerjoff"
+                "Xerjoff",
+                "Parfums de Marly",
+                "Nishane",
+                "Byredo",
+                "Viktor & Rolf",
+                "Chloé",
+                "Jean Paul Gaultier",
+                "Valentino",
+                "Prada",
+                "Maison Francis Kurkdjian",
+                "Afnan"
               ],
               contactPoint: {
                 "@type": "ContactPoint",
@@ -365,6 +405,7 @@ export default async function LocaleLayout({
                       <ComparisonTray />
                       <ComparisonModal />
                       <MobileTaskbar />
+                      <CartFlightOverlay />
                     </ComparisonProvider>
                   </WishlistProvider>
                 </CartProvider>

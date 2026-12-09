@@ -10,7 +10,7 @@ import {
   BookOpen,
   Edit,
   Eye,
-  Sparkles,
+  Feather,
   Search,
   Trash2,
   Copy,
@@ -19,7 +19,7 @@ import {
   Globe,
   BarChart2,
   ShoppingBag,
-  Wand2,
+  PenTool,
   X,
   Loader2,
   ShieldCheck,
@@ -164,7 +164,7 @@ export default function BlogListClient({
   const handleGenerateFromIdea = async () => {
     const ideaToUse = (aiIdea || quickIdeaBar).trim();
     if (!ideaToUse) {
-      setAiError("Saisissez une idée d'article (même en 1 phrase) pour lancer l'IA Maison NAY.");
+      setAiError("Saisissez un sujet d'article (même en 1 phrase) pour démarrer la rédaction.");
       return;
     }
 
@@ -220,8 +220,8 @@ export default function BlogListClient({
       } else {
         showToast(
           publishStatus === 'published'
-            ? 'Article IA publié en ligne sur le blog NAY !'
-            : 'Article IA enregistré en brouillon !'
+            ? 'Article publié en ligne sur le journal NAY.'
+            : 'Article enregistré en brouillon.'
         );
         router.refresh();
       }
@@ -365,8 +365,8 @@ export default function BlogListClient({
             onClick={() => openAiStudio(quickIdeaBar)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs shadow-xs transition-all cursor-pointer"
           >
-            <Wand2 size={14} className="text-sky-300" />
-            <span>Assistant Éditorial</span>
+            <PenTool size={14} className="text-sky-300" />
+            <span>Atelier Éditorial</span>
           </button>
         </div>
       </div>
@@ -473,10 +473,10 @@ export default function BlogListClient({
           <button
             type="button"
             onClick={() => openAiStudio(quickIdeaBar)}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] text-white text-xs font-bold shadow-sm cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-[#0ea5e9] hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer shrink-0 transition-colors"
           >
-            <Sparkles size={14} />
-            <span>Ouvrir &amp; Générer</span>
+            <Feather size={14} />
+            <span>Ouvrir l&apos;atelier</span>
             <ArrowRight size={13} />
           </button>
         </div>
@@ -567,15 +567,15 @@ export default function BlogListClient({
               {search ? 'Aucun article correspondant' : 'Aucun article de blog'}
             </h3>
             <p className="text-xs text-slate-500 mb-5 leading-relaxed">
-              Lancez le Studio IA pour transformer une simple idée en article éditorial SEO relié à vos parfums Maison NAY.
+              Ouvrez l&apos;atelier éditorial pour rédiger un guide SEO relié à vos parfums Maison NAY.
             </p>
             <button
               type="button"
               onClick={() => openAiStudio(IDEA_PRESETS[0])}
-              className="px-5 py-2.5 bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] text-white text-xs font-bold rounded-xl shadow-md flex items-center gap-2 cursor-pointer"
+              className="px-5 py-2.5 bg-slate-900 dark:bg-[#0ea5e9] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl flex items-center gap-2 cursor-pointer"
             >
-              <Sparkles size={14} />
-              <span>Générer avec IA Maison NAY</span>
+              <Feather size={14} />
+              <span>Préparer un article</span>
             </button>
           </div>
         ) : (
@@ -728,7 +728,7 @@ export default function BlogListClient({
         )}
       </div>
 
-      {/* STUDIO IA : IDÉE -> ARTICLE COMPLET MODAL */}
+      {/* ATELIER ÉDITORIAL MODAL */}
       <AnimatePresence>
         {isAiModalOpen && (
           <motion.div
@@ -748,12 +748,12 @@ export default function BlogListClient({
               {/* Modal Top Bar */}
               <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0ea5e9] to-[#0284c7] text-white flex items-center justify-center shadow-sm">
-                    <Wand2 size={19} />
+                  <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+                    <PenTool size={19} />
                   </div>
                   <div>
                     <h3 className="font-extrabold text-slate-900 text-base">
-                      Studio IA Éditorial Maison NAY (Idée → Article Complet)
+                      Atelier Éditorial Maison NAY
                     </h3>
                     <p className="text-xs text-slate-500">
                       Formé sur votre catalogue ({totalProductsCount} parfums), gammes Testeurs/Originaux/Coffrets, livraison 24-48h &amp; vérification colis COD.
@@ -885,7 +885,7 @@ export default function BlogListClient({
                     type="button"
                     disabled={aiGenerating}
                     onClick={handleGenerateFromIdea}
-                    className="w-full py-3 rounded-xl bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md shadow-sky-500/20 disabled:opacity-60 cursor-pointer"
+                    className="w-full py-3 rounded-xl bg-slate-900 dark:bg-[#0ea5e9] hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
                   >
                     {aiGenerating ? (
                       <>
@@ -894,8 +894,8 @@ export default function BlogListClient({
                       </>
                     ) : (
                       <>
-                        <Sparkles size={14} />
-                        <span>Générer l&apos;Article SEO Complet</span>
+                        <Feather size={14} />
+                        <span>Rédiger l&apos;Article SEO</span>
                       </>
                     )}
                   </button>
@@ -966,10 +966,10 @@ export default function BlogListClient({
                         <>
                           <BookOpen size={30} className="text-[#0ea5e9] mb-3" />
                           <p className="text-sm font-extrabold text-slate-900">
-                            Aperçu de l&apos;Article Généré
+                            Aperçu de l&apos;Article
                           </p>
                           <p className="text-xs text-slate-500 mt-1 max-w-sm">
-                            Saisissez une idée à gauche et cliquez sur Générer pour prévisualiser l&apos;article complet avec vos produits et balises Google.ma.
+                            Saisissez un sujet à gauche et lancez la rédaction pour prévisualiser l&apos;article complet avec vos produits et balises Google.ma.
                           </p>
                         </>
                       )}

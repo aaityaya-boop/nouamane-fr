@@ -12,7 +12,7 @@ import {
   Download, 
   ExternalLink, 
   MessageSquare, 
-  Sparkles, 
+  Gem, 
   Crown, 
   ShoppingBag, 
   MapPin, 
@@ -181,7 +181,7 @@ export default function ContactsDirectoryClient({
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">VALEUR CUMULÉE</span>
             <div className="p-1.5 rounded-lg bg-sky-50 text-[#0284c7]">
-              <Sparkles size={14} />
+              <Gem size={14} />
             </div>
           </div>
           <div className="mt-2.5 text-2xl font-extrabold text-slate-900 tabular-nums">{formatMAD(totalSpentAll)}</div>

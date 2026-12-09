@@ -1,6 +1,6 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
-import { Sparkles, AlertCircle, TrendingUp, CheckCircle2, ArrowRight, ArrowUpRight, Flame, Target, Compass } from 'lucide-react';
+import { AlertCircle, TrendingUp, CheckCircle2, ArrowRight, ArrowUpRight, Flame, Target, Compass } from 'lucide-react';
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ export default async function OpportunitiesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-            <Sparkles size={16} className="text-amber-500" />
+            <Target size={16} className="text-amber-500" />
             Opportunités de Croissance SEO au Maroc
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">

@@ -9,7 +9,7 @@ import {
   Check,
   CheckCheck,
   Users,
-  Sparkles,
+  Gem,
   Package,
   ShoppingBag,
   Plus,
@@ -177,7 +177,7 @@ function getChannelVisual(slug: string, color?: string) {
   switch (slug) {
     case 'GENERAL':
       return {
-        icon: Sparkles,
+        icon: Gem,
         bg: 'bg-sky-500/15',
         text: 'text-sky-600',
         border: 'border-sky-500/25',
@@ -3105,7 +3105,7 @@ function RenderMessageContent({ content, isMe }: { content: string; isMe: boolea
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-sky-50 shrink-0 border border-sky-200 flex items-center justify-center">
-                    <Sparkles size={16} className="text-sky-600" />
+                    <Gem size={16} className="text-sky-600" />
                   </div>
                   <div className="min-w-0">
                     <p className="font-bold text-xs truncate leading-tight text-slate-900">{name}</p>

@@ -7,7 +7,7 @@ import {
   Repeat,
   Users,
   ShoppingCart,
-  Sparkles,
+  Gem,
   ArrowRight,
   Crown,
 } from 'lucide-react';
@@ -97,7 +97,7 @@ export default async function MarketingAnalyticsPage() {
           href="/admin/marketing/campaigns/new"
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] hover:opacity-95 text-white font-semibold text-xs shadow-sm shadow-sky-500/20 transition-all shrink-0"
         >
-          <Sparkles size={13} />
+          <Gem size={13} />
           <span>Lancer une Campagne</span>
         </Link>
       </div>

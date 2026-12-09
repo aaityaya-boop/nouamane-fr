@@ -17,7 +17,7 @@ import {
   TrendingUp,
   Award,
   ExternalLink,
-  Sparkles,
+  Gem,
   Wallet,
   Copy,
   Check,
@@ -130,7 +130,7 @@ export default function AffiliatesClient({ affiliates, stats }: Props) {
               NAY PARFUMS • AMBASSADOR &amp; CREATOR GROWTH
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-[#0284c7] border border-sky-200">
-              <Sparkles size={11} />
+              <Gem size={11} />
               Tracking VIP /vip/[code]
             </span>
           </div>

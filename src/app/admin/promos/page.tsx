@@ -8,7 +8,7 @@ import {
   Trash2,
   Tag,
   Loader2,
-  Sparkles,
+  Gem,
   Search,
   Check,
   Percent,
@@ -243,7 +243,7 @@ export default function AdminPromos() {
       case 'men':
         return <User size={size} className={iconClass} />;
       case 'women':
-        return <Sparkles size={size} className={iconClass} />;
+        return <Gem size={size} className={iconClass} />;
       case 'unisex':
         return <Users size={size} className={iconClass} />;
       case 'oriental':
@@ -722,7 +722,7 @@ export default function AdminPromos() {
               NAY PARFUMS • PROMOTIONS &amp; INCENTIVES OS
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-[#0284c7] border border-sky-200">
-              <Sparkles size={11} />
+              <Gem size={11} />
               Attribution Commandes Réelle
             </span>
           </div>
@@ -843,7 +843,7 @@ export default function AdminPromos() {
             <div className="flex items-center justify-between mb-3.5">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-lg bg-sky-50 text-[#0ea5e9] border border-sky-200 flex items-center justify-center">
-                  <Sparkles size={14} />
+                  <Gem size={14} />
                 </div>
                 <div>
                   <h3 className="text-xs font-bold text-neutral-900 uppercase tracking-wider">
@@ -1604,7 +1604,7 @@ export default function AdminPromos() {
                       <Loader2 size={15} className="animate-spin" />
                     ) : (
                       <>
-                        <Sparkles size={15} />
+                        <Gem size={15} />
                         <span>Publier cette Offre Promotionnelle</span>
                       </>
                     )}
@@ -1701,7 +1701,7 @@ export default function AdminPromos() {
                       Aperçu de la bannière au panier :
                     </div>
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0ea5e9] text-white font-extrabold text-xs rounded-full shadow-2xs">
-                      <Sparkles size={11} />
+                      <Gem size={11} />
                       <span>{dealBadgeText || 'OFFRE SPÉCIALE'}</span>
                     </div>
                     <div className="text-[11px] text-neutral-600 mt-1.5">

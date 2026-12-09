@@ -29,7 +29,11 @@ import {
   Calendar,
   Filter,
   Download,
-  Sparkles,
+  ClipboardList,
+  Headphones,
+  LayoutList,
+  UserCheck,
+  BarChart3,
   Layers,
   ArrowRight,
   ArrowUpRight,
@@ -57,6 +61,8 @@ import {
 import OrderTimelineStepper from '@/components/OrderTimelineStepper';
 import OrderTimelineFull from '@/components/OrderTimelineFull';
 import OrderDetailModal from '@/components/admin/OrderDetailModal';
+import OrdersPickListModal from '@/components/admin/OrdersWorkstationModals';
+import OrdersCallDeskView from '@/components/admin/OrdersCallDeskView';
 
 type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'refused' | 'returned' | 'unconfirmed';
 
@@ -75,7 +81,7 @@ interface OrderItem {
 
 const STATUS_LABELS: Record<string, string> = {
   pending: 'En attente',
-  unconfirmed: 'Non confirmé',
+  unconfirmed: 'Non confirmée',
   processing: 'En préparation',
   shipped: 'En livraison',
   delivered: 'Livrée & Encaissée',
@@ -85,28 +91,28 @@ const STATUS_LABELS: Record<string, string> = {
 
 const STATUS_CLASSES: Record<string, { bg: string; text: string; border: string; dot: string }> = {
   pending: {
-    bg: 'bg-amber-50/90 dark:bg-amber-500/15',
-    text: 'text-amber-800 dark:text-amber-300',
-    border: 'border-amber-200/80 dark:border-amber-500/30',
-    dot: 'bg-amber-500',
+    bg: 'bg-slate-100/90 dark:bg-white/[0.06]',
+    text: 'text-slate-700 dark:text-slate-300',
+    border: 'border-slate-200/80 dark:border-white/[0.1]',
+    dot: 'bg-slate-400',
   },
   unconfirmed: {
-    bg: 'bg-rose-50/90 dark:bg-rose-500/15',
-    text: 'text-rose-800 dark:text-rose-300',
-    border: 'border-rose-200/80 dark:border-rose-500/30',
-    dot: 'bg-rose-500',
+    bg: 'bg-orange-50/90 dark:bg-orange-500/15',
+    text: 'text-orange-700 dark:text-orange-300',
+    border: 'border-orange-200/80 dark:border-orange-500/30',
+    dot: 'bg-orange-500',
   },
   processing: {
-    bg: 'bg-slate-100 dark:bg-white/10',
-    text: 'text-slate-800 dark:text-slate-200',
-    border: 'border-slate-200/90 dark:border-white/15',
-    dot: 'bg-slate-600 dark:bg-slate-300',
-  },
-  shipped: {
     bg: 'bg-sky-50/90 dark:bg-sky-500/15',
     text: 'text-[#0284c7] dark:text-[#38bdf8]',
     border: 'border-sky-200/80 dark:border-sky-500/30',
     dot: 'bg-[#0ea5e9]',
+  },
+  shipped: {
+    bg: 'bg-purple-50/90 dark:bg-purple-500/15',
+    text: 'text-purple-700 dark:text-purple-300',
+    border: 'border-purple-200/80 dark:border-purple-500/30',
+    dot: 'bg-purple-500',
   },
   delivered: {
     bg: 'bg-emerald-50/90 dark:bg-emerald-500/15',
@@ -121,11 +127,23 @@ const STATUS_CLASSES: Record<string, { bg: string; text: string; border: string;
     dot: 'bg-rose-500',
   },
   returned: {
-    bg: 'bg-slate-100 dark:bg-white/[0.07]',
-    text: 'text-slate-700 dark:text-slate-300',
-    border: 'border-slate-200 dark:border-white/10',
-    dot: 'bg-slate-500',
+    bg: 'bg-rose-50/90 dark:bg-rose-500/15',
+    text: 'text-rose-800 dark:text-rose-300',
+    border: 'border-rose-200/80 dark:border-rose-500/30',
+    dot: 'bg-rose-600',
   },
+};
+
+const normalizePhoneKey = (phone?: string | null) => (phone || '').replace(/\D/g, '').slice(-9);
+
+const formatRelativeAge = (dateStr: string, nowMs: number) => {
+  const diffMs = Math.max(0, nowMs - new Date(dateStr).getTime());
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 60) return `${Math.max(1, mins)}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  return `${days}j`;
 };
 
 const TOP_MOROCCAN_CITIES = ['Casablanca', 'Rabat', 'Marrakech', 'Tanger', 'Fès', 'Agadir', 'Salé', 'Meknès'];
@@ -182,9 +200,16 @@ function OrdersPageContent() {
   const [currentUser, setCurrentUser] = useState<any | null>(null);
   const [editingOrder, setEditingOrder] = useState<any | null>(null);
   const [mounted, setMounted] = useState<boolean>(false);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [workspaceMode, setWorkspaceMode] = useState<'REGISTRY' | 'CALL_DESK'>('REGISTRY');
+  const [showPickListModal, setShowPickListModal] = useState<boolean>(false);
+  const [showCityInsights, setShowCityInsights] = useState<boolean>(false);
+  const [riskFilter, setRiskFilter] = useState<'ALL' | 'OVERDUE' | 'REPEAT' | 'AT_RISK' | 'SECURED'>('ALL');
 
   useEffect(() => {
     setMounted(true);
+    const interval = setInterval(() => setNowMs(Date.now()), 60000);
+    return () => clearInterval(interval);
   }, []);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState(searchParam || '');
@@ -596,7 +621,7 @@ function OrdersPageContent() {
     }
   };
 
-  const getParsedItems = (itemsString: string): OrderItem[] => {
+  const getParsedItems = (itemsString?: string): OrderItem[] => {
     try {
       return JSON.parse(itemsString || '[]');
     } catch {
@@ -653,6 +678,64 @@ function OrdersPageContent() {
     return Array.from(set).sort();
   }, [orders]);
 
+  // Repeat Buyer & Past Return Intelligence by Normalized Phone
+  const phoneStatsMap = useMemo(() => {
+    const map = new Map<string, { count: number; delivered: number; returned: number }>();
+    orders.forEach((o) => {
+      const key = normalizePhoneKey(o.customerPhone);
+      if (!key || key.length < 7) return;
+      const cur = map.get(key) || { count: 0, delivered: 0, returned: 0 };
+      cur.count += 1;
+      if (o.status === 'delivered') cur.delivered += 1;
+      if (o.status === 'returned' || o.status === 'refused') cur.returned += 1;
+      map.set(key, cur);
+    });
+    return map;
+  }, [orders]);
+
+  // Moroccan City Volume & RTS (Return-to-Sender) Intelligence
+  const cityInsights = useMemo(() => {
+    const map = new Map<
+      string,
+      { city: string; count: number; revenue: number; delivered: number; returned: number; dispatched: number }
+    >();
+    orders.forEach((o) => {
+      const city = (o.shippingCity || 'Casablanca').trim();
+      const cur = map.get(city) || { city, count: 0, revenue: 0, delivered: 0, returned: 0, dispatched: 0 };
+      cur.count += 1;
+      cur.revenue += Number(o.total) || 0;
+      if (o.status === 'delivered') {
+        cur.delivered += 1;
+        cur.dispatched += 1;
+      } else if (o.status === 'returned' || o.status === 'refused') {
+        cur.returned += 1;
+        cur.dispatched += 1;
+      } else if (o.status === 'shipped') {
+        cur.dispatched += 1;
+      }
+      map.set(city, cur);
+    });
+    return Array.from(map.values())
+      .map((item) => ({
+        ...item,
+        returnRate: item.dispatched > 0 ? Math.round((item.returned / item.dispatched) * 100) : 0,
+      }))
+      .sort((a, b) => b.count - a.count);
+  }, [orders]);
+
+  // SLA Overdue Queue (>12h unconfirmed or pending)
+  const slaOverdueCount = useMemo(() => {
+    return orders.filter((o) => {
+      if (o.status !== 'pending' && o.status !== 'unconfirmed') return false;
+      const ageHrs = (nowMs - new Date(o.createdAt).getTime()) / (1000 * 60 * 60);
+      return ageHrs >= 12;
+    }).length;
+  }, [orders, nowMs]);
+
+  const callDeskQueue = useMemo(() => {
+    return orders.filter((o) => o.status === 'pending' || o.status === 'unconfirmed');
+  }, [orders]);
+
   // Tab counts
   const tabCounts = useMemo(() => {
     return {
@@ -698,6 +781,27 @@ function OrdersPageContent() {
         if (paid < total || total <= 0) return false;
       }
 
+      if (riskFilter !== 'ALL') {
+        const paid = Number(o.paidAmount) || 0;
+        const phoneKey = normalizePhoneKey(o.customerPhone);
+        const phoneStat = phoneKey ? phoneStatsMap.get(phoneKey) : undefined;
+        const phoneDigits = (o.customerPhone || '').replace(/[^0-9]/g, '');
+        const ageHrs = (nowMs - new Date(o.createdAt).getTime()) / (1000 * 60 * 60);
+
+        if (riskFilter === 'OVERDUE') {
+          if (!((o.status === 'pending' || o.status === 'unconfirmed') && ageHrs >= 12)) return false;
+        } else if (riskFilter === 'REPEAT') {
+          if (!phoneStat || phoneStat.count < 2) return false;
+        } else if (riskFilter === 'AT_RISK') {
+          const hasPastReturn = (phoneStat?.returned || 0) > 0;
+          const badPhone = phoneDigits.length < 9;
+          const isUnconfirmed = o.status === 'unconfirmed';
+          if (!(hasPastReturn || badPhone || isUnconfirmed)) return false;
+        } else if (riskFilter === 'SECURED') {
+          if (paid <= 0) return false;
+        }
+      }
+
       if (activeTab === 'ALL') return true;
       if (activeTab === 'TO_CONFIRM') return o.status === 'pending' || o.status === 'unconfirmed';
       if (activeTab === 'PENDING') return o.status === 'pending';
@@ -730,7 +834,7 @@ function OrdersPageContent() {
       return [...list].sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9));
     }
     return list;
-  }, [orders, search, activeTab, cityFilter, paymentFilter, sortBy]);
+  }, [orders, search, activeTab, cityFilter, paymentFilter, riskFilter, sortBy, phoneStatsMap, nowMs]);
 
   // Key Metrics & Rates
   const totalOrdersCount = orders.length;
@@ -899,23 +1003,30 @@ function OrdersPageContent() {
     const paid = Number(order.paidAmount) || 0;
     const total = Number(order.total) || 0;
     const phone = (order.customerPhone || '').replace(/[^0-9]/g, '');
+    const phoneStat = phoneStatsMap.get(normalizePhoneKey(order.customerPhone));
 
     if (paid >= total && total > 0) {
-      return { label: 'Client VIP', badge: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: ShieldCheck, desc: '100% Réglé • Risque 0%' };
+      return { label: 'Client VIP', badge: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25', icon: ShieldCheck, desc: '100% Réglé · Risque 0%' };
     }
     if (paid > 0) {
-      return { label: 'Acompte Sécurisé', badge: 'bg-teal-50 text-teal-800 border-teal-200', icon: ShieldCheck, desc: 'Acompte versé • Fiabilité 98%' };
+      return { label: 'Acompte Sécurisé', badge: 'bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/25', icon: ShieldCheck, desc: 'Acompte versé · Fiabilité 98%' };
+    }
+    if (phoneStat && phoneStat.delivered > 0) {
+      return { label: `Fidèle (${phoneStat.delivered} livr.)`, badge: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25', icon: UserCheck, desc: 'Historique de livraison vérifié' };
+    }
+    if (phoneStat && phoneStat.returned > 0) {
+      return { label: 'Risque Retour', badge: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25', icon: ShieldAlert, desc: `${phoneStat.returned} retour(s) passé(s) — demander acompte` };
     }
     if (order.status === 'processing' || order.status === 'confirmed') {
-      return { label: 'Confirmé', badge: 'bg-sky-50 text-sky-800 border-sky-200', icon: CheckCircle2, desc: 'Appel validé' };
+      return { label: 'Confirmé', badge: 'bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border-sky-500/25', icon: CheckCircle2, desc: 'Appel validé' };
     }
     if (phone.length < 9) {
-      return { label: 'N° Incomplet', badge: 'bg-rose-50 text-rose-800 border-rose-200', icon: ShieldAlert, desc: 'Téléphone à vérifier' };
+      return { label: 'N° Incomplet', badge: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25', icon: ShieldAlert, desc: 'Téléphone à vérifier' };
     }
     if (order.status === 'unconfirmed') {
-      return { label: 'Injoignable', badge: 'bg-amber-50 text-amber-800 border-amber-200', icon: AlertTriangle, desc: 'Tentative infructueuse' };
+      return { label: 'À relancer', badge: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/25', icon: AlertTriangle, desc: 'Tentative infructueuse' };
     }
-    return { label: 'Nouveau Prospect', badge: 'bg-slate-100 text-slate-700 border-slate-200', icon: User, desc: 'À confirmer' };
+    return { label: 'Nouveau Prospect', badge: 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.1]', icon: User, desc: 'À confirmer' };
   };
 
   // Bulk Selection Handlers
@@ -1077,9 +1188,9 @@ function OrdersPageContent() {
   // Complete Order Lifecycle Status Options (All 7 Options Always Accessible)
   const ALL_ORDER_STATUS_OPTIONS = [
     { value: 'pending', label: 'En attente', desc: 'Arrivée boutique', dot: 'bg-slate-400', group: 'Traitement & Confirmation' },
-    { value: 'unconfirmed', label: 'Non confirmé', desc: 'Appel / WhatsApp requis', dot: 'bg-amber-500', group: 'Traitement & Confirmation' },
+    { value: 'unconfirmed', label: 'Non confirmée', desc: 'Appel / WhatsApp requis', dot: 'bg-orange-500', group: 'Traitement & Confirmation' },
     { value: 'processing', label: 'En préparation', desc: 'Confirmée & flaconnage', dot: 'bg-[#0ea5e9]', group: 'Traitement & Confirmation' },
-    { value: 'shipped', label: 'En livraison', desc: 'Remis au transporteur', dot: 'bg-indigo-500', group: 'Expédition & Clôture' },
+    { value: 'shipped', label: 'En livraison', desc: 'Remis au transporteur', dot: 'bg-purple-500', group: 'Expédition & Clôture' },
     { value: 'delivered', label: 'Livrée & Encaissée', desc: 'Clôturée avec succès', dot: 'bg-emerald-500', group: 'Expédition & Clôture' },
     { value: 'refused', label: 'Refusée', desc: 'Refus client / annulée', dot: 'bg-rose-500', group: 'Incidents & Retours' },
     { value: 'returned', label: 'Retour colis', desc: 'Incident logistique', dot: 'bg-rose-600', group: 'Incidents & Retours' },
@@ -1095,70 +1206,58 @@ function OrdersPageContent() {
   };
 
   function ProfessionalStatusBadge({ status }: { status: string }) {
-    const configs: Record<string, { label: string; bg: string; dot: string; ping: string }> = {
-      pending: { 
-        label: 'En attente', 
-        bg: 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border border-slate-500/20', 
+    const configs: Record<string, { label: string; bg: string; dot: string }> = {
+      pending: {
+        label: 'En attente',
+        bg: 'bg-slate-100/90 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.09]',
         dot: 'bg-slate-400',
-        ping: 'bg-slate-400'
       },
-      unconfirmed: { 
-        label: 'Non confirmée', 
-        bg: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20', 
-        dot: 'bg-amber-500',
-        ping: 'bg-amber-400'
+      unconfirmed: {
+        label: 'Non confirmée',
+        bg: 'bg-orange-50/90 dark:bg-orange-500/12 text-orange-700 dark:text-orange-300 border border-orange-200/70 dark:border-orange-500/25',
+        dot: 'bg-orange-500',
       },
-      processing: { 
-        label: 'Confirmée / Prépa', 
-        bg: 'bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border border-sky-500/20', 
-        dot: 'bg-[#1D9BF0]',
-        ping: 'bg-sky-400'
+      processing: {
+        label: 'En prépa',
+        bg: 'bg-sky-50/90 dark:bg-sky-500/12 text-[#0284c7] dark:text-[#38bdf8] border border-sky-200/70 dark:border-sky-500/25',
+        dot: 'bg-[#0ea5e9]',
       },
-      confirmed: { 
-        label: 'Confirmée', 
-        bg: 'bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border border-sky-500/20', 
-        dot: 'bg-[#1D9BF0]',
-        ping: 'bg-sky-400'
+      confirmed: {
+        label: 'Confirmée',
+        bg: 'bg-sky-50/90 dark:bg-sky-500/12 text-[#0284c7] dark:text-[#38bdf8] border border-sky-200/70 dark:border-sky-500/25',
+        dot: 'bg-[#0ea5e9]',
       },
-      shipped: { 
-        label: 'En livraison', 
-        bg: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20', 
-        dot: 'bg-indigo-500',
-        ping: 'bg-indigo-400'
+      shipped: {
+        label: 'En livraison',
+        bg: 'bg-purple-50/90 dark:bg-purple-500/12 text-purple-700 dark:text-purple-300 border border-purple-200/70 dark:border-purple-500/25',
+        dot: 'bg-purple-500',
       },
-      delivered: { 
-        label: 'Livrée & Encaissée', 
-        bg: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shadow-[0_0_12px_rgba(16,185,129,0.12)]', 
+      delivered: {
+        label: 'Livrée & Encaissée',
+        bg: 'bg-emerald-50/90 dark:bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-500/25',
         dot: 'bg-emerald-500',
-        ping: 'bg-emerald-400'
       },
-      refused: { 
-        label: 'Refusée', 
-        bg: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20', 
+      refused: {
+        label: 'Refusée',
+        bg: 'bg-rose-50/90 dark:bg-rose-500/12 text-rose-700 dark:text-rose-400 border border-rose-200/70 dark:border-rose-500/25',
         dot: 'bg-rose-500',
-        ping: 'bg-rose-400'
       },
-      returned: { 
-        label: 'Retour Colis', 
-        bg: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20', 
-        dot: 'bg-rose-500',
-        ping: 'bg-rose-400'
+      returned: {
+        label: 'Retour colis',
+        bg: 'bg-rose-50/90 dark:bg-rose-500/12 text-rose-700 dark:text-rose-400 border border-rose-200/70 dark:border-rose-500/25',
+        dot: 'bg-rose-600',
       },
     };
 
     const config = configs[status] || {
       label: STATUS_LABELS[status] || status,
-      bg: 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border border-slate-500/20',
+      bg: 'bg-slate-100/90 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.09]',
       dot: 'bg-slate-400',
-      ping: 'bg-slate-400'
     };
 
     return (
-      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-bold whitespace-nowrap backdrop-blur-xs transition-all ${config.bg}`}>
-        <span className="relative flex h-1.5 w-1.5">
-          <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${config.ping}`} />
-          <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${config.dot}`} />
-        </span>
+      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold whitespace-nowrap transition-colors ${config.bg}`}>
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${config.dot}`} />
         <span>{config.label}</span>
       </span>
     );
@@ -1167,7 +1266,7 @@ function OrdersPageContent() {
   const getDisplayStatusBadgeLabel = (status: string, profile: string) => {
     if (profile === 'CONFIRMATION') {
       if (status === 'processing' || status === 'confirmed') return 'Confirmée';
-      if (status === 'unconfirmed') return 'Non confirmé';
+      if (status === 'unconfirmed') return 'Non confirmée';
       if (status === 'pending') return 'En attente';
       return STATUS_LABELS[status] || status;
     }
@@ -1188,58 +1287,151 @@ function OrdersPageContent() {
     return STATUS_LABELS[status] || status;
   };
 
+  const deliveryPctNum = Math.min(100, Math.max(0, Number(tauxLivraisonExpedie) || 0));
+  const confirmPctNum = Math.min(100, Math.max(0, Number(tauxConfirmation) || 0));
+  const outerCirc = 2 * Math.PI * 24;
+  const innerCirc = 2 * Math.PI * 17;
+  const topFiveCities = cityInsights.slice(0, 5);
+  const maxCityCount = Math.max(1, ...topFiveCities.map((c) => c.count));
+  const securedOrdersCount = financialEstimations.countWithAdvance + financialEstimations.countPaid100;
+  const hasActiveFilters =
+    Boolean(search) ||
+    cityFilter !== 'ALL' ||
+    paymentFilter !== 'ALL' ||
+    riskFilter !== 'ALL' ||
+    activeTab !== 'ALL' ||
+    sortBy !== 'DATE_DESC';
+
+  const handleBatchMarkShippedFromModal = async (ids: string[]) => {
+    if (ids.length === 0) return;
+    setIsBulkProcessing(true);
+    try {
+      await Promise.all(
+        ids.map((id) =>
+          handleStatusChange(id, 'shipped', {
+            customNote: 'Remis au transporteur depuis le Bordereau Atelier',
+          })
+        )
+      );
+      setSelectedOrderIds([]);
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
   return (
-    <div className="max-w-[1600px] mx-auto space-y-6 pb-12 font-sans text-slate-900 dark:text-slate-100">
-      
-      {/* ── 1. REFINED EXECUTIVE HEADER ───────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80 dark:border-white/[0.06]">
+    <div className="max-w-[1680px] mx-auto space-y-5 pb-16 text-slate-900 dark:text-slate-100">
+
+      {/* ── 1. ARCHITECTURAL EDITORIAL HEADER & COMMAND CLUSTER ─────── */}
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 pb-3 border-b border-slate-200/80 dark:border-white/[0.07]">
         <div>
-          <div className="flex items-center gap-x-2 gap-y-0.5 mb-1.5 flex-wrap text-[11px] font-semibold tracking-[0.1em] uppercase text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-x-2.5 gap-y-1 mb-1 flex-wrap text-[10.5px] font-bold tracking-[0.14em] uppercase text-slate-500 dark:text-slate-400">
             <span>NAY PARFUMS · COMMANDES &amp; LOGISTIQUE</span>
-            <span className="hidden sm:inline text-slate-300 dark:text-slate-700">·</span>
-            <span className="inline-flex items-center gap-1.5 normal-case tracking-normal font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+            <span className="hidden sm:inline text-slate-300 dark:text-slate-700">/</span>
+            <span className="inline-flex items-center gap-1.5 normal-case tracking-normal font-semibold text-emerald-700 dark:text-emerald-400">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
               {orders.length} commandes
             </span>
+            {slaOverdueCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setWorkspaceMode('REGISTRY');
+                  setRiskFilter('OVERDUE');
+                  setActiveTab('TO_CONFIRM');
+                }}
+                className="inline-flex items-center gap-1.5 normal-case tracking-normal px-2 py-0.5 rounded-md bg-rose-500/10 border border-rose-500/25 text-rose-700 dark:text-rose-400 font-semibold hover:bg-rose-500/15 transition-colors cursor-pointer"
+              >
+                <Clock size={11} />
+                <span>{slaOverdueCount} en attente &gt;12h</span>
+              </button>
+            )}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-950 dark:text-white leading-tight">
             Commandes &amp; Expéditions
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium mt-0.5">
-            Validation téléphonique des commandes, suivi logistique et encaissements COD en temps réel.
+          <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
+            Confirmation COD, préparation flacons en atelier, suivi transporteurs et encaissements.
           </p>
         </div>
 
-        {/* Global Action Cluster */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
-          <div className="grid grid-cols-2 sm:flex items-center gap-2">
+        {/* Action Cluster */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Mode Switcher: Registre vs Poste d'Appel */}
+          <div className="h-9 inline-flex items-center p-1 rounded-xl bg-slate-100/90 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.08] text-xs">
             <button
               type="button"
-              onClick={fetchOrders}
-              disabled={isLoading}
-              className="h-10 sm:h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-white hover:bg-slate-50 dark:bg-[#14151f] dark:hover:bg-[#1a1b28] border border-slate-200/90 dark:border-white/[0.08] text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs transition-all cursor-pointer active:scale-95"
-              title="Actualiser les commandes"
+              onClick={() => setWorkspaceMode('REGISTRY')}
+              className={`h-7 px-3 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                workspaceMode === 'REGISTRY'
+                  ? 'bg-white dark:bg-[#141c2e] text-slate-950 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
-              <RefreshCw size={13} className={isLoading ? 'animate-spin text-[#0ea5e9]' : 'text-slate-500 dark:text-slate-400'} />
-              <span>Actualiser</span>
+              <LayoutList size={13} className={workspaceMode === 'REGISTRY' ? 'text-[#0ea5e9]' : ''} />
+              <span>Registre</span>
             </button>
-
             <button
               type="button"
-              onClick={handleExportOrdersCSV}
-              className="h-10 sm:h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-white hover:bg-slate-50 dark:bg-[#14151f] dark:hover:bg-[#1a1b28] border border-slate-200/90 dark:border-white/[0.08] text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs transition-all cursor-pointer active:scale-95"
-              title="Exporter en fichier CSV Excel"
+              onClick={() => setWorkspaceMode('CALL_DESK')}
+              className={`h-7 px-3 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                workspaceMode === 'CALL_DESK'
+                  ? 'bg-white dark:bg-[#141c2e] text-slate-950 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
-              <FileSpreadsheet size={13} className="text-[#0ea5e9]" />
-              <span>Export CSV</span>
+              <Headphones size={13} className={workspaceMode === 'CALL_DESK' ? 'text-[#0ea5e9]' : ''} />
+              <span>Poste d&apos;Appel</span>
+              {callDeskQueue.length > 0 && (
+                <span className="tabular-nums text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                  {callDeskQueue.length}
+                </span>
+              )}
             </button>
           </div>
 
-          <div className="h-10 sm:h-9 grid grid-cols-2 sm:flex items-center p-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] text-xs w-full sm:w-auto">
+          {/* Atelier Pick List & Carrier Manifest */}
+          <button
+            type="button"
+            onClick={() => setShowPickListModal(true)}
+            className="h-9 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-[#0ea5e9] dark:hover:bg-[#0284c7] text-white text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
+            title="Feuille de prélèvement flacons & Manifeste transporteur"
+          >
+            <ClipboardList size={13} />
+            <span>Préparation Atelier</span>
+            {tabCounts.PROCESSING > 0 && (
+              <span className="tabular-nums text-[10px] px-1.5 py-0.2 rounded-md bg-white/15">
+                {tabCounts.PROCESSING}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportOrdersCSV}
+            className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-white hover:bg-slate-50 dark:bg-[#0b0f18] dark:hover:bg-[#121826] border border-slate-200/90 dark:border-white/[0.08] text-xs font-semibold text-slate-700 dark:text-slate-300 transition-all cursor-pointer"
+            title="Exporter en CSV Excel"
+          >
+            <FileSpreadsheet size={13} className="text-[#0ea5e9]" />
+            <span className="hidden sm:inline">CSV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={fetchOrders}
+            disabled={isLoading}
+            className="h-9 w-9 inline-flex items-center justify-center rounded-xl bg-white hover:bg-slate-50 dark:bg-[#0b0f18] dark:hover:bg-[#121826] border border-slate-200/90 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
+            title="Actualiser les commandes"
+          >
+            <RefreshCw size={13} className={isLoading ? 'animate-spin text-[#0ea5e9]' : ''} />
+          </button>
+
+          {/* Opérations vs Trésorerie Toggle */}
+          <div className="h-9 inline-flex items-center p-1 rounded-xl bg-slate-100/90 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.08] text-xs">
             <button
               type="button"
               onClick={() => setExecutiveView('OPERATIONAL')}
-              className={`relative h-8 sm:h-7 px-3.5 rounded-lg transition-colors cursor-pointer text-xs font-bold flex items-center justify-center ${
+              className={`relative h-7 px-3 rounded-lg transition-colors cursor-pointer font-bold flex items-center ${
                 executiveView === 'OPERATIONAL'
                   ? 'text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1258,7 +1450,7 @@ function OrdersPageContent() {
             <button
               type="button"
               onClick={() => setExecutiveView('FINANCIAL')}
-              className={`relative h-8 sm:h-7 px-3.5 rounded-lg transition-colors cursor-pointer text-xs font-bold flex items-center justify-center ${
+              className={`relative h-7 px-3 rounded-lg transition-colors cursor-pointer font-bold flex items-center ${
                 executiveView === 'FINANCIAL'
                   ? 'text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1278,309 +1470,310 @@ function OrdersPageContent() {
         </div>
       </div>
 
-      {/* ── 2. EXECUTIVE METRIC KPI CARDS (MATCHING FIRST PAGE DASHBOARD) ──── */}
+      {/* ── 2. UNIFIED 4-COLUMN EXECUTIVE LEDGER (OPERATIONAL / TREASURY) ── */}
       {executiveView === 'OPERATIONAL' ? (
-        <div className="space-y-4">
-          <div className="nay-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Card 1: Total Commandes - Maison Obsidian Lead Card */}
+        <div className="bg-white dark:bg-[#0b0f18] rounded-2xl border border-slate-200/85 dark:border-white/[0.08] shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 dark:divide-white/[0.07]">
+            {/* Col 1: Volume & CA Brut (Cerulean Lead Accent) */}
             <div
-              onClick={() => setActiveTab('ALL')}
-              className="nay-hero-shine nay-card-lift bg-[#0b1322] dark:bg-[#0f172a] rounded-2xl p-5 sm:p-6 text-white border border-slate-800/90 dark:border-sky-500/20 shadow-md relative overflow-hidden flex flex-col justify-between min-h-[180px] hover:border-sky-500/40 transition-all cursor-pointer group"
+              onClick={() => {
+                setWorkspaceMode('REGISTRY');
+                setActiveTab('ALL');
+              }}
+              className="p-5 border-t-[3px] border-t-[#0ea5e9] flex flex-col justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors cursor-pointer"
             >
-              <div>
-                <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-white/[0.08] border border-white/[0.12] text-sky-300 flex items-center justify-center shrink-0">
-                      <ShoppingBag size={17} strokeWidth={2} />
-                    </div>
-                    <div>
-                      <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300 leading-tight">
-                        TOTAL COMMANDES
-                      </h3>
-                      <p className="text-[11px] text-slate-400 font-normal leading-tight mt-0.5">
-                        Flux global boutique e-commerce
-                      </p>
-                    </div>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/[0.08] text-emerald-300 border border-white/[0.12] shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    Direct
-                  </span>
-                </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                  FLUX GLOBAL &amp; CA BRUT
+                </span>
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border border-sky-500/20 tabular-nums">
+                  Moy. {formatMAD(averageOrderValue)}
+                </span>
+              </div>
 
-                <div className="flex items-baseline justify-between gap-1.5 mt-3 mb-1">
-                  <div className="text-xl sm:text-2xl font-bold tracking-tight text-white tabular-nums">
-                    {orders.length}
-                    <span className="text-xs font-medium text-slate-400 ml-1.5">colis</span>
-                  </div>
-                  <span className="inline-flex items-center gap-0.5 text-xs font-semibold px-2 py-0.5 rounded-full bg-white/[0.08] text-sky-300 border border-white/[0.12] shrink-0 tabular-nums">
-                    Panier : {formatMAD(averageOrderValue)}
-                  </span>
+              <div>
+                <div className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-950 dark:text-white tabular-nums leading-none">
+                  {formatMAD(totalRevenue)}
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 flex items-center gap-2">
+                  <strong className="text-slate-800 dark:text-slate-200 font-semibold tabular-nums">{orders.length} colis</strong>
+                  <span>·</span>
+                  <span>Encaissé : <strong className="text-emerald-600 dark:text-emerald-400 font-semibold tabular-nums">{formatMAD(deliveredRevenue)}</strong></span>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400 mt-3 gap-1">
-                <span>Valeur brute : <strong className="text-white font-semibold tabular-nums">{formatMAD(totalRevenue)}</strong></span>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-white bg-white/[0.1] group-hover:bg-white/[0.18] border border-white/[0.15] px-2.5 py-1 rounded-lg transition-colors">
-                  <span>Tout voir</span>
-                  <ArrowRight size={12} />
-                </span>
+              {/* Clean 5-Segment Proportional Bar */}
+              <div className="space-y-1">
+                <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden flex gap-0.5">
+                  {totalOrdersCount > 0 && (
+                    <>
+                      {tabCounts.DELIVERED > 0 && (
+                        <div className="h-full bg-emerald-500" style={{ width: `${(tabCounts.DELIVERED / totalOrdersCount) * 100}%` }} />
+                      )}
+                      {tabCounts.SHIPPED > 0 && (
+                        <div className="h-full bg-purple-500" style={{ width: `${(tabCounts.SHIPPED / totalOrdersCount) * 100}%` }} />
+                      )}
+                      {tabCounts.PROCESSING > 0 && (
+                        <div className="h-full bg-[#0ea5e9]" style={{ width: `${(tabCounts.PROCESSING / totalOrdersCount) * 100}%` }} />
+                      )}
+                      {tabCounts.UNCONFIRMED > 0 && (
+                        <div className="h-full bg-orange-500" style={{ width: `${(tabCounts.UNCONFIRMED / totalOrdersCount) * 100}%` }} />
+                      )}
+                      {tabCounts.PENDING > 0 && (
+                        <div className="h-full bg-slate-400 dark:bg-slate-500" style={{ width: `${(tabCounts.PENDING / totalOrdersCount) * 100}%` }} />
+                      )}
+                      {tabCounts.ISSUES > 0 && (
+                        <div className="h-full bg-rose-500" style={{ width: `${(tabCounts.ISSUES / totalOrdersCount) * 100}%` }} />
+                      )}
+                    </>
+                  )}
+                </div>
+                <div className="flex items-center justify-between text-[10.5px] text-slate-400 dark:text-slate-500">
+                  <span>{tabCounts.DELIVERED} livrées</span>
+                  <span>{tabCounts.SHIPPED} en transit</span>
+                </div>
               </div>
             </div>
 
-            {/* Card 2: À Confirmer & Préparer */}
-            <div
-              onClick={() => setActiveTab('TO_CONFIRM')}
-              className="nay-card-lift bg-white dark:bg-[#1c1c20] rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-[#2c2c34] shadow-xs flex flex-col justify-between min-h-[180px] hover:border-amber-300 dark:hover:border-amber-500/40 transition-all cursor-pointer group"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 shadow-xs">
-                      <Clock size={17} strokeWidth={2} />
-                    </div>
-                    <div>
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 leading-tight">
-                        À CONFIRMER &amp; PRÉPARER
-                      </h3>
-                      <p className="text-[11px] text-slate-500 dark:text-zinc-400 font-normal leading-tight mt-0.5">
-                        Traitement prioritaire
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-500/20 shrink-0">
-                    Prioritaire
-                  </span>
-                </div>
+            {/* Col 2: File Prioritaire + Top 5 Villes Mini Sparkline */}
+            <div className="p-5 flex flex-col justify-between gap-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                  FILE PRIORITAIRE &amp; VILLES
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceMode('CALL_DESK')}
+                  className="text-[11px] font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline flex items-center gap-0.5 cursor-pointer"
+                >
+                  <span>Appeler</span>
+                  <ArrowRight size={11} />
+                </button>
+              </div>
 
-                <div className="flex items-baseline justify-between gap-2 mt-3 mb-1">
-                  <div className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums">
+              <div className="flex items-end justify-between gap-3">
+                <div>
+                  <div className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-950 dark:text-white tabular-nums leading-none">
                     {tabCounts.TO_CONFIRM_COMBINED + tabCounts.PROCESSING}
-                    <span className="text-xs font-normal text-slate-400 ml-1.5">colis</span>
+                    <span className="text-xs font-medium text-slate-400 ml-1.5">actifs</span>
                   </div>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200/80 dark:border-amber-500/20">
-                    {tabCounts.TO_CONFIRM_COMBINED} à appeler
-                  </span>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 tabular-nums">
+                    <strong className="text-orange-600 dark:text-orange-400 font-semibold">{tabCounts.UNCONFIRMED}</strong> non confirmées ·{' '}
+                    <strong className="text-[#0284c7] dark:text-[#38bdf8] font-semibold">{tabCounts.PROCESSING}</strong> en prépa
+                  </div>
+                </div>
+
+                {/* Top 5 Moroccan Cities Mini Vertical Bar Sparkline */}
+                <div className="flex items-end gap-1.5 h-10 shrink-0" title="Top 5 villes par volume">
+                  {topFiveCities.map((c) => {
+                    const heightPct = Math.max(22, Math.round((c.count / maxCityCount) * 100));
+                    return (
+                      <button
+                        key={c.city}
+                        type="button"
+                        onClick={() => {
+                          setWorkspaceMode('REGISTRY');
+                          setCityFilter(cityFilter === c.city ? 'ALL' : c.city);
+                        }}
+                        title={`${c.city} : ${c.count} colis (${c.returnRate}% retour)`}
+                        className="group/bar flex flex-col items-center gap-0.5 cursor-pointer"
+                      >
+                        <span
+                          className={`w-2.5 rounded-t-xs transition-all ${
+                            cityFilter === c.city
+                              ? 'bg-[#0ea5e9]'
+                              : 'bg-sky-500/35 dark:bg-sky-400/35 group-hover/bar:bg-[#0ea5e9]'
+                          }`}
+                          style={{ height: `${Math.round((heightPct / 100) * 32)}px` }}
+                        />
+                        <span className="text-[8.5px] tabular-nums uppercase text-slate-400 dark:text-slate-500 leading-none">
+                          {c.city.slice(0, 3)}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-[#2c2c34] flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 mt-3 gap-2">
-                <span className="truncate">
-                  <strong className="text-amber-600 dark:text-amber-400 font-semibold">{tabCounts.PENDING}</strong> attente • <strong className="text-[#0284C7] dark:text-[#38BDF8] font-semibold">{tabCounts.PROCESSING}</strong> prépa
-                </span>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0284C7] dark:text-[#38BDF8] group-hover:translate-x-0.5 transition-transform">
-                  <span>Traiter</span>
-                  <ArrowRight size={12} />
-                </span>
+              <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-white/[0.05]">
+                <span>{uniqueCities.length} villes marocaines</span>
+                <button
+                  type="button"
+                  onClick={() => setShowCityInsights((v) => !v)}
+                  className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0ea5e9] transition-colors cursor-pointer"
+                >
+                  {showCityInsights ? 'Masquer villes' : 'Analyse villes →'}
+                </button>
               </div>
             </div>
 
-            {/* Card 3: En Acheminement */}
-            <div
-              onClick={() => setActiveTab('SHIPPED')}
-              className="nay-card-lift bg-white dark:bg-[#1c1c20] rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-[#2c2c34] shadow-xs flex flex-col justify-between min-h-[180px] hover:border-sky-300 dark:hover:border-sky-500/40 transition-all cursor-pointer group"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-500/10 border border-sky-200/80 dark:border-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 shadow-xs">
-                      <Truck size={17} strokeWidth={2} />
-                    </div>
-                    <div>
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 leading-tight">
-                        EN ACHEMINEMENT
-                      </h3>
-                      <p className="text-[11px] text-slate-500 dark:text-zinc-400 font-normal leading-tight mt-0.5">
-                        Expédiés par transporteur
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-semibold text-sky-700 dark:text-sky-400 bg-sky-50 dark:bg-sky-500/10 px-2 py-0.5 rounded-full border border-sky-200 dark:border-sky-500/20 shrink-0">
-                    En cours
-                  </span>
-                </div>
-
-                <div className="flex items-baseline justify-between gap-2 mt-3 mb-1">
-                  <div className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums">
-                    {tabCounts.SHIPPED}
-                    <span className="text-xs font-normal text-slate-400 ml-1.5">colis</span>
-                  </div>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400 border border-sky-200/80 dark:border-sky-500/20">
-                    {totalOrdersCount > 0 ? Math.round((tabCounts.SHIPPED / totalOrdersCount) * 100) : 0}% du flux
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 dark:border-[#2c2c34] flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 mt-3 gap-2">
-                <span className="truncate">
-                  Créances COD : <strong className="text-slate-900 dark:text-white font-semibold tabular-nums">{formatMAD(financialEstimations.remainingToCollectShippedGross)}</strong>
+            {/* Col 3: Performance COD (Dual-Arc SVG Cockpit Ring) */}
+            <div className="p-5 flex flex-col justify-between gap-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                  PERFORMANCE COD
                 </span>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0284C7] dark:text-[#38BDF8] group-hover:translate-x-0.5 transition-transform">
-                  <span>Suivre</span>
-                  <ArrowRight size={12} />
+                <span className="text-[10.5px] tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
+                  {deliveredCount}/{dispatchedCount || totalOrdersCount} envois
                 </span>
               </div>
-            </div>
 
-            {/* Card 4: Livrées & Clôturées */}
-            <div
-              onClick={() => setActiveTab('DELIVERED')}
-              className="nay-card-lift bg-white dark:bg-[#1c1c20] rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-[#2c2c34] shadow-xs flex flex-col justify-between min-h-[180px] hover:border-emerald-300 dark:hover:border-emerald-500/40 transition-all cursor-pointer group"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-xs">
-                      <CheckCircle2 size={17} strokeWidth={2} />
-                    </div>
-                    <div>
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 leading-tight">
-                        LIVRÉES &amp; CLÔTURÉES
-                      </h3>
-                      <p className="text-[11px] text-slate-500 dark:text-zinc-400 font-normal leading-tight mt-0.5">
-                        Encaissements effectifs
-                      </p>
-                    </div>
+              <div className="flex items-center gap-4">
+                <div className="relative w-14 h-14 shrink-0">
+                  <svg viewBox="0 0 60 60" className="w-14 h-14 -rotate-90">
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="currentColor" strokeWidth="4.5" className="text-slate-100 dark:text-white/[0.07]" />
+                    <circle
+                      cx="30"
+                      cy="30"
+                      r="24"
+                      fill="none"
+                      stroke="#10b981"
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                      strokeDasharray={outerCirc}
+                      strokeDashoffset={outerCirc - (outerCirc * deliveryPctNum) / 100}
+                    />
+                    <circle cx="30" cy="30" r="17" fill="none" stroke="currentColor" strokeWidth="4" className="text-slate-100 dark:text-white/[0.07]" />
+                    <circle
+                      cx="30"
+                      cy="30"
+                      r="17"
+                      fill="none"
+                      stroke="#0ea5e9"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      strokeDasharray={innerCirc}
+                      strokeDashoffset={innerCirc - (innerCirc * confirmPctNum) / 100}
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-slate-900 dark:text-white tabular-nums">
+                    {Math.round(deliveryPctNum)}%
                   </div>
-                  <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-500/20 shrink-0">
-                    {tauxLivraison}%
-                  </span>
                 </div>
 
-                <div className="flex items-baseline justify-between gap-2 mt-3 mb-1">
-                  <div className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums">
-                    {tabCounts.DELIVERED}
-                    <span className="text-xs font-normal text-slate-400 ml-1.5">colis</span>
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                      Livraison
+                    </span>
+                    <span className="font-bold text-slate-950 dark:text-white tabular-nums">
+                      {tauxLivraisonExpedie}%
+                    </span>
                   </div>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-500/20">
-                    ✓ Encaissé
-                  </span>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
+                      <span className="w-2 h-2 rounded-full bg-[#0ea5e9]" />
+                      Confirmation
+                    </span>
+                    <span className="font-bold text-slate-950 dark:text-white tabular-nums">
+                      {tauxConfirmation}%
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-[#2c2c34] flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 mt-3 gap-2">
-                <span className="truncate">
-                  Encaissé net : <strong className="text-emerald-600 dark:text-emerald-400 font-semibold tabular-nums">{formatMAD(deliveredRevenue)}</strong>
-                </span>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 group-hover:translate-x-0.5 transition-transform">
-                  <span>Détails</span>
-                  <ArrowRight size={12} />
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* ── 2B. 4 OPERATIONAL RATIO BARS (DASHBOARD DNA) ─────────── */}
-          <div className="nay-stagger grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Confirmation Rate */}
-            <div className="nay-card-lift rounded-xl p-4 bg-white dark:bg-[#1C2025] border border-slate-200 dark:border-[#2A3038] shadow-xs flex flex-col justify-between">
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-400 flex items-center gap-1.5 text-[11px]">
-                  <span className="w-5 h-5 rounded-md bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                    <CheckCircle2 size={12} strokeWidth={2.2} />
-                  </span>
-                  CONFIRMATION
-                </span>
-                <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold text-sm">{tauxConfirmation}%</span>
-              </div>
-              <div className="w-full bg-slate-100 dark:bg-[#23282E] h-1.5 rounded-full overflow-hidden my-2">
-                <div className="nay-progress-fill bg-emerald-600 dark:bg-emerald-400 h-full rounded-full transition-all duration-300" style={{ width: `${tauxConfirmation}%` }} />
-              </div>
-              <div className="text-xs text-slate-500 dark:text-zinc-400 flex items-center justify-between pt-1">
-                <span><strong className="text-slate-800 dark:text-slate-200 font-semibold">{confirmedCount}</strong> validées sur {totalOrdersCount}</span>
-                <span className="text-[10px] text-amber-700 dark:text-amber-400 font-medium px-1.5 py-0.2 rounded bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20">
-                  {unconfirmedCount} à relancer
+              <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-white/[0.05]">
+                <span className="tabular-nums">{confirmedCount} validées sur {totalOrdersCount}</span>
+                <span className="text-slate-700 dark:text-slate-300 font-semibold tabular-nums">
+                  {tabCounts.SHIPPED} en transit
                 </span>
               </div>
             </div>
 
-            {/* Delivery Rate */}
-            <div className="nay-card-lift rounded-xl p-4 bg-white dark:bg-[#1C2025] border border-slate-200 dark:border-[#2A3038] shadow-xs flex flex-col justify-between">
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-400 flex items-center gap-1.5 text-[11px]">
-                  <span className="w-5 h-5 rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                    <Truck size={12} strokeWidth={2.2} />
-                  </span>
-                  TAUX LIVRAISON
+            {/* Col 4: Santé RTS (Retours) & Sécurisation Acomptes */}
+            <div className="p-5 flex flex-col justify-between gap-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                  RETOURS (RTS) &amp; ACOMPTES
                 </span>
-                <span className="font-mono text-indigo-600 dark:text-indigo-400 font-bold text-sm">{tauxLivraisonExpedie}%</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWorkspaceMode('REGISTRY');
+                    setActiveTab('ISSUES');
+                  }}
+                  className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 cursor-pointer hover:bg-rose-500/15 tabular-nums"
+                >
+                  {tauxRetour}% RTS
+                </button>
               </div>
-              <div className="w-full bg-slate-100 dark:bg-[#23282E] h-1.5 rounded-full overflow-hidden my-2">
-                <div className="nay-progress-fill bg-indigo-600 dark:bg-indigo-400 h-full rounded-full transition-all duration-300" style={{ width: `${tauxLivraisonExpedie}%` }} />
-              </div>
-              <div className="text-xs text-slate-500 dark:text-zinc-400 flex items-center justify-between pt-1">
-                <span><strong className="text-slate-800 dark:text-slate-200 font-semibold">{deliveredCount}</strong> colis encaissés</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200 font-mono text-[11px]">{formatMAD(deliveredRevenue)}</span>
-              </div>
-            </div>
 
-            {/* Return Rate */}
-            <div className="nay-card-lift rounded-xl p-4 bg-white dark:bg-[#1C2025] border border-slate-200 dark:border-[#2A3038] shadow-xs flex flex-col justify-between">
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-400 flex items-center gap-1.5 text-[11px]">
-                  <span className="w-5 h-5 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-                    <RotateCcw size={12} strokeWidth={2.2} />
-                  </span>
-                  TAUX DE RETOUR
-                </span>
-                <span className="font-mono text-rose-600 dark:text-rose-400 font-bold text-sm">{tauxRetour}%</span>
-              </div>
-              <div className="w-full bg-slate-100 dark:bg-[#23282E] h-1.5 rounded-full overflow-hidden my-2">
-                <div className="nay-progress-fill bg-rose-600 dark:bg-rose-400 h-full rounded-full transition-all duration-300" style={{ width: `${tauxRetour}%` }} />
-              </div>
-              <div className="text-xs text-slate-500 dark:text-zinc-400 flex items-center justify-between pt-1">
-                <span><strong className="text-slate-800 dark:text-slate-200 font-semibold">{returnedCount}</strong> retours</span>
-                <span className="text-[10px] text-slate-400 font-normal">{tauxRetourExpedie}% des envois</span>
-              </div>
-            </div>
-
-            {/* Advance Payments / Prepaid */}
-            <div className="nay-card-lift rounded-xl p-4 bg-white dark:bg-[#1C2025] border border-slate-200 dark:border-[#2A3038] shadow-xs flex flex-col justify-between">
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-400 flex items-center gap-1.5 text-[11px]">
-                  <span className="w-5 h-5 rounded-md bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-[#38bdf8] flex items-center justify-center shrink-0">
-                    <CreditCard size={12} strokeWidth={2.2} />
-                  </span>
-                  ACOMPTES &amp; RÉGLÉS
-                </span>
-                <span className="font-mono text-[#0284c7] dark:text-[#38bdf8] font-bold text-sm">
-                  {totalOrdersCount > 0 ? Math.round(((financialEstimations.countWithAdvance + financialEstimations.countPaid100) / totalOrdersCount) * 100) : 0}%
-                </span>
-              </div>
-              <div className="w-full bg-slate-100 dark:bg-[#23282E] h-1.5 rounded-full overflow-hidden my-2">
+              <div className="grid grid-cols-2 gap-3">
                 <div
-                  className="nay-progress-fill bg-[#0ea5e9] dark:bg-[#38bdf8] h-full rounded-full transition-all duration-300"
-                  style={{ width: `${totalOrdersCount > 0 ? Math.min(100, Math.round(((financialEstimations.countWithAdvance + financialEstimations.countPaid100) / totalOrdersCount) * 100)) : 0}%` }}
-                />
+                  onClick={() => {
+                    setWorkspaceMode('REGISTRY');
+                    setActiveTab('ISSUES');
+                  }}
+                  className="cursor-pointer group/rts"
+                >
+                  <div className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 tabular-nums leading-none">
+                    {returnedCount}
+                    <span className="text-xs font-medium text-slate-400 ml-1">retours</span>
+                  </div>
+                  <div className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                    {formatMAD(pipelineTotals.issuesRevenue)}
+                  </div>
+                </div>
+
+                <div
+                  onClick={() => {
+                    setWorkspaceMode('REGISTRY');
+                    setRiskFilter(riskFilter === 'SECURED' ? 'ALL' : 'SECURED');
+                  }}
+                  className="cursor-pointer border-l border-slate-200/70 dark:border-white/[0.06] pl-3"
+                >
+                  <div className="text-2xl font-extrabold text-[#0284c7] dark:text-[#38bdf8] tabular-nums leading-none">
+                    {securedOrdersCount}
+                    <span className="text-xs font-medium text-slate-400 ml-1">sécur.</span>
+                  </div>
+                  <div className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                    {formatMAD(financialEstimations.advancesOnActiveOrders)}
+                  </div>
+                </div>
               </div>
-              <div className="text-xs text-slate-500 dark:text-zinc-400 flex items-center justify-between pt-1">
-                <span><strong className="text-slate-800 dark:text-slate-200 font-semibold">{financialEstimations.countWithAdvance + financialEstimations.countPaid100}</strong> sécurisées</span>
-                <span className="font-semibold text-[#0284c7] dark:text-[#38bdf8] font-mono text-[11px]">{formatMAD(financialEstimations.advancesOnActiveOrders)}</span>
+
+              <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-white/[0.05]">
+                <span className="tabular-nums">{tauxRetourExpedie}% des colis expédiés</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
+                  Créances : {formatMAD(financialEstimations.remainingToCollectShippedGross)}
+                </span>
               </div>
             </div>
           </div>
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs">
-            <div className="text-slate-600 dark:text-slate-400 font-medium">
-              Frais de livraison : <strong className="text-slate-900 dark:text-white font-bold">{shippingFeePerOrder} MAD</strong> / colis
+          {/* Treasury Controls Ribbon */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
+            <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400 font-medium">
+              <span>Coût transporteur / colis :</span>
+              <input
+                type="number"
+                min={0}
+                max={200}
+                value={shippingFeePerOrder}
+                onChange={(e) => setShippingFeePerOrder(Math.max(0, Number(e.target.value) || 0))}
+                className="w-16 px-2 py-1 rounded-lg bg-white dark:bg-[#0b0f18] border border-slate-200/90 dark:border-white/[0.1] tabular-nums font-bold text-slate-900 dark:text-white text-center focus:outline-none focus:border-[#0ea5e9]"
+              />
+              <span className="tabular-nums font-semibold text-slate-700 dark:text-slate-300">MAD</span>
             </div>
-            <div className="flex items-center p-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] text-xs">
+
+            <div className="flex items-center p-1 rounded-xl bg-slate-100/90 dark:bg-[#070a11] border border-slate-200/80 dark:border-white/[0.08] text-xs">
               <button
                 type="button"
                 onClick={() => setEstimationMode('NET')}
-                className={`relative px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer font-bold ${
+                className={`relative px-3 py-1 rounded-lg transition-colors cursor-pointer font-bold ${
                   estimationMode === 'NET'
-                    ? 'text-slate-900 dark:text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'text-slate-950 dark:text-white'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {estimationMode === 'NET' && (
                   <motion.span
                     layoutId="orders-estimation-mode-pill"
                     transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                    className="absolute inset-0 rounded-lg bg-white dark:bg-[#1b2234] shadow-xs"
+                    className="absolute inset-0 rounded-lg bg-white dark:bg-[#141c2e] shadow-xs"
                   />
                 )}
                 <span className="relative z-10">Vue Nette (-{shippingFeePerOrder} DH)</span>
@@ -1588,17 +1781,17 @@ function OrdersPageContent() {
               <button
                 type="button"
                 onClick={() => setEstimationMode('BRUT')}
-                className={`relative px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer font-bold ${
+                className={`relative px-3 py-1 rounded-lg transition-colors cursor-pointer font-bold ${
                   estimationMode === 'BRUT'
-                    ? 'text-slate-900 dark:text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'text-slate-950 dark:text-white'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {estimationMode === 'BRUT' && (
                   <motion.span
                     layoutId="orders-estimation-mode-pill"
                     transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                    className="absolute inset-0 rounded-lg bg-white dark:bg-[#1b2234] shadow-xs"
+                    className="absolute inset-0 rounded-lg bg-white dark:bg-[#141c2e] shadow-xs"
                   />
                 )}
                 <span className="relative z-10">Vue Brute</span>
@@ -1606,490 +1799,265 @@ function OrdersPageContent() {
             </div>
           </div>
 
-          <div className="nay-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="nay-hero-shine nay-card-lift bg-gradient-to-r from-emerald-600 via-emerald-600 to-teal-500 rounded-2xl p-5 text-white shadow-lg shadow-emerald-500/15 relative overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-white/90">{estimationMode === 'NET' ? 'Cash Net Encaissé' : 'Cash Brut Encaissé'}</span>
-                <span className="w-8 h-8 rounded-xl bg-white/20 text-white flex items-center justify-center border border-white/30 shrink-0">
-                  <DollarSign size={15} strokeWidth={2.2} />
-                </span>
+          {/* Unified 4-Column Financial Ledger */}
+          <div className="bg-white dark:bg-[#0b0f18] rounded-2xl border border-slate-200/85 dark:border-white/[0.08] shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] overflow-hidden">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 dark:divide-white/[0.07]">
+              <div className="p-5 border-t-[3px] border-t-emerald-500 flex flex-col justify-between gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                    {estimationMode === 'NET' ? 'CASH NET ENCAISSÉ' : 'CASH BRUT ENCAISSÉ'}
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                    Encaissé
+                  </span>
+                </div>
+                <div className="text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  {formatMAD(financialEstimations.displayedCashCollected)}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/[0.05]">
+                  <span>Acomptes actifs :</span>
+                  <strong className="tabular-nums text-slate-800 dark:text-slate-200">
+                    {formatMAD(financialEstimations.advancesOnActiveOrders)}
+                  </strong>
+                </div>
               </div>
-              <div className="text-2xl sm:text-[28px] font-black text-white font-mono mt-1 tabular-nums">
-                {formatMAD(financialEstimations.displayedCashCollected)}
-              </div>
-              <div className="mt-2.5 flex items-center justify-between text-xs text-white/85 pt-2 border-t border-white/20">
-                <span>Acomptes : <strong className="font-bold text-white font-mono">{formatMAD(financialEstimations.advancesOnActiveOrders)}</strong></span>
-                <span className="text-[10px] font-bold text-white bg-white/20 px-2 py-0.5 rounded-full border border-white/30">
-                  Encaissé
-                </span>
-              </div>
-            </div>
 
-            <div className="nay-card-lift bg-white dark:bg-[#1c1c20] rounded-2xl p-5 border border-slate-200/80 dark:border-[#2c2c34] shadow-xs">
-              <div className="flex items-center justify-between text-slate-500 mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{estimationMode === 'NET' ? 'Créances Nettes' : 'Créances Brutes'}</span>
-                <span className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-200/80 dark:border-indigo-500/20 shrink-0">
-                  <Truck size={15} strokeWidth={2.2} />
-                </span>
+              <div className="p-5 flex flex-col justify-between gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                    {estimationMode === 'NET' ? 'CRÉANCES NETTES COD' : 'CRÉANCES BRUTES COD'}
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                    Transporteur
+                  </span>
+                </div>
+                <div className="text-2xl font-bold tabular-nums text-slate-950 dark:text-white tabular-nums">
+                  {formatMAD(financialEstimations.displayedShipped)}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/[0.05]">
+                  <span>{financialEstimations.shippedOrdersCount} colis en transit</span>
+                  <span className="tabular-nums">{formatMAD(financialEstimations.shippedShippingFees)} livr.</span>
+                </div>
               </div>
-              <div className="text-2xl sm:text-[28px] font-black text-slate-950 dark:text-white font-mono mt-1 tabular-nums">
-                {formatMAD(financialEstimations.displayedShipped)}
-              </div>
-              <div className="mt-2.5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-[#2c2c34]">
-                <span>{financialEstimations.shippedOrdersCount} colis transporteur</span>
-                <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-0.5 rounded-full border border-indigo-200/80 dark:border-indigo-500/20">
-                  En cours
-                </span>
-              </div>
-            </div>
 
-            <div className="nay-card-lift bg-white dark:bg-[#1c1c20] rounded-2xl p-5 border border-slate-200/80 dark:border-[#2c2c34] shadow-xs">
-              <div className="flex items-center justify-between text-slate-500 mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{estimationMode === 'NET' ? 'Solde Net Préparation' : 'Solde Brut Préparation'}</span>
-                <span className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-500/10 text-[#0ea5e9] flex items-center justify-center border border-sky-200/80 dark:border-sky-500/20 shrink-0">
-                  <Package size={15} strokeWidth={2.2} />
-                </span>
+              <div className="p-5 flex flex-col justify-between gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                    {estimationMode === 'NET' ? 'SOLDE NET PRÉPARATION' : 'SOLDE BRUT PRÉPARATION'}
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border border-sky-500/20">
+                    Atelier
+                  </span>
+                </div>
+                <div className="text-2xl font-bold tabular-nums text-slate-950 dark:text-white tabular-nums">
+                  {formatMAD(financialEstimations.displayedProcessing)}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/[0.05]">
+                  <span>{financialEstimations.processingOrdersCount} colis prêts</span>
+                  <span className="text-[#0284c7] dark:text-[#38bdf8] font-semibold">Stock validé</span>
+                </div>
               </div>
-              <div className="text-2xl sm:text-[28px] font-black text-slate-950 dark:text-white font-mono mt-1 tabular-nums">
-                {formatMAD(financialEstimations.displayedProcessing)}
-              </div>
-              <div className="mt-2.5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-[#2c2c34]">
-                <span>{financialEstimations.processingOrdersCount} colis à expédier</span>
-                <span className="text-[10px] font-bold text-[#0ea5e9] bg-sky-50 dark:bg-sky-500/10 px-2 py-0.5 rounded-full border border-sky-200/80 dark:border-sky-500/20">
-                  Stock prêt
-                </span>
-              </div>
-            </div>
 
-            <div className="nay-card-lift bg-white dark:bg-[#1c1c20] rounded-2xl p-5 border border-slate-200/80 dark:border-[#2c2c34] shadow-xs">
-              <div className="flex items-center justify-between text-slate-500 mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{estimationMode === 'NET' ? 'Estimation Nette Réelle' : 'Estimation Brute'}</span>
-                <span className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-200/80 dark:border-amber-500/20 shrink-0">
-                  <Calculator size={15} strokeWidth={2.2} />
-                </span>
-              </div>
-              <div className="text-2xl sm:text-[28px] font-black text-slate-950 dark:text-white font-mono mt-1 tabular-nums">
-                {formatMAD(financialEstimations.displayedEstimation)}
-              </div>
-              <div className="mt-2.5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-[#2c2c34]">
-                <span>{estimationMode === 'NET' ? `Frais déduits (${formatMAD(financialEstimations.totalShippingFeesIncurredAndExpected)})` : 'Total facturé'}</span>
-                <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-200/80 dark:border-amber-500/20">
-                  Prévision
-                </span>
+              <div className="p-5 flex flex-col justify-between gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                    {estimationMode === 'NET' ? 'PROJECTION NETTE COD' : 'PROJECTION BRUTE COD'}
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.07] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.1]">
+                    Pondérée
+                  </span>
+                </div>
+                <div className="text-2xl font-bold tabular-nums text-slate-950 dark:text-white tabular-nums">
+                  {formatMAD(financialEstimations.displayedEstimation)}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/[0.05]">
+                  <span>
+                    {estimationMode === 'NET'
+                      ? `Frais déduits (${formatMAD(financialEstimations.totalShippingFeesIncurredAndExpected)})`
+                      : 'Total facturé estimé'}
+                  </span>
+                  <span className="tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
+                    {tauxLivraisonExpedie}%
+                  </span>
+                </div>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* ── 3. INTERACTIVE 6-STAGE FULFILLMENT PIPELINE (FIRST PAGE DASHBOARD DNA) ─── */}
-      <div className="nay-enter bg-white dark:bg-[#1C2025] rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-[#2A3038] shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-[#2e2e36]">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-500/10 border border-sky-200/80 dark:border-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-              <Boxes size={18} strokeWidth={2} />
+      {/* ── 2B. EXPANDABLE CITY PERFORMANCE & RTS INTELLIGENCE STRIP ── */}
+      {showCityInsights && cityInsights.length > 0 && (
+        <div className="bg-white dark:bg-[#0b0f18] rounded-2xl border border-slate-200/85 dark:border-white/[0.08] p-4 shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <BarChart3 size={14} className="text-[#0ea5e9]" />
+              <span className="text-xs font-bold text-slate-900 dark:text-white">
+                Performance &amp; Taux de Retour par Ville (Maroc)
+              </span>
+              <span className="text-[11px] text-slate-400 hidden sm:inline">
+                — Cliquez sur une ville pour filtrer les commandes
+              </span>
             </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight">
-                  Pipeline Interactif des Commandes ({tabCounts.ALL})
-                </h2>
-                <span className="text-slate-300 dark:text-slate-700">•</span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Cliquez sur une étape pour filtrer le tableau
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20 font-mono">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                  {deliveredCount} livrées ({totalOrdersCount > 0 ? Math.round((deliveredCount / totalOrdersCount) * 100) : 0}%)
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
-              onClick={() => setActiveTab('ALL')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === 'ALL'
-                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
-                  : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-white/10'
-              }`}
+              onClick={() => setShowCityInsights(false)}
+              className="text-slate-400 hover:text-slate-900 dark:hover:text-white p-1 cursor-pointer"
             >
-              <span>Toutes les commandes</span>
-              <span className="font-mono opacity-80">({tabCounts.ALL})</span>
+              <X size={14} />
             </button>
           </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            {cityInsights.slice(0, 6).map((c) => {
+              const isSelectedCity = cityFilter === c.city;
+              const highRts = c.returnRate >= 20;
+              return (
+                <button
+                  key={c.city}
+                  type="button"
+                  onClick={() => {
+                    setWorkspaceMode('REGISTRY');
+                    setCityFilter(isSelectedCity ? 'ALL' : c.city);
+                  }}
+                  className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                    isSelectedCity
+                      ? 'bg-sky-500/10 border-[#0ea5e9] ring-1 ring-[#0ea5e9]/30'
+                      : 'bg-slate-50/70 dark:bg-[#070a11] border-slate-200/80 dark:border-white/[0.07] hover:border-[#0ea5e9]/40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white truncate">{c.city}</span>
+                    <span
+                      className={`text-[9.5px] tabular-nums font-bold px-1.5 py-0.2 rounded ${
+                        highRts
+                          ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
+                          : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                      }`}
+                    >
+                      {c.returnRate}% RTS
+                    </span>
+                  </div>
+                  <div className="mt-1.5 flex items-baseline justify-between text-[11px] tabular-nums">
+                    <span className="font-bold text-slate-800 dark:text-slate-200">{c.count} colis</span>
+                    <span className="text-slate-500 dark:text-slate-400">{formatMAD(c.revenue)}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
+      )}
 
-        {/* Mobile Horizontal Snap Stage Filter Pills (< 768px) */}
-        <div className="md:hidden nay-mobile-snap-row gap-2 pt-3">
-          {[
-            { id: 'ALL', label: 'Toutes', count: tabCounts.ALL, dot: 'bg-slate-400' },
-            { id: 'UNCONFIRMED', label: 'À confirmer', count: tabCounts.UNCONFIRMED, dot: 'bg-amber-500' },
-            { id: 'PENDING', label: 'En attente', count: tabCounts.PENDING, dot: 'bg-slate-400' },
-            { id: 'PROCESSING', label: 'En prépa', count: tabCounts.PROCESSING, dot: 'bg-[#0ea5e9]' },
-            { id: 'SHIPPED', label: 'Livraison', count: tabCounts.SHIPPED, dot: 'bg-indigo-500' },
-            { id: 'DELIVERED', label: 'Livrées', count: tabCounts.DELIVERED, dot: 'bg-emerald-500' },
-            { id: 'ISSUES', label: 'Retours', count: tabCounts.ISSUES, dot: 'bg-rose-500' },
-          ].map((chip) => {
-            const isActive = activeTab === chip.id;
-            return (
+      {/* ── 3. CONNECTED HORIZONTAL LOGISTICS RUNWAY (DASHBOARD DNA) ─── */}
+      {workspaceMode === 'REGISTRY' && (
+        <div className="bg-white dark:bg-[#0b0f18] rounded-2xl border border-slate-200/85 dark:border-white/[0.08] shadow-2xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] overflow-hidden">
+          <div className="px-5 py-3 border-b border-slate-100 dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="text-xs font-bold uppercase tracking-[0.1em] text-slate-700 dark:text-slate-200">
+                Cycle Logistique &amp; COD
+              </span>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                {totalOrdersCount} colis suivis
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3 text-xs">
+              <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                Délivrabilité :{' '}
+                <strong className="text-emerald-600 dark:text-emerald-400 font-bold">
+                  {totalOrdersCount > 0 ? Math.round((deliveredCount / totalOrdersCount) * 100) : 0}%
+                </strong>
+              </span>
               <button
-                key={chip.id}
                 type="button"
-                onClick={() => setActiveTab(isActive && chip.id !== 'ALL' ? 'ALL' : chip.id)}
-                className={`nay-mobile-snap-card px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${
-                  isActive
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 border-slate-900 dark:border-white shadow-xs'
-                    : 'bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-white/10'
+                onClick={() => setActiveTab('ALL')}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
+                  activeTab === 'ALL'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950'
+                    : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/[0.1]'
                 }`}
               >
-                <span className={`w-1.5 h-1.5 rounded-full ${chip.dot}`} />
-                <span>{chip.label}</span>
-                <span className={`font-mono text-[10.5px] ${isActive ? 'opacity-80' : 'opacity-60'}`}>
-                  ({chip.count})
-                </span>
+                Toutes ({tabCounts.ALL})
               </button>
-            );
-          })}
-        </div>
-
-        {/* 6 Interactive Pipeline Stage Pods (Tablet / Desktop) */}
-        <div className="hidden md:grid nay-stagger grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-4">
-          {/* Pod 1: En attente */}
-          <button
-            type="button"
-            onClick={() => setActiveTab(activeTab === 'PENDING' ? 'ALL' : 'PENDING')}
-            className={`nay-card-lift text-left p-4 rounded-xl bg-slate-50/70 dark:bg-[#22272E]/60 hover:bg-slate-100 dark:hover:bg-[#282E36] border transition-all flex flex-col justify-between cursor-pointer ${
-              activeTab === 'PENDING'
-                ? 'border-[#0ea5e9] ring-2 ring-[#0ea5e9]/25 shadow-md'
-                : 'border-slate-200/80 dark:border-[#2E3640]'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="w-6 h-6 rounded-full bg-slate-200/70 dark:bg-white/10 flex items-center justify-center text-slate-600 dark:text-slate-400">
-                  <Clock size={12} strokeWidth={2} />
-                </span>
-                <span className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400">
-                  {totalOrdersCount > 0 ? Math.round((tabCounts.PENDING / totalOrdersCount) * 100) : 0}%
-                </span>
-              </div>
-              <div className="text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">
-                {tabCounts.PENDING}
-              </div>
-              <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-1">
-                En attente
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Arrivée boutique
-              </div>
             </div>
-            <div className="mt-3 pt-2 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300 font-mono">
-              <span>{formatMAD(pipelineTotals.pendingRevenue)}</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-            </div>
-          </button>
-
-          {/* Pod 2: À confirmer */}
-          <button
-            type="button"
-            onClick={() => setActiveTab(activeTab === 'UNCONFIRMED' ? 'ALL' : 'UNCONFIRMED')}
-            className={`nay-card-lift text-left p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 hover:bg-amber-50 dark:hover:bg-amber-950/30 border-2 transition-all flex flex-col justify-between cursor-pointer ${
-              activeTab === 'UNCONFIRMED'
-                ? 'border-amber-500 ring-2 ring-amber-400/35 shadow-md'
-                : 'border-amber-300 dark:border-amber-600/40'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="w-6 h-6 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center text-amber-600 dark:text-amber-400">
-                  <Phone size={12} strokeWidth={2} />
-                </span>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300">
-                  # Priorité
-                </span>
-              </div>
-              <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 font-mono tabular-nums">
-                {tabCounts.UNCONFIRMED}
-              </div>
-              <div className="text-xs font-semibold text-amber-800 dark:text-amber-300 mt-1">
-                À confirmer
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Appel / WhatsApp COD
-              </div>
-            </div>
-            <div className="mt-3 pt-2 border-t border-amber-200/60 dark:border-amber-800/50 flex items-center justify-between text-[11px] text-amber-800 dark:text-amber-300 font-mono">
-              <span>{formatMAD(pipelineTotals.unconfirmedRevenue)}</span>
-              <span className="text-[10px] font-semibold">
-                {totalOrdersCount > 0 ? Math.round((tabCounts.UNCONFIRMED / totalOrdersCount) * 100) : 0}%
-              </span>
-            </div>
-          </button>
-
-          {/* Pod 3: En préparation */}
-          <button
-            type="button"
-            onClick={() => setActiveTab(activeTab === 'PROCESSING' ? 'ALL' : 'PROCESSING')}
-            className={`nay-card-lift text-left p-4 rounded-xl bg-sky-50/50 dark:bg-sky-950/20 hover:bg-sky-50 dark:hover:bg-sky-950/30 border transition-all flex flex-col justify-between cursor-pointer ${
-              activeTab === 'PROCESSING'
-                ? 'border-[#0ea5e9] ring-2 ring-[#0ea5e9]/30 shadow-md'
-                : 'border-sky-200/70 dark:border-sky-800/30'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="w-6 h-6 rounded-full bg-sky-100 dark:bg-sky-900/40 flex items-center justify-center text-sky-600 dark:text-sky-400">
-                  <Package size={12} strokeWidth={2} />
-                </span>
-                <span className="text-[10px] font-mono font-semibold text-sky-600 dark:text-sky-400">
-                  {totalOrdersCount > 0 ? Math.round((tabCounts.PROCESSING / totalOrdersCount) * 100) : 0}%
-                </span>
-              </div>
-              <div className="text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">
-                {tabCounts.PROCESSING}
-              </div>
-              <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-1">
-                En prépa
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Mise en flacon NAY
-              </div>
-            </div>
-            <div className="mt-3 pt-2 border-t border-sky-200/60 dark:border-sky-800/50 flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300 font-mono">
-              <span>{formatMAD(pipelineTotals.processingRevenue)}</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
-            </div>
-          </button>
-
-          {/* Pod 4: En livraison */}
-          <button
-            type="button"
-            onClick={() => setActiveTab(activeTab === 'SHIPPED' ? 'ALL' : 'SHIPPED')}
-            className={`nay-card-lift text-left p-4 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 border transition-all flex flex-col justify-between cursor-pointer ${
-              activeTab === 'SHIPPED'
-                ? 'border-indigo-500 ring-2 ring-indigo-500/30 shadow-md'
-                : 'border-indigo-200/70 dark:border-indigo-800/30'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                  <Truck size={12} strokeWidth={2} />
-                </span>
-                <span className="text-[10px] font-mono font-semibold text-indigo-600 dark:text-indigo-400">
-                  {totalOrdersCount > 0 ? Math.round((tabCounts.SHIPPED / totalOrdersCount) * 100) : 0}%
-                </span>
-              </div>
-              <div className="text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">
-                {tabCounts.SHIPPED}
-              </div>
-              <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-1">
-                En livraison
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                En transit transporteur
-              </div>
-            </div>
-            <div className="mt-3 pt-2 border-t border-indigo-200/60 dark:border-indigo-800/50 flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300 font-mono">
-              <span>{formatMAD(pipelineTotals.shippedRevenue)}</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-            </div>
-          </button>
-
-          {/* Pod 5: Livrées */}
-          <button
-            type="button"
-            onClick={() => setActiveTab(activeTab === 'DELIVERED' ? 'ALL' : 'DELIVERED')}
-            className={`nay-card-lift text-left p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 border-2 transition-all flex flex-col justify-between cursor-pointer ${
-              activeTab === 'DELIVERED'
-                ? 'border-emerald-500 ring-2 ring-emerald-500/35 shadow-md'
-                : 'border-emerald-400 dark:border-emerald-600/40'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                  <ShieldCheck size={12} strokeWidth={2} />
-                </span>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300">
-                  ✓ Encaissé
-                </span>
-              </div>
-              <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">
-                {tabCounts.DELIVERED}
-              </div>
-              <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 mt-1">
-                Livrées
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Clôturées avec succès
-              </div>
-            </div>
-            <div className="mt-3 pt-2 border-t border-emerald-200/60 dark:border-emerald-800/50 flex items-center justify-between text-[11px] text-emerald-800 dark:text-emerald-300 font-mono">
-              <span>{formatMAD(pipelineTotals.deliveredRevenue)}</span>
-              <span className="text-[10px] font-semibold">
-                {totalOrdersCount > 0 ? Math.round((tabCounts.DELIVERED / totalOrdersCount) * 100) : 0}%
-              </span>
-            </div>
-          </button>
-
-          {/* Pod 6: Retours & Refus */}
-          <button
-            type="button"
-            onClick={() => setActiveTab(activeTab === 'ISSUES' ? 'ALL' : 'ISSUES')}
-            className={`nay-card-lift text-left p-4 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 hover:bg-rose-50 dark:hover:bg-rose-950/30 border transition-all flex flex-col justify-between cursor-pointer ${
-              activeTab === 'ISSUES'
-                ? 'border-rose-500 ring-2 ring-rose-500/30 shadow-md'
-                : 'border-rose-200/70 dark:border-rose-800/30'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="w-6 h-6 rounded-full bg-rose-100 dark:bg-rose-900/40 flex items-center justify-center text-rose-600 dark:text-rose-400">
-                  <RotateCcw size={12} strokeWidth={2} />
-                </span>
-                <span className="text-[10px] font-mono font-semibold text-rose-600 dark:text-rose-400">
-                  {totalOrdersCount > 0 ? Math.round((tabCounts.ISSUES / totalOrdersCount) * 100) : 0}%
-                </span>
-              </div>
-              <div className="text-2xl font-bold text-rose-600 dark:text-rose-400 font-mono tabular-nums">
-                {tabCounts.ISSUES}
-              </div>
-              <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-1">
-                Retours &amp; Refus
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Incidents logistiques
-              </div>
-            </div>
-            <div className="mt-3 pt-2 border-t border-rose-200/60 dark:border-rose-800/50 flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300 font-mono">
-              <span>{formatMAD(pipelineTotals.issuesRevenue)}</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-            </div>
-          </button>
-        </div>
-
-        {/* Pipeline Global Progress Strip */}
-        <div className="mt-5 pt-4 border-t border-slate-100 dark:border-[#2e2e36]">
-          <div className="flex items-center justify-between text-xs mb-2">
-            <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              Progression Globale du Cycle Logistique
-            </span>
-            <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
-              Taux de délivrabilité :{' '}
-              <strong className="text-emerald-600 dark:text-emerald-400">
-                {totalOrdersCount > 0 ? Math.round((deliveredCount / totalOrdersCount) * 100) : 0}% ({deliveredCount} / {totalOrdersCount} colis)
-              </strong>
-            </span>
           </div>
-          <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
+
+          {/* Continuous 3px Proportional Rail */}
+          <div className="h-[3px] w-full bg-slate-100 dark:bg-white/[0.05] flex overflow-hidden">
             {totalOrdersCount > 0 && (
-              <div className="nay-progress-fill w-full h-full flex gap-0.5">
-                {tabCounts.PENDING > 0 && <div className="h-full bg-slate-400 transition-all" style={{ width: `${(tabCounts.PENDING / totalOrdersCount) * 100}%` }} />}
-                {tabCounts.UNCONFIRMED > 0 && <div className="h-full bg-amber-500 transition-all" style={{ width: `${(tabCounts.UNCONFIRMED / totalOrdersCount) * 100}%` }} />}
-                {tabCounts.PROCESSING > 0 && <div className="h-full bg-[#0ea5e9] transition-all" style={{ width: `${(tabCounts.PROCESSING / totalOrdersCount) * 100}%` }} />}
-                {tabCounts.SHIPPED > 0 && <div className="h-full bg-indigo-500 transition-all" style={{ width: `${(tabCounts.SHIPPED / totalOrdersCount) * 100}%` }} />}
-                {tabCounts.DELIVERED > 0 && <div className="h-full bg-emerald-500 transition-all" style={{ width: `${(tabCounts.DELIVERED / totalOrdersCount) * 100}%` }} />}
-                {tabCounts.ISSUES > 0 && <div className="h-full bg-rose-500 transition-all" style={{ width: `${(tabCounts.ISSUES / totalOrdersCount) * 100}%` }} />}
-              </div>
+              <>
+                {tabCounts.PENDING > 0 && <div className="h-full bg-slate-400" style={{ width: `${(tabCounts.PENDING / totalOrdersCount) * 100}%` }} />}
+                {tabCounts.UNCONFIRMED > 0 && <div className="h-full bg-orange-500" style={{ width: `${(tabCounts.UNCONFIRMED / totalOrdersCount) * 100}%` }} />}
+                {tabCounts.PROCESSING > 0 && <div className="h-full bg-[#0ea5e9]" style={{ width: `${(tabCounts.PROCESSING / totalOrdersCount) * 100}%` }} />}
+                {tabCounts.SHIPPED > 0 && <div className="h-full bg-purple-500" style={{ width: `${(tabCounts.SHIPPED / totalOrdersCount) * 100}%` }} />}
+                {tabCounts.DELIVERED > 0 && <div className="h-full bg-emerald-500" style={{ width: `${(tabCounts.DELIVERED / totalOrdersCount) * 100}%` }} />}
+                {tabCounts.ISSUES > 0 && <div className="h-full bg-rose-500" style={{ width: `${(tabCounts.ISSUES / totalOrdersCount) * 100}%` }} />}
+              </>
             )}
           </div>
+
+          {/* 6 Numbered Architectural Runway Columns */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-white/[0.06]">
+            {[
+              { id: 'PENDING', code: '01', label: 'En attente', sub: 'Arrivée boutique', count: tabCounts.PENDING, revenue: pipelineTotals.pendingRevenue, dot: 'bg-slate-400', numCls: 'text-slate-900 dark:text-white' },
+              { id: 'UNCONFIRMED', code: '02', label: 'Non confirmées', sub: 'Appel / WhatsApp COD', count: tabCounts.UNCONFIRMED, revenue: pipelineTotals.unconfirmedRevenue, dot: 'bg-orange-500', numCls: 'text-orange-600 dark:text-orange-400' },
+              { id: 'PROCESSING', code: '03', label: 'En prépa', sub: 'Atelier NAY', count: tabCounts.PROCESSING, revenue: pipelineTotals.processingRevenue, dot: 'bg-[#0ea5e9]', numCls: 'text-[#0284c7] dark:text-[#38bdf8]' },
+              { id: 'SHIPPED', code: '04', label: 'En livraison', sub: 'Transit transporteur', count: tabCounts.SHIPPED, revenue: pipelineTotals.shippedRevenue, dot: 'bg-purple-500', numCls: 'text-purple-600 dark:text-purple-400' },
+              { id: 'DELIVERED', code: '05', label: 'Livrées', sub: 'Encaissées COD', count: tabCounts.DELIVERED, revenue: pipelineTotals.deliveredRevenue, dot: 'bg-emerald-500', numCls: 'text-emerald-600 dark:text-emerald-400' },
+              { id: 'ISSUES', code: '06', label: 'Retours & Refus', sub: 'Incidents logistiques', count: tabCounts.ISSUES, revenue: pipelineTotals.issuesRevenue, dot: 'bg-rose-500', numCls: 'text-rose-600 dark:text-rose-400' },
+            ].map((stage) => {
+              const isActive =
+                activeTab === stage.id ||
+                (activeTab === 'TO_CONFIRM' && (stage.id === 'PENDING' || stage.id === 'UNCONFIRMED'));
+              const sharePct = totalOrdersCount > 0 ? Math.round((stage.count / totalOrdersCount) * 100) : 0;
+              return (
+                <button
+                  key={stage.id}
+                  type="button"
+                  onClick={() => setActiveTab(activeTab === stage.id ? 'ALL' : stage.id)}
+                  className={`relative text-left px-4 py-3.5 transition-colors cursor-pointer flex flex-col justify-between ${
+                    isActive
+                      ? 'bg-sky-500/[0.06] dark:bg-sky-500/[0.1]'
+                      : 'hover:bg-slate-50/80 dark:hover:bg-white/[0.025]'
+                  }`}
+                >
+                  {isActive && (
+                    <span className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#0ea5e9]" />
+                  )}
+                  <div className="flex items-center justify-between text-[10.5px] text-slate-400 dark:text-slate-500 mb-2 tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 font-semibold">
+                      <span className={`w-1.5 h-1.5 rounded-full ${stage.dot}`} />
+                      <span>{stage.code}</span>
+                    </span>
+                    <span>{sharePct}%</span>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className={`text-xl font-extrabold tabular-nums leading-none ${stage.numCls}`}>
+                      {stage.count}
+                    </span>
+                    <span className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                      {formatMAD(stage.revenue)}
+                    </span>
+                  </div>
+
+                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1.5 truncate">
+                    {stage.label}
+                  </div>
+                  <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
+                    {stage.sub}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
-
-      {/* ── 4. ENTERPRISE SEARCH, SORT & FILTERS TOOLBAR ───────────── */}
-      <div className="nay-enter bg-white dark:bg-[#1c1c20] rounded-2xl p-3.5 border border-slate-200/80 dark:border-[#2c2c34] shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Rechercher par n° #NF, client, tél, ville, parfum..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-slate-50/80 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0ea5e9]/25 focus:border-[#0ea5e9] focus:bg-white dark:focus:bg-white/[0.07] transition-all"
-          />
-          {search && (
-            <button
-              onClick={() => setSearch('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5 cursor-pointer"
-            >
-              <X size={13} />
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:flex sm:items-center gap-2 text-xs sm:flex-wrap">
-          <div className="relative">
-            <select
-              value={cityFilter}
-              onChange={(e) => setCityFilter(e.target.value)}
-              className="w-full sm:w-auto appearance-none text-xs bg-slate-50/80 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 rounded-xl pl-3 pr-8 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0ea5e9]/25 focus:border-[#0ea5e9] cursor-pointer font-semibold transition-all"
-            >
-              <option value="ALL">Toutes les villes ({uniqueCities.length})</option>
-              {uniqueCities.map((city) => (
-                <option key={city} value={city}>{city}</option>
-              ))}
-            </select>
-            <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 pointer-events-none" />
-          </div>
-
-          <div className="relative">
-            <select
-              value={paymentFilter}
-              onChange={(e) => setPaymentFilter(e.target.value as any)}
-              className="w-full sm:w-auto appearance-none text-xs bg-slate-50/80 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 rounded-xl pl-3 pr-8 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0ea5e9]/25 focus:border-[#0ea5e9] cursor-pointer font-semibold transition-all"
-            >
-              <option value="ALL">Tous les règlements</option>
-              <option value="PARTIAL">Avec acompte versé</option>
-              <option value="PAID">100% Réglé</option>
-              <option value="UNPAID">Paiement livraison (COD)</option>
-            </select>
-            <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 pointer-events-none" />
-          </div>
-
-          <div className="relative">
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="w-full sm:w-auto appearance-none text-xs bg-slate-50/80 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 rounded-xl pl-3 pr-8 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0ea5e9]/25 focus:border-[#0ea5e9] cursor-pointer font-semibold transition-all"
-            >
-              <option value="DATE_DESC">Plus récentes</option>
-              <option value="PRIORITY">Priorité logistique</option>
-              <option value="TOTAL_DESC">Montant : décroissant</option>
-              <option value="TOTAL_ASC">Montant : croissant</option>
-            </select>
-            <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 pointer-events-none" />
-          </div>
-
-          <div className="text-[11px] font-mono font-bold px-3 py-2 rounded-xl bg-sky-50/80 dark:bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border border-sky-200/80 dark:border-sky-500/20 whitespace-nowrap">
-            {filteredOrders.length} {filteredOrders.length > 1 ? 'colis' : 'colis'} • {formatMAD(pipelineTotals.filteredRevenue)}
-          </div>
-
-          {(search || cityFilter !== 'ALL' || paymentFilter !== 'ALL' || activeTab !== 'ALL' || sortBy !== 'DATE_DESC') && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('');
-                setCityFilter('ALL');
-                setPaymentFilter('ALL');
-                setActiveTab('ALL');
-                setSortBy('DATE_DESC');
-              }}
-              className="px-3 py-2 text-xs text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 cursor-pointer font-bold rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-colors"
-            >
-              Réinitialiser
-            </button>
-          )}
-        </div>
-      </div>
+      )}
 
       {/* ── SUCCESS NOTIFICATION BANNER ────────────────────────────── */}
       {deleteSuccessMessage && (
-        <div className="p-3.5 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 flex items-center justify-between text-xs shadow-xs animate-in fade-in">
+        <div className="p-3.5 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 flex items-center justify-between text-xs shadow-xs">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 size={16} className="text-emerald-500" />
             <span className="font-bold">{deleteSuccessMessage}</span>
@@ -2097,580 +2065,785 @@ function OrdersPageContent() {
           <button
             type="button"
             onClick={() => setDeleteSuccessMessage(null)}
-            className="p-1 text-emerald-600 dark:text-emerald-400 hover:opacity-75 transition-opacity"
+            className="p-1 text-emerald-600 dark:text-emerald-400 hover:opacity-75 transition-opacity cursor-pointer"
           >
             <X size={14} />
           </button>
         </div>
       )}
 
-      {/* ── 5. SPOTLIGHT BANNER IF TARGET HIGHLIGHTED ──────────────── */}
-      {highlightedOrderId && (
-        <div className="bg-slate-950 dark:bg-[#101524] text-white p-3.5 rounded-2xl flex items-center justify-between text-xs shadow-lg border border-slate-800 dark:border-white/10">
-          <div className="flex items-center gap-2.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-            <span className="font-semibold">Focus Commande #{highlightedOrder?.orderNumber} ({highlightedOrder?.customerName})</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setEditingOrder(highlightedOrder)}
-              className="px-3 py-1 bg-white text-slate-900 rounded-xl text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              Ouvrir fiche
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setHighlightedOrderId(null);
-                setHighlightedOrder(null);
-              }}
-              className="p-1 text-slate-400 hover:text-white transition-colors cursor-pointer"
-            >
-              <X size={14} />
-            </button>
-          </div>
-        </div>
-      )}
+      {/* ── 5. PORTALED TOP-RIGHT SCULPTED FOCUS COMMANDE BUBBLE ──── */}
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {highlightedOrderId && highlightedOrder && (() => {
+              const focusItems = getParsedItems(highlightedOrder.items);
+              const focusSummary =
+                focusItems.map((i) => `${i.quantity || 1}× ${i.name}`).join(', ') || 'Parfum NAY';
+              const cleanTel = (highlightedOrder.customerPhone || '').replace(/[^0-9]/g, '');
+              const waTel = cleanTel.startsWith('0') ? `212${cleanTel.slice(1)}` : cleanTel;
+              return (
+                <motion.div
+                  key={`focus-bubble-${highlightedOrder.id}`}
+                  initial={{ opacity: 0, x: 28, y: -6, scale: 0.96 }}
+                  animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: 24, scale: 0.96 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="fixed top-[76px] right-4 sm:right-6 z-[130] w-[348px] max-w-[calc(100vw-2rem)] rounded-2xl bg-white/95 dark:bg-[#0b0f18]/96 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.1] shadow-[0_24px_60px_-14px_rgba(15,23,42,0.22)] dark:shadow-[0_28px_70px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,255,255,0.06)] overflow-hidden"
+                >
+                  {/* Top Cerulean Accent Hairline */}
+                  <div className="h-[3px] w-full bg-gradient-to-r from-[#0ea5e9] via-[#38bdf8] to-teal-400" />
 
-      {/* ── 6. ORDERS VIEW: MOBILE TOUCH CARDS (< 768px) + DESKTOP TABLE ── */}
-      <div className="bg-white dark:bg-[#1c1c20] rounded-2xl border border-slate-200/80 dark:border-[#2c2c34] shadow-xs overflow-hidden">
-        {/* Mobile Selection Bar */}
-        {!isLoading && filteredOrders.length > 0 && (
-          <div className="md:hidden px-4 py-2.5 bg-slate-50/90 dark:bg-[#16181f] border-b border-slate-200/70 dark:border-[#2c2c34] flex items-center justify-between text-xs">
-            <button
-              type="button"
-              onClick={handleToggleSelectAll}
-              className="flex items-center gap-2 font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
-            >
-              {selectedOrderIds.length === filteredOrders.length ? (
-                <CheckSquare size={15} className="text-[#1D9BF0]" />
-              ) : (
-                <Square size={15} className="text-slate-400" />
-              )}
-              <span>Tout sélectionner ({filteredOrders.length})</span>
-            </button>
-            <span className="font-mono font-bold text-[11px] text-slate-500 dark:text-slate-400">
-              {formatMAD(pipelineTotals.filteredRevenue)}
-            </span>
-          </div>
+                  <div className="p-4 space-y-3">
+                    {/* Eyebrow + Status + Close */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-2 h-2 rounded-full bg-[#0ea5e9] shrink-0" />
+                        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0284c7] dark:text-[#38bdf8] truncate">
+                          Commande ciblée
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <ProfessionalStatusBadge status={highlightedOrder.status} />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHighlightedOrderId(null);
+                            setHighlightedOrder(null);
+                          }}
+                          className="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer"
+                          aria-label="Fermer la bulle"
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Identity & Amount */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-bold text-slate-950 dark:text-white truncate tabular-nums">
+                          #{highlightedOrder.orderNumber}
+                        </div>
+                        <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate mt-0.5">
+                          {highlightedOrder.customerName}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 flex items-center gap-1">
+                          <MapPin size={11} className="text-[#0ea5e9] shrink-0" />
+                          <span>{highlightedOrder.shippingCity || 'Casablanca'}</span>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-sm font-extrabold text-slate-950 dark:text-white tabular-nums">
+                          {formatMAD(Number(highlightedOrder.total) || 0)}
+                        </div>
+                        <div className="text-[10.5px] text-slate-400 mt-0.5">
+                          {focusItems.reduce((a, b) => a + (b.quantity || 1), 0)} flacon(s)
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Perfume Summary Pill */}
+                    <div className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#070a11] border border-slate-200/70 dark:border-white/[0.06] text-[11.5px] text-slate-600 dark:text-slate-300 truncate">
+                      {focusSummary}
+                    </div>
+
+                    {/* Quick Action Cluster */}
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingOrder(highlightedOrder);
+                          setHighlightedOrderId(null);
+                          setHighlightedOrder(null);
+                        }}
+                        className="flex-1 h-9 px-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-[#0ea5e9] dark:hover:bg-[#0284c7] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <span>Ouvrir dossier</span>
+                        <ArrowRight size={13} />
+                      </button>
+
+                      {highlightedOrder.customerPhone && (
+                        <>
+                          <a
+                            href={`tel:${highlightedOrder.customerPhone}`}
+                            className="w-9 h-9 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 text-[#0284c7] dark:text-[#38bdf8] border border-sky-500/20 flex items-center justify-center transition-colors shrink-0"
+                            title="Appeler le client"
+                          >
+                            <Phone size={14} />
+                          </a>
+                          <a
+                            href={`https://wa.me/${waTel}?text=${encodeURIComponent(
+                              buildWhatsAppPresetText('CONFIRM', highlightedOrder)
+                            )}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="w-9 h-9 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center transition-colors shrink-0"
+                            title="Contacter sur WhatsApp"
+                          >
+                            <MessageCircle size={14} />
+                          </a>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })()}
+          </AnimatePresence>,
+          document.body
         )}
 
-        {/* Phone Native Card List (< 768px) */}
-        <div className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
-          {isLoading ? (
-            <div className="text-center py-14 text-slate-400">
-              <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-[#1D9BF0]" />
-              <span className="font-semibold text-xs text-slate-500 dark:text-slate-400">
-                Chargement des commandes...
+      {/* ── 6. MAIN WORKSTATION VIEW: CALL DESK OR REGISTRY TABLE ───── */}
+      {workspaceMode === 'CALL_DESK' ? (
+        <OrdersCallDeskView
+          allOrders={orders}
+          queueOrders={callDeskQueue}
+          nowMs={nowMs}
+          parseItems={getParsedItems}
+          onStatusChange={handleStatusChange}
+          onOpenOrderDossier={(ord) => setEditingOrder(ord)}
+        />
+      ) : (
+        <div className="bg-white dark:bg-[#0b0f18] rounded-2xl border border-slate-200/85 dark:border-white/[0.08] shadow-2xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] overflow-hidden">
+          {/* Integrated Registry Filter & Search Header */}
+          <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-white/[0.07] flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Rechercher n° #NF, client, téléphone, ville, parfum..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full h-9 bg-slate-50/90 dark:bg-[#070a11] border border-slate-200/85 dark:border-white/[0.08] rounded-xl pl-9 pr-8 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0ea5e9]/20 focus:border-[#0ea5e9] transition-all"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5 cursor-pointer"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <div className="relative">
+                <select
+                  value={cityFilter}
+                  onChange={(e) => setCityFilter(e.target.value)}
+                  className="h-9 appearance-none text-xs bg-slate-50/90 dark:bg-[#070a11] border border-slate-200/85 dark:border-white/[0.08] rounded-xl pl-3 pr-8 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0ea5e9] cursor-pointer font-medium"
+                >
+                  <option value="ALL">Toutes les villes ({uniqueCities.length})</option>
+                  {uniqueCities.map((city) => (
+                    <option key={city} value={city}>{city}</option>
+                  ))}
+                </select>
+                <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              </div>
+
+              <div className="relative">
+                <select
+                  value={paymentFilter}
+                  onChange={(e) => setPaymentFilter(e.target.value as any)}
+                  className="h-9 appearance-none text-xs bg-slate-50/90 dark:bg-[#070a11] border border-slate-200/85 dark:border-white/[0.08] rounded-xl pl-3 pr-8 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0ea5e9] cursor-pointer font-medium"
+                >
+                  <option value="ALL">Tous règlements</option>
+                  <option value="PARTIAL">Avec acompte</option>
+                  <option value="PAID">100% Réglé</option>
+                  <option value="UNPAID">COD intégral</option>
+                </select>
+                <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              </div>
+
+              <div className="relative">
+                <select
+                  value={riskFilter}
+                  onChange={(e) => setRiskFilter(e.target.value as any)}
+                  className="h-9 appearance-none text-xs bg-slate-50/90 dark:bg-[#070a11] border border-slate-200/85 dark:border-white/[0.08] rounded-xl pl-3 pr-8 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0ea5e9] cursor-pointer font-medium"
+                >
+                  <option value="ALL">Profil COD : Tous</option>
+                  <option value="OVERDUE">Retard SLA (&gt;12h sans appel)</option>
+                  <option value="REPEAT">Clients fidèles (2+ cmd)</option>
+                  <option value="AT_RISK">À surveiller / Anti-RTS</option>
+                  <option value="SECURED">Sécurisées (Acompte/Payé)</option>
+                </select>
+                <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              </div>
+
+              <div className="relative">
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as any)}
+                  className="h-9 appearance-none text-xs bg-slate-50/90 dark:bg-[#070a11] border border-slate-200/85 dark:border-white/[0.08] rounded-xl pl-3 pr-8 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0ea5e9] cursor-pointer font-medium"
+                >
+                  <option value="DATE_DESC">Plus récentes</option>
+                  <option value="PRIORITY">Priorité logistique</option>
+                  <option value="TOTAL_DESC">Montant décroissant</option>
+                  <option value="TOTAL_ASC">Montant croissant</option>
+                </select>
+                <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              </div>
+
+              <div className="h-9 inline-flex items-center px-3 rounded-xl bg-slate-100/90 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 text-xs font-semibold whitespace-nowrap tabular-nums">
+                {filteredOrders.length} colis · {formatMAD(pipelineTotals.filteredRevenue)}
+              </div>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setCityFilter('ALL');
+                    setPaymentFilter('ALL');
+                    setRiskFilter('ALL');
+                    setActiveTab('ALL');
+                    setSortBy('DATE_DESC');
+                  }}
+                  className="h-9 px-2.5 text-xs text-rose-600 hover:text-rose-700 dark:text-rose-400 cursor-pointer font-semibold rounded-xl hover:bg-rose-500/10 transition-colors"
+                >
+                  Réinitialiser
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Mobile Selection Bar */}
+          {!isLoading && filteredOrders.length > 0 && (
+            <div className="md:hidden px-4 py-2.5 bg-slate-50/90 dark:bg-[#070a11] border-b border-slate-200/70 dark:border-white/[0.07] flex items-center justify-between text-xs">
+              <button
+                type="button"
+                onClick={handleToggleSelectAll}
+                className="flex items-center gap-2 font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                {selectedOrderIds.length === filteredOrders.length ? (
+                  <CheckSquare size={15} className="text-[#0ea5e9]" />
+                ) : (
+                  <Square size={15} className="text-slate-400" />
+                )}
+                <span>Tout sélectionner ({filteredOrders.length})</span>
+              </button>
+              <span className="tabular-nums font-bold text-[11px] text-slate-500 dark:text-slate-400">
+                {formatMAD(pipelineTotals.filteredRevenue)}
               </span>
             </div>
-          ) : filteredOrders.length === 0 ? (
-            <div className="text-center py-14 px-4 text-slate-400 space-y-1">
-              <p className="font-semibold text-slate-600 dark:text-slate-300 text-xs">
-                Aucune commande trouvée
-              </p>
-              <p className="text-[11px] text-slate-400">
-                Modifiez vos critères de recherche ou réinitialisez les filtres.
-              </p>
-            </div>
-          ) : (
-            filteredOrders.map((order) => {
-              const parsedItems = getParsedItems(order.items);
-              const itemsCount = parsedItems.reduce((acc: number, item: any) => acc + (item.quantity || 1), 0);
-              const itemsSummary = parsedItems.map((i) => `${i.quantity || 1}x ${i.name}`).join(', ') || 'Parfum NAY';
-              const formattedDate = new Date(order.createdAt).toLocaleDateString('fr-MA', {
-                day: 'numeric',
-                month: 'short',
-                hour: '2-digit',
-                minute: '2-digit',
-              });
-              const total = Number(order.total) || 0;
-              const paid = Math.min(total, Math.max(0, Number(order.paidAmount) || 0));
-              const remaining = Math.max(0, total - paid);
-              const isSelected = selectedOrderIds.includes(order.id);
-              const cleanPhone = (order.customerPhone || '').replace(/[^0-9]/g, '');
-              const waPhone = cleanPhone.startsWith('0') ? `212${cleanPhone.slice(1)}` : cleanPhone;
-              const initials = getInitials(order.customerName);
-
-              return (
-                <div
-                  key={`mob-${order.id}`}
-                  onClick={() => setEditingOrder(order)}
-                  className={`p-3.5 space-y-3 transition-colors cursor-pointer ${
-                    isSelected ? 'bg-sky-500/10 dark:bg-sky-500/15' : 'active:bg-slate-50 dark:active:bg-white/[0.03]'
-                  }`}
-                >
-                  {/* Row 1: Checkbox + Order # + Date + Status */}
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <button
-                        type="button"
-                        onClick={(e) => handleToggleSelectOne(order.id, e)}
-                        className="p-1 -ml-1 text-slate-400 cursor-pointer"
-                        aria-label="Sélectionner la commande"
-                      >
-                        {isSelected ? (
-                          <CheckSquare size={16} className="text-[#1D9BF0]" />
-                        ) : (
-                          <Square size={16} />
-                        )}
-                      </button>
-                      <span className="font-mono text-xs font-extrabold text-slate-900 dark:text-white truncate">
-                        #{order.orderNumber}
-                      </span>
-                      <span className="text-[10px] font-mono text-slate-400 shrink-0">
-                        {formattedDate}
-                      </span>
-                    </div>
-
-                    <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          const openUp = window.innerHeight - rect.bottom < 320;
-                          setStatusMenuAnchor({
-                            order,
-                            top: openUp ? rect.top - 6 : rect.bottom + 6,
-                            left: Math.max(12, Math.min(rect.left, window.innerWidth - 268)),
-                            openUp,
-                          });
-                        }}
-                        className="cursor-pointer"
-                      >
-                        <ProfessionalStatusBadge status={order.status} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Row 2: Client Identity + Amount MAD */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/15 to-indigo-500/15 border border-sky-500/20 text-sky-700 dark:text-sky-300 font-extrabold text-xs flex items-center justify-center shrink-0">
-                        {initials}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
-                          {order.customerName}
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate">
-                          {order.shippingCity || 'Casablanca'} · {order.customerPhone}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <div className="text-sm font-black font-mono text-slate-950 dark:text-white tabular-nums">
-                        {formatMAD(total)}
-                      </div>
-                      <div className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                        {paid >= total && total > 0
-                          ? 'Payée 100%'
-                          : paid > 0
-                          ? `COD ${formatMAD(remaining)}`
-                          : 'COD intégral'}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Row 3: Items Summary Pill */}
-                  <div className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/60 dark:border-white/[0.07] text-[11px] text-slate-700 dark:text-slate-300 line-clamp-1 font-medium">
-                    <span className="font-bold text-sky-600 dark:text-sky-400 mr-1.5">
-                      {itemsCount} art.
-                    </span>
-                    {itemsSummary}
-                  </div>
-
-                  {/* Row 4: Thumb-Ready Action Bar */}
-                  <div className="grid grid-cols-4 gap-2 pt-0.5" onClick={(e) => e.stopPropagation()}>
-                    {order.customerPhone ? (
-                      <a
-                        href={`tel:${order.customerPhone}`}
-                        className="h-9 rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20 text-[11px] font-bold flex items-center justify-center gap-1"
-                      >
-                        <Phone size={13} />
-                        <span>Appel</span>
-                      </a>
-                    ) : (
-                      <span className="h-9 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-400 text-[11px] flex items-center justify-center">
-                        -
-                      </span>
-                    )}
-
-                    <a
-                      href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
-                        buildWhatsAppPresetText('CONFIRM', order)
-                      )}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="h-9 rounded-xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-[11px] font-bold flex items-center justify-center gap-1"
-                    >
-                      <MessageCircle size={13} />
-                      <span>WhatsApp</span>
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={() => setOrderToDelete(order)}
-                      className="h-9 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
-                    >
-                      <Trash2 size={13} />
-                      <span>Suppr.</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setEditingOrder(order)}
-                      className="h-9 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-950 text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer"
-                    >
-                      <span>Dossier</span>
-                      <ChevronRight size={13} />
-                    </button>
-                  </div>
-                </div>
-              );
-            })
           )}
-        </div>
 
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-slate-50/95 dark:bg-[#16181f] text-slate-500 dark:text-slate-400 font-bold text-[10px] uppercase tracking-wider border-b border-slate-200/80 dark:border-[#2c2c34]">
-              <tr>
-                <th className="py-3 px-2 w-8 text-center">
-                  <button
-                    onClick={handleToggleSelectAll}
-                    className="text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-0.5 cursor-pointer"
+          {/* Phone Native Card List (< 768px) */}
+          <div className="md:hidden divide-y divide-slate-100 dark:divide-white/[0.06]">
+            {isLoading ? (
+              <div className="text-center py-14 text-slate-400">
+                <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-[#0ea5e9]" />
+                <span className="font-semibold text-xs text-slate-500 dark:text-slate-400">
+                  Chargement des commandes...
+                </span>
+              </div>
+            ) : filteredOrders.length === 0 ? (
+              <div className="text-center py-14 px-4 text-slate-400 space-y-1">
+                <p className="font-semibold text-slate-600 dark:text-slate-300 text-xs">
+                  Aucune commande trouvée
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  Modifiez vos critères de recherche ou réinitialisez les filtres.
+                </p>
+              </div>
+            ) : (
+              filteredOrders.map((order) => {
+                const parsedItems = getParsedItems(order.items);
+                const itemsCount = parsedItems.reduce((acc: number, item: any) => acc + (item.quantity || 1), 0);
+                const itemsSummary = parsedItems.map((i) => `${i.quantity || 1}x ${i.name}`).join(', ') || 'Parfum NAY';
+                const formattedDate = new Date(order.createdAt).toLocaleDateString('fr-MA', {
+                  day: 'numeric',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                });
+                const total = Number(order.total) || 0;
+                const paid = Math.min(total, Math.max(0, Number(order.paidAmount) || 0));
+                const remaining = Math.max(0, total - paid);
+                const isSelected = selectedOrderIds.includes(order.id);
+                const cleanPhone = (order.customerPhone || '').replace(/[^0-9]/g, '');
+                const waPhone = cleanPhone.startsWith('0') ? `212${cleanPhone.slice(1)}` : cleanPhone;
+                const initials = getInitials(order.customerName);
+
+                return (
+                  <div
+                    key={`mob-${order.id}`}
+                    onClick={() => setEditingOrder(order)}
+                    className={`p-3.5 space-y-3 transition-colors cursor-pointer ${
+                      isSelected ? 'bg-sky-500/10 dark:bg-sky-500/15' : 'active:bg-slate-50 dark:active:bg-white/[0.03]'
+                    }`}
                   >
-                    {filteredOrders.length > 0 && selectedOrderIds.length === filteredOrders.length ? (
-                      <CheckSquare size={15} className="text-[#1D9BF0]" />
-                    ) : (
-                      <Square size={15} />
-                    )}
-                  </button>
-                </th>
-                <th className="py-3 px-2 whitespace-nowrap">Commande</th>
-                <th className="py-3 px-2">Client</th>
-                <th className="py-3 px-2 whitespace-nowrap">Destination</th>
-                <th className="py-3 px-2">Articles &amp; Parfums</th>
-                <th className="py-3 px-2 whitespace-nowrap">Règlement</th>
-                <th className="py-3 px-2 whitespace-nowrap">Total</th>
-                <th className="py-3 px-2 whitespace-nowrap">Statut</th>
-                <th className="py-3 px-2 text-right whitespace-nowrap">Actions</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.04]">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={9} className="text-center py-16 text-slate-400">
-                    <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-[#1D9BF0]" />
-                    <span className="font-semibold text-xs text-slate-500 dark:text-slate-400">Chargement des commandes en temps réel...</span>
-                  </td>
-                </tr>
-              ) : filteredOrders.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="text-center py-16 text-slate-400">
-                    <div className="max-w-xs mx-auto space-y-1">
-                      <p className="font-semibold text-slate-600 dark:text-slate-300">Aucune commande trouvée</p>
-                      <p className="text-[11px] text-slate-400">Modifiez vos critères de recherche ou réinitialisez les filtres.</p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                filteredOrders.map((order) => {
-                  const parsedItems = getParsedItems(order.items);
-                  const itemsCount = parsedItems.reduce((acc: number, item: any) => acc + (item.quantity || 1), 0);
-                  const itemsSummary = parsedItems.map(i => `${i.quantity}x ${i.name}`).join(', ') || 'Parfum NAY';
-                  const formattedDate = new Date(order.createdAt).toLocaleDateString('fr-MA', {
-                    day: 'numeric',
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  });
-
-                  const total = Number(order.total) || 0;
-                  const paid = Math.min(total, Math.max(0, Number(order.paidAmount) || 0));
-                  const remaining = Math.max(0, total - paid);
-                  const isPaidFull = paid >= total && total > 0;
-                  const isSelected = selectedOrderIds.includes(order.id);
-
-                  const cleanPhone = (order.customerPhone || '').replace(/[^0-9]/g, '');
-                  const waPhone = cleanPhone.startsWith('0') ? `212${cleanPhone.slice(1)}` : cleanPhone;
-                  const initials = getInitials(order.customerName);
-
-                  return (
-                    <tr
-                      key={order.id}
-                      onClick={() => setEditingOrder(order)}
-                      className={`group transition-all duration-150 cursor-pointer ${
-                        isSelected 
-                          ? 'bg-sky-500/10 dark:bg-sky-500/15' 
-                          : 'hover:bg-slate-50/80 dark:hover:bg-white/[0.03]'
-                      }`}
-                    >
-                      {/* Checkbox */}
-                      <td className="py-3 px-2 text-center" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
                         <button
+                          type="button"
                           onClick={(e) => handleToggleSelectOne(order.id, e)}
-                          className="text-slate-400 hover:text-[#1D9BF0] transition-colors p-0.5 cursor-pointer"
+                          className="p-1 -ml-1 text-slate-400 cursor-pointer"
+                          aria-label="Sélectionner la commande"
                         >
                           {isSelected ? (
-                            <CheckSquare size={15} className="text-[#1D9BF0]" />
+                            <CheckSquare size={16} className="text-[#0ea5e9]" />
                           ) : (
-                            <Square size={15} />
+                            <Square size={16} />
                           )}
                         </button>
-                      </td>
-
-                      {/* Commande */}
-                      <td className="py-3 px-2 whitespace-nowrap">
-                        <div className="font-mono text-[11.5px] font-bold text-slate-900 dark:text-white flex items-center gap-1">
-                          <span>#{order.orderNumber}</span>
-                          <button
-                            onClick={(e) => handleCopyRef(order.orderNumber, e)}
-                            className="text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
-                            title="Copier référence"
-                          >
-                            {copiedRef === order.orderNumber ? <Check size={11} className="text-emerald-500" /> : <Copy size={11} />}
-                          </button>
-                        </div>
-                        <div className="text-[10px] text-slate-400 dark:text-slate-500 font-mono mt-0.5">
+                        <span className="tabular-nums text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                          #{order.orderNumber}
+                        </span>
+                        <span className="text-[10px] tabular-nums text-slate-400 shrink-0">
                           {formattedDate}
-                        </div>
-                      </td>
+                        </span>
+                      </div>
 
-                      {/* Client (Avatar Circle + Name) */}
-                      <td className="py-3 px-2">
-                        <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 dark:from-[#1b2234] dark:to-[#121622] text-slate-800 dark:text-slate-200 font-extrabold text-[10px] flex items-center justify-center border border-slate-200/80 dark:border-white/10 shrink-0 shadow-xs">
-                            {initials}
+                      <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const openUp = window.innerHeight - rect.bottom < 320;
+                            setStatusMenuAnchor({
+                              order,
+                              top: openUp ? rect.top - 6 : rect.bottom + 6,
+                              left: Math.max(12, Math.min(rect.left, window.innerWidth - 268)),
+                              openUp,
+                            });
+                          }}
+                          className="cursor-pointer"
+                        >
+                          <ProfessionalStatusBadge status={order.status} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#131b2c] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center shrink-0">
+                          {initials}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                            {order.customerName}
                           </div>
-                          <div className="min-w-0">
-                            <div className="font-bold text-slate-900 dark:text-white truncate max-w-[105px] text-xs">
-                              {order.customerName || 'Client NAY'}
-                            </div>
-                            <div className="text-[10px] font-mono text-slate-400 dark:text-slate-500 mt-0.5 truncate max-w-[105px]">
-                              {order.customerEmail || 'Client Boutique'}
-                            </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate">
+                            {order.shippingCity || 'Casablanca'} · {order.customerPhone}
                           </div>
                         </div>
-                      </td>
+                      </div>
 
-                      {/* Destination & Contact */}
-                      <td className="py-3 px-2 whitespace-nowrap">
-                        <div className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1 text-xs">
-                          <MapPin size={12} className="text-[#0ea5e9] dark:text-[#38bdf8] shrink-0" />
-                          <span className="truncate max-w-[85px]">{order.shippingCity || 'Casablanca'}</span>
-                          <span className="text-[9px] font-bold px-1 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                            MA
-                          </span>
+                      <div className="text-right shrink-0">
+                        <div className="text-sm font-bold tabular-nums text-slate-950 dark:text-white tabular-nums">
+                          {formatMAD(total)}
                         </div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                          {order.customerPhone ? (
-                            <a
-                              href={`tel:${order.customerPhone}`}
-                              onClick={(e) => e.stopPropagation()}
-                              className="hover:underline hover:text-slate-900 dark:hover:text-white"
-                            >
-                              {order.customerPhone}
-                            </a>
-                          ) : (
-                            <span className="text-slate-400">Sans tél</span>
-                          )}
+                        <div className="text-[10px] tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
+                          {paid >= total && total > 0
+                            ? 'Payée 100%'
+                            : paid > 0
+                            ? `COD ${formatMAD(remaining)}`
+                            : 'COD intégral'}
                         </div>
-                      </td>
+                      </div>
+                    </div>
 
-                      {/* Articles & Parfums */}
-                      <td className="py-3 px-2">
-                        <div className="flex items-center gap-1.5 mb-1">
-                          <span className="inline-flex items-center gap-1 bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] px-2 py-0.5 rounded-lg text-[10px] font-bold border border-sky-500/20">
-                            <Package size={10} className="text-[#0284c7] dark:text-[#38bdf8]" />
-                            <span>{itemsCount} flacon{itemsCount > 1 ? 's' : ''}</span>
-                          </span>
-                          {parsedItems.length > 1 && (
-                            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono font-medium">
-                              ({parsedItems.length} réf.)
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-slate-700 dark:text-slate-300 font-medium leading-snug line-clamp-2 max-w-[140px]" title={itemsSummary}>
-                          {itemsSummary}
-                        </div>
-                      </td>
+                    <div className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#070a11] border border-slate-200/60 dark:border-white/[0.06] text-[11px] text-slate-700 dark:text-slate-300 line-clamp-1 font-medium">
+                      <span className="font-bold text-[#0284c7] dark:text-[#38bdf8] mr-1.5">
+                        {itemsCount} art.
+                      </span>
+                      {itemsSummary}
+                    </div>
 
-                      {/* Règlement & Acompte */}
-                      <td className="py-3 px-2 whitespace-nowrap">
-                        {isPaidFull ? (
-                          <div>
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shadow-[0_0_10px_rgba(16,185,129,0.08)]">
-                              <CheckCircle2 size={11} className="text-emerald-500" />
-                              <span>100% Réglé</span>
-                            </span>
-                            <div className="text-[10px] text-slate-400 dark:text-slate-500 font-mono mt-0.5">
-                              Paiement validé
-                            </div>
-                          </div>
-                        ) : paid > 0 ? (
-                          <div>
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20">
-                              <CreditCard size={11} className="text-teal-500" />
-                              <span>Acompte {paid} DH</span>
-                            </span>
-                            <div className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
-                              Reste : <strong className="text-slate-900 dark:text-white font-bold">{remaining} DH</strong>
-                            </div>
-                          </div>
-                        ) : (
-                          <div>
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/10">
-                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-                              <span>COD (Livraison)</span>
-                            </span>
-                            <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
-                              Espèces au livreur
-                            </div>
-                          </div>
-                        )}
-                      </td>
+                    <div className="grid grid-cols-4 gap-2 pt-0.5" onClick={(e) => e.stopPropagation()}>
+                      {order.customerPhone ? (
+                        <a
+                          href={`tel:${order.customerPhone}`}
+                          className="h-9 rounded-xl bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border border-sky-500/20 text-[11px] font-bold flex items-center justify-center gap-1"
+                        >
+                          <Phone size={13} />
+                          <span>Appel</span>
+                        </a>
+                      ) : (
+                        <span className="h-9 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-400 text-[11px] flex items-center justify-center">
+                          -
+                        </span>
+                      )}
 
-                      {/* Montant Total */}
-                      <td className="py-3 px-2 whitespace-nowrap">
-                        <div className="font-mono text-xs font-black text-slate-900 dark:text-white">
-                          {formatMAD(order.total)}
-                        </div>
-                        <div className="text-[10px] text-slate-400 dark:text-slate-500 font-mono mt-0.5">
-                          {order.shippingCost === 0 ? (
-                            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Livraison offerte</span>
-                          ) : (
-                            `Dont ${order.shippingCost || 35} DH livr.`
-                          )}
-                        </div>
-                      </td>
+                      <a
+                        href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
+                          buildWhatsAppPresetText('CONFIRM', order)
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="h-9 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-[11px] font-bold flex items-center justify-center gap-1"
+                      >
+                        <MessageCircle size={13} />
+                        <span>WhatsApp</span>
+                      </a>
 
-                      {/* Statut (Portal-Anchored Status Badge + All 7 Options) */}
-                      <td className="py-3 px-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        <div className="relative inline-block status-dropdown-container">
+                      <button
+                        type="button"
+                        onClick={() => setOrderToDelete(order)}
+                        className="h-9 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 size={13} />
+                        <span>Suppr.</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setEditingOrder(order)}
+                        className="h-9 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <span>Dossier</span>
+                        <ChevronRight size={13} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Executive Table (Dashboard Typography & Luxury Hierarchy) */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-slate-50/75 dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold text-[11px] uppercase tracking-[0.08em] border-b border-slate-100 dark:border-white/[0.07]">
+                <tr>
+                  <th className="py-3.5 pl-4 pr-2 w-9 text-center">
+                    <button
+                      type="button"
+                      onClick={handleToggleSelectAll}
+                      className="text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-0.5 cursor-pointer"
+                    >
+                      {filteredOrders.length > 0 && selectedOrderIds.length === filteredOrders.length ? (
+                        <CheckSquare size={15} className="text-[#0ea5e9]" />
+                      ) : (
+                        <Square size={15} />
+                      )}
+                    </button>
+                  </th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Commande</th>
+                  <th className="py-3.5 px-3">Client</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Ville &amp; Contact</th>
+                  <th className="py-3.5 px-3">Parfums commandés</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Montant &amp; Règlement</th>
+                  <th className="py-3.5 px-3 whitespace-nowrap">Statut</th>
+                  <th className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">Actions</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={8} className="text-center py-16 text-slate-400">
+                      <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-[#0ea5e9]" />
+                      <span className="font-medium text-xs text-slate-500 dark:text-slate-400">Chargement des commandes...</span>
+                    </td>
+                  </tr>
+                ) : filteredOrders.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="text-center py-16 text-slate-400">
+                      <div className="max-w-xs mx-auto space-y-1">
+                        <p className="font-semibold text-sm text-slate-700 dark:text-slate-300">Aucune commande trouvée</p>
+                        <p className="text-xs text-slate-400">Modifiez vos critères de recherche ou réinitialisez les filtres.</p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredOrders.map((order) => {
+                    const parsedItems = getParsedItems(order.items);
+                    const itemsCount = parsedItems.reduce((acc: number, item: any) => acc + (item.quantity || 1), 0);
+                    const itemsSummary = parsedItems.map((i) => `${i.quantity}× ${i.name}`).join(', ') || 'Parfum NAY';
+                    const formattedDate = new Date(order.createdAt).toLocaleDateString('fr-MA', {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    });
+
+                    const total = Number(order.total) || 0;
+                    const paid = Math.min(total, Math.max(0, Number(order.paidAmount) || 0));
+                    const remaining = Math.max(0, total - paid);
+                    const isPaidFull = paid >= total && total > 0;
+                    const isSelected = selectedOrderIds.includes(order.id);
+                    const initials = getInitials(order.customerName);
+                    const needsConfirm = order.status === 'pending' || order.status === 'unconfirmed';
+                    const ageHrs = (nowMs - new Date(order.createdAt).getTime()) / (1000 * 60 * 60);
+                    const isSlaOverdue = needsConfirm && ageHrs >= 12;
+                    const phoneStat = phoneStatsMap.get(normalizePhoneKey(order.customerPhone));
+
+                    return (
+                      <tr
+                        key={order.id}
+                        onClick={() => setEditingOrder(order)}
+                        className={`group transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-sky-500/[0.06] dark:bg-sky-500/[0.11]'
+                            : 'hover:bg-slate-50/85 dark:hover:bg-white/[0.025]'
+                        }`}
+                      >
+                        {/* Checkbox */}
+                        <td className="py-3.5 pl-4 pr-2 text-center" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setWaMenuAnchor(null);
-                              if (statusMenuAnchor?.order?.id === order.id) {
-                                setStatusMenuAnchor(null);
-                                return;
-                              }
-                              const rect = e.currentTarget.getBoundingClientRect();
-                              const openUp = window.innerHeight - rect.bottom < 400;
-                              setStatusMenuAnchor({
-                                order,
-                                top: openUp ? rect.top - 6 : rect.bottom + 6,
-                                left: Math.min(rect.left, window.innerWidth - 260),
-                                openUp,
-                              });
-                            }}
-                            className="inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity rounded-full pr-1.5 hover:bg-slate-100/80 dark:hover:bg-white/5"
-                            title="Modifier le statut de la commande (Toutes les options)"
+                            onClick={(e) => handleToggleSelectOne(order.id, e)}
+                            className="text-slate-400 hover:text-[#0ea5e9] transition-colors p-0.5 cursor-pointer"
                           >
-                            <ProfessionalStatusBadge status={order.status} />
-                            <ChevronDown size={11} className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" />
+                            {isSelected ? (
+                              <CheckSquare size={15} className="text-[#0ea5e9]" />
+                            ) : (
+                              <Square size={15} />
+                            )}
                           </button>
-                        </div>
-                      </td>
+                        </td>
 
-                      {/* Actions (Enterprise Quick Action Buttons) */}
-                      <td className="py-3 px-2 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        <div className="inline-flex items-center justify-end gap-0.5">
-                          {/* WhatsApp Portal Presets */}
-                          <div className="relative whatsapp-dropdown-container">
+                        {/* Commande & Date */}
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          <div className="text-[13px] font-semibold tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5 tabular-nums">
+                            <span>#{order.orderNumber}</span>
+                            <button
+                              type="button"
+                              onClick={(e) => handleCopyRef(order.orderNumber, e)}
+                              className="text-slate-400 hover:text-slate-900 dark:hover:text-white transition-opacity opacity-0 group-hover:opacity-100 cursor-pointer"
+                              title="Copier référence"
+                            >
+                              {copiedRef === order.orderNumber ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                            </button>
+                          </div>
+                          <div className="text-[11.5px] text-slate-400 dark:text-slate-500 mt-0.5 flex items-center gap-1.5 tabular-nums">
+                            <span>{formattedDate}</span>
+                            {isSlaOverdue && (
+                              <span
+                                className="text-rose-600 dark:text-rose-400 font-semibold"
+                                title="En attente de confirmation depuis plus de 12h"
+                              >
+                                · {formatRelativeAge(order.createdAt, nowMs)}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Client */}
+                        <td className="py-3.5 px-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 font-bold text-[11px] flex items-center justify-center shrink-0">
+                              {initials}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[13px] font-semibold text-slate-900 dark:text-white truncate max-w-[140px]">
+                                  {order.customerName || 'Client NAY'}
+                                </span>
+                                {phoneStat && phoneStat.count >= 2 && (
+                                  <span
+                                    className="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums"
+                                    title={`Client fidèle : ${phoneStat.count} commandes (${phoneStat.delivered} livrées)`}
+                                  >
+                                    ×{phoneStat.count}
+                                  </span>
+                                )}
+                                {phoneStat && phoneStat.returned > 0 && (
+                                  <span
+                                    className="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0"
+                                    title={`${phoneStat.returned} retour(s) enregistré(s) sur ce numéro`}
+                                  >
+                                    RTS
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[11.5px] text-slate-400 dark:text-slate-500 mt-0.5 truncate max-w-[155px]">
+                                {order.customerEmail || 'Client Boutique'}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Ville & Contact */}
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          <div className="text-[13px] font-medium text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                            <MapPin size={12} className="text-[#0ea5e9] shrink-0" />
+                            <span className="truncate max-w-[110px]">{order.shippingCity || 'Casablanca'}</span>
+                          </div>
+                          <div className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                            {order.customerPhone ? (
+                              <a
+                                href={`tel:${order.customerPhone}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="hover:underline hover:text-slate-900 dark:hover:text-white"
+                              >
+                                {order.customerPhone}
+                              </a>
+                            ) : (
+                              <span className="text-rose-500">Sans numéro</span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Parfums commandés (Clean Perfume-First Hierarchy) */}
+                        <td className="py-3.5 px-3">
+                          <div className="text-[13px] font-medium text-slate-800 dark:text-slate-100 truncate max-w-[235px]" title={itemsSummary}>
+                            {itemsSummary}
+                          </div>
+                          <div className="text-[11.5px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
+                            {itemsCount} flacon{itemsCount > 1 ? 's' : ''}
+                            {parsedItems.length > 1 ? ` · ${parsedItems.length} références` : ''}
+                          </div>
+                        </td>
+
+                        {/* Montant & Règlement (Clean Executive Pair) */}
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          <div className="text-[13px] font-bold text-slate-950 dark:text-white tabular-nums">
+                            {formatMAD(order.total)}
+                          </div>
+                          <div className="text-[11.5px] mt-0.5 tabular-nums">
+                            {isPaidFull ? (
+                              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                                Payée 100%
+                              </span>
+                            ) : paid > 0 ? (
+                              <span className="text-teal-600 dark:text-teal-400 font-medium">
+                                Acompte {paid} DH · Reste {remaining} DH
+                              </span>
+                            ) : (
+                              <span className="text-slate-500 dark:text-slate-400">
+                                COD · {order.shippingCost === 0 ? 'Livr. offerte' : `${order.shippingCost || 35} DH livr.`}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Statut (Portal-Anchored Pill) */}
+                        <td className="py-3.5 px-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <div className="relative inline-block status-dropdown-container">
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setStatusMenuAnchor(null);
-                                if (waMenuAnchor?.order?.id === order.id) {
-                                  setWaMenuAnchor(null);
+                                setWaMenuAnchor(null);
+                                if (statusMenuAnchor?.order?.id === order.id) {
+                                  setStatusMenuAnchor(null);
                                   return;
                                 }
                                 const rect = e.currentTarget.getBoundingClientRect();
-                                const openUp = window.innerHeight - rect.bottom < 250;
-                                setWaMenuAnchor({
+                                const openUp = window.innerHeight - rect.bottom < 400;
+                                setStatusMenuAnchor({
                                   order,
-                                  itemsSummary,
-                                  total,
-                                  paid,
                                   top: openUp ? rect.top - 6 : rect.bottom + 6,
-                                  right: Math.max(16, window.innerWidth - rect.right),
+                                  left: Math.min(rect.left, window.innerWidth - 260),
                                   openUp,
                                 });
                               }}
-                              className="p-1.5 rounded-xl text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20 border border-transparent hover:border-emerald-500/20 transition-all cursor-pointer"
-                              title="WhatsApp Rapide"
+                              className="inline-flex items-center gap-1 cursor-pointer hover:opacity-90 transition-opacity rounded-full pr-1.5 hover:bg-slate-100/80 dark:hover:bg-white/[0.05]"
+                              title="Modifier le statut"
                             >
-                              <MessageCircle size={14} />
+                              <ProfessionalStatusBadge status={order.status} />
+                              <ChevronDown size={11} className="text-slate-400" />
                             </button>
                           </div>
+                        </td>
 
-                          {/* Phone Call Button */}
-                          {order.customerPhone && (
-                            <a
-                              href={`tel:${order.customerPhone}`}
-                              title="Appeler"
-                              className="p-1.5 rounded-xl text-sky-600 hover:bg-sky-500/10 dark:text-sky-400 dark:hover:bg-sky-500/20 border border-transparent hover:border-sky-500/20 transition-all cursor-pointer"
+                        {/* Actions (Calm, Hover-Polished Cluster) */}
+                        <td className="py-3.5 pl-3 pr-5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <div className="inline-flex items-center justify-end gap-1">
+                            {needsConfirm && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleStatusChange(order.id, 'processing', {
+                                    customNote: 'Confirmation rapide depuis le registre commandes',
+                                  })
+                                }
+                                title="Confirmer en 1 clic → Préparation"
+                                className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-emerald-600 hover:bg-emerald-500/12 dark:text-emerald-400 transition-colors cursor-pointer"
+                              >
+                                <CheckCircle2 size={15} />
+                              </button>
+                            )}
+
+                            <div className="relative whatsapp-dropdown-container">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setStatusMenuAnchor(null);
+                                  if (waMenuAnchor?.order?.id === order.id) {
+                                    setWaMenuAnchor(null);
+                                    return;
+                                  }
+                                  const rect = e.currentTarget.getBoundingClientRect();
+                                  const openUp = window.innerHeight - rect.bottom < 250;
+                                  setWaMenuAnchor({
+                                    order,
+                                    itemsSummary,
+                                    total,
+                                    paid,
+                                    top: openUp ? rect.top - 6 : rect.bottom + 6,
+                                    right: Math.max(16, window.innerWidth - rect.right),
+                                    openUp,
+                                  });
+                                }}
+                                className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400 transition-colors cursor-pointer"
+                                title="WhatsApp Rapide"
+                              >
+                                <MessageCircle size={15} />
+                              </button>
+                            </div>
+
+                            {order.customerPhone && (
+                              <a
+                                href={`tel:${order.customerPhone}`}
+                                title="Appeler"
+                                className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-[#0284c7] dark:text-[#38bdf8] hover:bg-sky-500/10 transition-colors cursor-pointer"
+                              >
+                                <Phone size={15} />
+                              </a>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOrderToDelete(order);
+                              }}
+                              title="Supprimer la commande"
+                              className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-slate-400 opacity-35 group-hover:opacity-100 hover:text-rose-600 hover:bg-rose-500/10 transition-all cursor-pointer"
                             >
-                              <Phone size={14} />
-                            </a>
-                          )}
+                              <Trash2 size={14} />
+                            </button>
 
-                          {/* Delete Order Button */}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOrderToDelete(order);
-                            }}
-                            title="Supprimer la commande"
-                            className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-transparent hover:border-rose-500/20 transition-all cursor-pointer"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-
-                          {/* Fiche Button */}
-                          <button
-                            type="button"
-                            onClick={() => setEditingOrder(order)}
-                            title="Ouvrir le dossier complet"
-                            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
-                          >
-                            <ChevronRight size={14} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Table Summary Footer */}
-        <div className="px-4 py-3 bg-slate-50/80 dark:bg-[#16181f] border-t border-slate-200/80 dark:border-[#2c2c34] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <div>
-            Affichage de <strong className="text-slate-900 dark:text-white">{filteredOrders.length}</strong> commande{filteredOrders.length > 1 ? 's' : ''} sur <strong className="text-slate-900 dark:text-white">{orders.length}</strong>
+                            <button
+                              type="button"
+                              onClick={() => setEditingOrder(order)}
+                              title="Ouvrir le dossier complet"
+                              className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                            >
+                              <ChevronRight size={15} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
-          <div className="flex items-center gap-3 font-mono text-[11px]">
-            <span>
-              Total filtré : <strong className="text-slate-900 dark:text-white">{formatMAD(pipelineTotals.filteredRevenue)}</strong>
-            </span>
+
+          {/* Table Summary Footer */}
+          <div className="px-4 py-3 bg-slate-50/80 dark:bg-[#070a11] border-t border-slate-200/80 dark:border-white/[0.07] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <div>
+              Affichage de <strong className="text-slate-900 dark:text-white">{filteredOrders.length}</strong> commande{filteredOrders.length > 1 ? 's' : ''} sur <strong className="text-slate-900 dark:text-white">{orders.length}</strong>
+            </div>
+            <div className="flex items-center gap-3 tabular-nums text-[11px]">
+              <span>
+                Total filtré : <strong className="text-slate-900 dark:text-white">{formatMAD(pipelineTotals.filteredRevenue)}</strong>
+              </span>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* ========================================================= */}
-      {/* 7. PORTAL DROPDOWNS (ZERO CLIPPING — ALL 7 STATUS OPTIONS) */}
-      {/* ========================================================= */}
+      {/* ── 7. PORTAL DROPDOWNS (ZERO CLIPPING, Z-140) ─────────────── */}
       {mounted && createPortal(
         <AnimatePresence>
           {statusMenuAnchor && (
@@ -2681,18 +2854,18 @@ function OrdersPageContent() {
                 left: statusMenuAnchor.left,
                 transform: statusMenuAnchor.openUp ? 'translateY(-100%)' : 'none',
               }}
-              className="status-portal-menu fixed z-[90] w-64"
+              className="status-portal-menu fixed z-[140] w-64"
             >
               <motion.div
                 initial={{ opacity: 0, scale: 0.95, y: statusMenuAnchor.openUp ? 6 : -6 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96, y: statusMenuAnchor.openUp ? 4 : -4 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-                className="bg-white dark:bg-[#161922] rounded-2xl shadow-[0_20px_50px_-10px_rgba(15,23,42,0.22)] dark:shadow-[0_20px_50px_-10px_rgba(0,0,0,0.75)] border border-slate-200/90 dark:border-white/10 py-2 text-left"
+                className="bg-white dark:bg-[#0b0f18] rounded-2xl shadow-[0_20px_50px_-10px_rgba(15,23,42,0.22)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.05)] border border-slate-200/90 dark:border-white/[0.1] py-2 text-left"
               >
                 <div className="px-3.5 py-1.5 border-b border-slate-100 dark:border-white/[0.06] mb-1 flex items-center justify-between">
-                  <span className="text-[10px] uppercase tracking-wider font-extrabold text-slate-400 dark:text-slate-500">
-                    Statut • #{statusMenuAnchor.order.orderNumber}
+                  <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 dark:text-slate-500">
+                    Statut · #{statusMenuAnchor.order.orderNumber}
                   </span>
                   <span className="text-[10px] font-semibold text-[#0284c7] dark:text-[#38bdf8]">7 étapes</span>
                 </div>
@@ -2714,7 +2887,7 @@ function OrdersPageContent() {
                           }}
                           className={`w-full text-left px-3.5 py-1.5 text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                             isCurrent
-                              ? 'bg-sky-50/90 dark:bg-sky-500/15 text-[#0284c7] dark:text-[#38bdf8] font-bold'
+                              ? 'bg-sky-500/12 text-[#0284c7] dark:text-[#38bdf8] font-bold'
                               : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.05]'
                           }`}
                         >
@@ -2748,23 +2921,23 @@ function OrdersPageContent() {
                 right: waMenuAnchor.right,
                 transform: waMenuAnchor.openUp ? 'translateY(-100%)' : 'none',
               }}
-              className="whatsapp-portal-menu fixed z-[90] w-60"
+              className="whatsapp-portal-menu fixed z-[140] w-60"
             >
               <motion.div
                 initial={{ opacity: 0, scale: 0.95, y: waMenuAnchor.openUp ? 6 : -6 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96, y: waMenuAnchor.openUp ? 4 : -4 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-                className="bg-white dark:bg-[#161922] rounded-2xl shadow-[0_20px_50px_-10px_rgba(15,23,42,0.22)] dark:shadow-[0_20px_50px_-10px_rgba(0,0,0,0.75)] border border-slate-200/90 dark:border-white/10 py-2 text-left text-xs"
+                className="bg-white dark:bg-[#0b0f18] rounded-2xl shadow-[0_20px_50px_-10px_rgba(15,23,42,0.22)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.05)] border border-slate-200/90 dark:border-white/[0.1] py-2 text-left text-xs"
               >
-                <div className="px-3.5 py-1.5 text-[10px] uppercase tracking-wider font-extrabold text-emerald-600 dark:text-emerald-400 border-b border-slate-100 dark:border-white/[0.06] mb-1 flex items-center justify-between">
-                  <span>WhatsApp • #{waMenuAnchor.order.orderNumber}</span>
+                <div className="px-3.5 py-1.5 text-[10px] uppercase tracking-wider font-bold text-emerald-600 dark:text-emerald-400 border-b border-slate-100 dark:border-white/[0.06] mb-1 flex items-center justify-between">
+                  <span>WhatsApp · #{waMenuAnchor.order.orderNumber}</span>
                   <MessageCircle size={12} />
                 </div>
                 {[
                   { preset: 'CONFIRM' as const, label: 'Confirmation commande', icon: <CheckCircle2 size={13} className="text-emerald-500" /> },
-                  { preset: 'ADVANCE' as const, label: 'Demande acompte (RIB)', icon: <CreditCard size={13} className="text-amber-500" /> },
-                  { preset: 'SHIPPED' as const, label: 'Avis d’expédition', icon: <Truck size={13} className="text-sky-500" /> },
+                  { preset: 'ADVANCE' as const, label: 'Demande acompte (RIB)', icon: <CreditCard size={13} className="text-[#0ea5e9]" /> },
+                  { preset: 'SHIPPED' as const, label: 'Avis d’expédition', icon: <Truck size={13} className="text-indigo-500" /> },
                   { preset: 'LOCATION' as const, label: 'Demande localisation GPS', icon: <MapPin size={13} className="text-slate-400" /> },
                   { preset: 'UNREACHABLE' as const, label: 'Client injoignable', icon: <Phone size={13} className="text-rose-500" /> },
                 ].map((item) => (
@@ -2783,7 +2956,7 @@ function OrdersPageContent() {
                     target="_blank"
                     rel="noreferrer"
                     onClick={() => setWaMenuAnchor(null)}
-                    className="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-50/70 dark:hover:bg-emerald-500/10 transition-colors"
+                    className="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-emerald-500/10 transition-colors"
                   >
                     {item.icon}
                     <span className="font-medium">{item.label}</span>
@@ -2796,78 +2969,102 @@ function OrdersPageContent() {
         document.body
       )}
 
-      {/* ========================================================= */}
-      {/* 8. FLOATING BULK ACTIONS BAR (ACTIONS GROUPÉES)           */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {selectedOrderIds.length > 0 && (
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40">
-            <motion.div
-              initial={{ opacity: 0, y: 20, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-              className="bg-slate-900/95 dark:bg-[#0c101c]/95 backdrop-blur-xl text-white px-5 py-3 rounded-2xl shadow-2xl border border-slate-700/80 dark:border-white/15 flex items-center gap-4"
-            >
-          <div className="flex items-center gap-2 pr-3 border-r border-slate-700 text-xs font-bold">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
-            <span>{selectedOrderIds.length} sélectionnée(s)</span>
-          </div>
+      {/* ── 8. PORTALED FLOATING BULK ACTIONS DOCK (ABOVE TASKBAR) ──── */}
+      {mounted && createPortal(
+        <AnimatePresence>
+          {selectedOrderIds.length > 0 && (
+            <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[115] max-w-[95vw]">
+              <motion.div
+                initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 14, scale: 0.96 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                className="bg-slate-950/95 dark:bg-[#0b0f18]/95 backdrop-blur-xl text-white px-4 py-2.5 rounded-2xl shadow-2xl border border-slate-800 dark:border-white/[0.12] flex items-center gap-3 flex-wrap"
+              >
+                <div className="flex items-center gap-2 pr-3 border-r border-white/15 text-xs font-bold">
+                  <span className="w-2 h-2 rounded-full bg-[#0ea5e9]" />
+                  <span>{selectedOrderIds.length} sélectionnée{selectedOrderIds.length > 1 ? 's' : ''}</span>
+                </div>
 
-          <div className="flex items-center gap-2 flex-wrap text-xs">
-            <button
-              onClick={() => handleBulkStatusUpdate('processing')}
-              disabled={isBulkProcessing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold transition-all cursor-pointer disabled:opacity-50"
-            >
-              <CheckCircle2 size={13} />
-              <span>Valider le lot</span>
-            </button>
+                <div className="flex items-center gap-1.5 flex-wrap text-xs">
+                  <button
+                    type="button"
+                    onClick={() => handleBulkStatusUpdate('processing')}
+                    disabled={isBulkProcessing}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-bold transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <CheckCircle2 size={13} />
+                    <span>Valider en prépa</span>
+                  </button>
 
-            <button
-              onClick={() => handleBulkStatusUpdate('shipped')}
-              disabled={isBulkProcessing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition-all cursor-pointer disabled:opacity-50"
-            >
-              <Truck size={13} />
-              <span>Remettre aux transporteurs</span>
-            </button>
+                  <button
+                    type="button"
+                    onClick={() => handleBulkStatusUpdate('shipped')}
+                    disabled={isBulkProcessing}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <Truck size={13} />
+                    <span>Expédier</span>
+                  </button>
 
-            <button
-              onClick={handleExportOrdersCSV}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-all cursor-pointer"
-            >
-              <FileSpreadsheet size={13} />
-              <span>Exporter CSV</span>
-            </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowPickListModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/18 text-white font-bold transition-all cursor-pointer"
+                  >
+                    <ClipboardList size={13} />
+                    <span>Pick List</span>
+                  </button>
 
-            <button
-              onClick={() => setShowBulkDeleteModal(true)}
-              disabled={isBulkProcessing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition-all cursor-pointer disabled:opacity-50 shadow-md shadow-rose-600/30 active:scale-95"
-            >
-              <Trash2 size={13} />
-              <span>Supprimer ({selectedOrderIds.length})</span>
-            </button>
+                  <button
+                    type="button"
+                    onClick={handleExportOrdersCSV}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-all cursor-pointer"
+                  >
+                    <FileSpreadsheet size={13} />
+                    <span>CSV</span>
+                  </button>
 
-            <button
-              onClick={() => setSelectedOrderIds([])}
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg transition-colors"
-              title="Désélectionner"
-            >
-              <X size={15} />
-            </button>
-          </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+                  <button
+                    type="button"
+                    onClick={() => setShowBulkDeleteModal(true)}
+                    disabled={isBulkProcessing}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 size={13} />
+                    <span>Supprimer</span>
+                  </button>
 
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOrderIds([])}
+                    className="p-1.5 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                    title="Désélectionner"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
 
+      {/* ── 9. ATELIER PICK LIST & CARRIER DISPATCH MODAL ──────────── */}
+      {mounted && (
+        <OrdersPickListModal
+          isOpen={showPickListModal}
+          onClose={() => setShowPickListModal(false)}
+          orders={orders}
+          selectedOrderIds={selectedOrderIds}
+          parseItems={getParsedItems}
+          onBatchMarkShipped={handleBatchMarkShippedFromModal}
+          isProcessingBatch={isBulkProcessing}
+        />
+      )}
 
-      {/* ========================================================= */}
-      {/* 10. NAY 2027 ARCHITECTURAL ORDER COMMAND SHEET             */}
-      {/* ========================================================= */}
+      {/* ── 10. ARCHITECTURAL ORDER DETAIL MODAL ───────────────────── */}
       {mounted && createPortal(
         <AnimatePresence>
           {editingOrder && (
@@ -2917,37 +3114,37 @@ function OrdersPageContent() {
 
       {/* ── MODAL 1: CONFIRM DELETE SINGLE ORDER ──────────────────── */}
       {mounted && orderToDelete && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[140] flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity"
             onClick={() => !isDeleting && setOrderToDelete(null)}
           />
-          <div className="relative w-full max-w-md bg-white dark:bg-[#0c101c] rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-white/10 z-10 animate-in zoom-in-95 duration-150 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto border border-rose-500/30">
-              <Trash2 size={24} />
+          <div className="relative w-full max-w-md bg-white dark:bg-[#0b0f18] rounded-2xl p-6 shadow-2xl border border-slate-200 dark:border-white/[0.1] z-10 space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto border border-rose-500/25">
+              <Trash2 size={22} />
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Supprimer la commande #{orderToDelete.orderNumber} ?
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Cette action supprimera définitivement cette commande et son historique. Cette action est irréversible.
+                Cette action supprimera définitivement cette commande et son historique.
               </p>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/5 text-xs space-y-1.5">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#070a11] border border-slate-200/70 dark:border-white/[0.06] text-xs space-y-1.5">
               <div className="flex justify-between">
                 <span className="text-slate-400">Client :</span>
                 <span className="font-bold text-slate-800 dark:text-slate-200">{orderToDelete.customerName}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Téléphone :</span>
-                <span className="font-mono text-slate-700 dark:text-slate-300">{orderToDelete.customerPhone || '—'}</span>
+                <span className="tabular-nums text-slate-700 dark:text-slate-300">{orderToDelete.customerPhone || '—'}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Montant Total :</span>
-                <span className="font-bold font-mono text-slate-900 dark:text-white">{formatMAD(orderToDelete.total)}</span>
+                <span className="font-bold tabular-nums text-slate-900 dark:text-white">{formatMAD(orderToDelete.total)}</span>
               </div>
             </div>
 
@@ -2956,7 +3153,7 @@ function OrdersPageContent() {
                 type="button"
                 onClick={() => setOrderToDelete(null)}
                 disabled={isDeleting}
-                className="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer disabled:opacity-50"
+                className="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 dark:border-white/[0.1] text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors cursor-pointer disabled:opacity-50"
               >
                 Annuler
               </button>
@@ -2964,7 +3161,7 @@ function OrdersPageContent() {
                 type="button"
                 onClick={handleConfirmDeleteSingle}
                 disabled={isDeleting}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-md shadow-rose-600/30 flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
               >
                 {isDeleting ? (
                   <>
@@ -2984,20 +3181,20 @@ function OrdersPageContent() {
         document.body
       )}
 
-      {/* ── MODAL 3: CONFIRM BULK DELETE SELECTED ORDERS ──────────── */}
+      {/* ── MODAL 2: CONFIRM BULK DELETE SELECTED ORDERS ──────────── */}
       {mounted && showBulkDeleteModal && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[140] flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity"
             onClick={() => !isDeleting && setShowBulkDeleteModal(false)}
           />
-          <div className="relative w-full max-w-md bg-white dark:bg-[#0c101c] rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-white/10 z-10 animate-in zoom-in-95 duration-150 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto border border-rose-500/30">
-              <Trash2 size={24} />
+          <div className="relative w-full max-w-md bg-white dark:bg-[#0b0f18] rounded-2xl p-6 shadow-2xl border border-slate-200 dark:border-white/[0.1] z-10 space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto border border-rose-500/25">
+              <Trash2 size={22} />
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Supprimer {selectedOrderIds.length} commande(s) ?
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -3010,7 +3207,7 @@ function OrdersPageContent() {
                 type="button"
                 onClick={() => setShowBulkDeleteModal(false)}
                 disabled={isDeleting}
-                className="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer disabled:opacity-50"
+                className="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 dark:border-white/[0.1] text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors cursor-pointer disabled:opacity-50"
               >
                 Annuler
               </button>
@@ -3018,7 +3215,7 @@ function OrdersPageContent() {
                 type="button"
                 onClick={handleConfirmBulkDelete}
                 disabled={isDeleting}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-md shadow-rose-600/30 flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
               >
                 {isDeleting ? (
                   <>
@@ -3047,8 +3244,8 @@ export default function OrdersPage() {
     <Suspense
       fallback={
         <div className="flex flex-col items-center justify-center min-h-[400px] gap-3 text-slate-400">
-          <RefreshCw size={24} className="animate-spin text-amber-500" />
-          <span className="text-xs font-semibold text-slate-600">Chargement de la gestion des commandes...</span>
+          <RefreshCw size={22} className="animate-spin text-[#0ea5e9]" />
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Chargement de la gestion des commandes...</span>
         </div>
       }
     >

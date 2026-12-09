@@ -16,7 +16,7 @@ import {
   Search, 
   ExternalLink, 
   Clock, 
-  Sparkles,
+  Gem,
   Filter,
   CheckCircle2,
   Package,
@@ -278,7 +278,7 @@ export default function AdminNotificationsPage() {
             className="col-span-2 sm:col-span-1 h-10 sm:h-9 px-3.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
             title="Envoyer une fausse commande test pour écouter le son et voir l'alerte en direct"
           >
-            <Sparkles size={13} className="text-emerald-600 shrink-0" />
+            <Gem size={13} className="text-emerald-600 shrink-0" />
             <span>{isTesting ? 'Émission...' : 'Tester Commande en Direct'}</span>
           </button>
 
@@ -326,7 +326,7 @@ export default function AdminNotificationsPage() {
               : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
           }`}
         >
-          <Sparkles size={15} className="shrink-0" />
+          <Gem size={15} className="shrink-0" />
           <span className="truncate">Push &amp; PWA</span>
         </button>
       </div>

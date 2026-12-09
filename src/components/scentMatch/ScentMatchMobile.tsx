@@ -4,7 +4,6 @@ import React from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Sparkles,
   SlidersHorizontal,
   RotateCcw,
   Heart,
@@ -84,7 +83,7 @@ export default function ScentMatchMobile({
     labelAr: string;
     icon: React.ComponentType<{ size?: number; className?: string }>;
   }> = [
-    { id: 'all', labelFr: 'Tous', labelAr: 'الكل', icon: Sparkles },
+    { id: 'all', labelFr: 'Tous', labelAr: 'الكل', icon: Compass },
     { id: 'men', labelFr: 'Homme', labelAr: 'رجال', icon: User },
     { id: 'women', labelFr: 'Femme', labelAr: 'نساء', icon: Heart },
     { id: 'unisex', labelFr: 'Unisexe', labelAr: 'للجنسين', icon: Layers }
@@ -223,7 +222,7 @@ export default function ScentMatchMobile({
             disabled={isAnalyzing}
             className="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-sky-500 via-sky-600 to-blue-600 text-white font-black text-xs uppercase tracking-wider shadow-md shadow-sky-500/20 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
           >
-            <Sparkles size={15} />
+            <Compass size={15} />
             <span>
               {isAnalyzing
                 ? (isAr ? 'جارٍ تحليل بصمتك...' : 'Analyse en cours...')
@@ -298,7 +297,7 @@ export default function ScentMatchMobile({
         ) : (
           <div className="p-8 rounded-[32px] bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-center space-y-4 max-w-sm shadow-xl z-10">
             <div className="w-14 h-14 rounded-full bg-sky-50 dark:bg-sky-950 flex items-center justify-center text-sky-500 mx-auto shadow-2xs">
-              <Sparkles size={24} />
+              <Compass size={24} />
             </div>
             <h3 className="text-lg font-black text-slate-900 dark:text-white">
               {isAr ? 'انتهت عطور هذه التصفية' : 'Fin de la sélection'}

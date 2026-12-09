@@ -29,7 +29,6 @@ import {
   XCircle, 
   Edit3, 
   ShieldAlert, 
-  Sparkles, 
   ChevronRight, 
   RotateCcw, 
   Save, 
@@ -753,7 +752,7 @@ function TeamManagementContent() {
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-sky-300 hover:bg-sky-50/40 text-slate-700 text-xs font-semibold transition-all shadow-2xs whitespace-nowrap"
           >
             <ShieldCheck size={14} className="text-sky-600" />
-            <span>Matrice 26 Rôles</span>
+            <span>Annuaire des 26 Rôles</span>
           </Link>
 
           {canEditTeam && (

@@ -195,7 +195,7 @@ export async function buildNayBusinessDossier(
 - Nos 4 univers phares :
   • Testeurs Originaux 100ml (${testersCount} références, 299 à 499 MAD) : flacons authentiques destinés à la démonstration (boîte neutre blanche/kraft, exactement le même jus et la même tenue que le flacon commercial scellé).
   • Parfums Originaux Scellés (${originalsCount} références) : éditions retail complètes sous blister.
-  • Gamme Master Copy (${masterCopyCount} références) : alternatives accessibles de haute qualité.
+  • Gamme Master Qualité (${masterCopyCount} références) : alternatives accessibles de haute qualité.
   • Coffrets Cadeaux & Discovery Sets (${coffretsCount} références) : idéaux pour cadeaux, mariages et fêtes au Maroc.
 
 2. POLITIQUES COMMERCIALES & PREUVES DE CONFIANCE EXACTES (NE JAMAIS INVENTER D'AUTRES CHIFFRES) :

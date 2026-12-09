@@ -59,7 +59,7 @@ export default function Header() {
     seeAllTesters: isAr ? 'عرض دليل التيستور بالكامل' : isEn ? 'View All Testers Catalog' : 'Voir tout le catalogue testeurs',
     
     originauxSealed: isAr ? 'عطور أصلية بكرتونتها ومختومة' : isEn ? 'Sealed Original Perfumes' : 'Parfums Originaux Scellés',
-    masterCopy: isAr ? 'عطور ماستر كوبي' : isEn ? 'Master Copy Perfumes' : 'Parfums Master Copy',
+    masterCopy: isAr ? 'عطور ماستر كواليتي' : isEn ? 'Master Quality Perfumes' : 'Parfums Master Qualité',
     allWomenSelection: isAr ? 'تشكيلة النساء الكاملة' : isEn ? "Full Women's Selection" : 'Toute la Sélection Femme',
     allMenSelection: isAr ? 'تشكيلة الرجال الكاملة' : isEn ? "Full Men's Selection" : 'Toute la Sélection Homme',
     
@@ -378,7 +378,7 @@ export default function Header() {
                         <ul className="space-y-4">
                           <li><Link onClick={() => setActiveMenu(null)} href={`/${locale}/testeurs/women`} className="text-[13px] font-semibold text-[#0ea5e9] hover:text-[#0284c7] transition-colors flex items-center gap-2">{menuT.testersWomen}</Link></li>
                           <li><Link onClick={() => setActiveMenu(null)} href={`/${locale}/parfums-originaux`} className="text-[13px] text-[#1A1A1A] hover:text-[#0ea5e9] transition-colors">{menuT.originauxSealed}</Link></li>
-                          <li><Link onClick={() => setActiveMenu(null)} href={`/${locale}/master-copier`} className="text-[13px] text-[#1A1A1A] hover:text-[#0ea5e9] transition-colors">{menuT.masterCopy}</Link></li>
+                          <li><Link onClick={() => setActiveMenu(null)} href={`/${locale}/master-quality`} className="text-[13px] text-[#1A1A1A] hover:text-[#0ea5e9] transition-colors">{menuT.masterCopy}</Link></li>
                           <li><Link onClick={() => setActiveMenu(null)} href={`/${locale}/shop/women`} className="text-[13px] text-[#1A1A1A] hover:text-[#0ea5e9] transition-colors">{menuT.allWomenSelection}</Link></li>
                         </ul>
                       </div>
@@ -413,7 +413,7 @@ export default function Header() {
                         <ul className="space-y-4">
                           <li><Link onClick={() => setActiveMenu(null)} href={`/${locale}/testeurs/men`} className="text-[13px] font-semibold text-[#0ea5e9] hover:text-[#0284c7] transition-colors flex items-center gap-2">{menuT.testersMen}</Link></li>
                           <li><Link onClick={() => setActiveMenu(null)} href={`/${locale}/parfums-originaux`} className="text-[13px] text-[#1A1A1A] hover:text-[#0ea5e9] transition-colors">{menuT.originauxSealed}</Link></li>
-                          <li><Link onClick={() => setActiveMenu(null)} href={`/${locale}/master-copier`} className="text-[13px] text-[#1A1A1A] hover:text-[#0ea5e9] transition-colors">{menuT.masterCopy}</Link></li>
+                          <li><Link onClick={() => setActiveMenu(null)} href={`/${locale}/master-quality`} className="text-[13px] text-[#1A1A1A] hover:text-[#0ea5e9] transition-colors">{menuT.masterCopy}</Link></li>
                           <li><Link onClick={() => setActiveMenu(null)} href={`/${locale}/shop/men`} className="text-[13px] text-[#1A1A1A] hover:text-[#0ea5e9] transition-colors">{menuT.allMenSelection}</Link></li>
                         </ul>
                       </div>
@@ -754,9 +754,9 @@ export default function Header() {
                     </div>
                   </Link>
 
-                  {/* Master Copy */}
+                  {/* Master Qualité */}
                   <Link
-                    href={`/${locale}/master-copier`}
+                    href={`/${locale}/master-quality`}
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="p-3 rounded-2xl bg-white border border-[#ECE7DD] hover:border-[#0ea5e9] flex flex-col justify-between shadow-2xs hover:shadow-xs transition-all group"
                   >
@@ -765,12 +765,12 @@ export default function Header() {
                         <Crown size={13} strokeWidth={2.2} />
                       </span>
                       <span className="text-[8.5px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full">
-                        {isAr ? 'إلهام 1:1' : 'Master Copy'}
+                        {isAr ? 'جودة عالية' : isEn ? 'Master Quality' : 'Master Qualité'}
                       </span>
                     </div>
                     <div>
                       <h4 className="text-[12.5px] font-bold text-slate-900 group-hover:text-sky-600 transition-colors line-clamp-1">
-                        {isAr ? 'ماستر كوبي' : isEn ? 'Master Copy Editions' : 'Éditions Master Copy'}
+                        {isAr ? 'ماستر كواليتي' : isEn ? 'Master Quality Editions' : 'Éditions Master Qualité'}
                       </h4>
                       <p className="text-[10px] text-slate-400 line-clamp-1 mt-0.5">
                         {isAr ? 'جودة وتطابق ممتاز' : isEn ? '1:1 Haute Niche scents' : 'Sillages Haute Niche 1:1'}

@@ -131,12 +131,12 @@ ${prodListHtml}
 ${productCardsHtml}
 </ul>
 
-<h2>Comprendre nos 4 gammes : Testeurs 100ml, Originaux, Master Copy &amp; Coffrets</h2>
+<h2>Comprendre nos 4 gammes : Testeurs 100ml, Originaux, Master Qualité &amp; Coffrets</h2>
 <p>Afin de s'adapter à chaque occasion — usage quotidien, mariage ou cadeau prestigieux — Maison NAY structure son catalogue en quatre univers complémentaires :</p>
 <ul>
   <li><strong>Testeurs Originaux 100ml (${dossier.rangesSummary.testersCount} références, 299 à 499 MAD) :</strong> des flacons officiels destinés à la démonstration, livrés en boîte neutre cartonnée avec exactement la même essence et la même concentration que les coffrets scellés.</li>
   <li><strong>Parfums Originaux Scellés (${dossier.rangesSummary.originalsCount} références) :</strong> flacons commerciaux neufs sous blister d'origine, parfaits pour offrir.</li>
-  <li><strong>Master Copy (${dossier.rangesSummary.masterCopyCount} références) :</strong> alternatives économiques haute fidélité olfactive.</li>
+  <li><strong>Master Qualité (${dossier.rangesSummary.masterCopyCount} références) :</strong> alternatives économiques haute fidélité olfactive.</li>
   <li><strong>Coffrets Cadeaux &amp; Packs Découverte (${dossier.rangesSummary.coffretsCount} références) :</strong> coffrets prêts à offrir avec présentation soignée.</li>
 </ul>
 
@@ -227,7 +227,7 @@ DEMANDE DE L'ADMINISTRATEUR (À TRANSFORMER EN ARTICLE COMPLET) :
 - Mot-clé SEO principal : "${focusKeyword || topic}"
 
 DIRECTIVES OBLIGATOIRES DE QUALITÉ PROFESSIONNELLE :
-1. Utilise UNIQUEMENT nos vrais faits d'entreprise (livraison ${dossier.policies.standardShippingFeeMAD} MAD gratuite dès ${dossier.policies.freeShippingThresholdMAD} MAD en ${dossier.policies.deliveryTimeline}, essai/vérification devant le livreur avant de payer, WhatsApp ${dossier.whatsapp}, nos vraies gammes Testeurs 100ml / Originaux / Master Copy / Coffrets).
+1. Utilise UNIQUEMENT nos vrais faits d'entreprise (livraison ${dossier.policies.standardShippingFeeMAD} MAD gratuite dès ${dossier.policies.freeShippingThresholdMAD} MAD en ${dossier.policies.deliveryTimeline}, essai/vérification devant le livreur avant de payer, WhatsApp ${dossier.whatsapp}, nos vraies gammes Testeurs 100ml / Originaux / Master Qualité / Coffrets).
 2. Cite naturellement 2 à 4 VRAIS parfums du catalogue listés ci-dessus avec leur prix réel en MAD et des liens internes HTML exacts (<a href="/fr/products/SLUG">Nom Parfum</a>).
 3. Structure HTML riche et lisible : <h2> accrocheurs, <h3>, listes <ul><li>, <strong> sur les points clés, un encadré "Conseil d'Expert NAY Parfums" (<div style="background-color:#f0f9ff;border-left:4px solid #0ea5e9;padding:16px;border-radius:10px;margin:24px 0;">...</div>), et une mini-FAQ à la fin.
 4. Longueur : minimum 650 mots d'expertise authentique (aucun blabla générique).

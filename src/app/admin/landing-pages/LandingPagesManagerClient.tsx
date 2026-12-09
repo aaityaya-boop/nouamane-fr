@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus,
-  Sparkles,
+  Gem,
   Eye,
   Edit,
   Trash2,
@@ -17,7 +17,7 @@ import {
   TrendingUp,
   Layers,
   Clock,
-  Wand2,
+  LayoutTemplate,
   Smartphone,
   ShieldCheck,
   Truck,
@@ -432,16 +432,16 @@ export default function LandingPagesManagerClient({
           const newPage = await createRes.json();
           setPages((prev) => [newPage, ...prev]);
           setIsAiModalOpen(false);
-          notify('Landing Page générée par IA et publiée en ligne !');
+          notify('Page de conversion créée et publiée en ligne.');
           router.refresh();
         } else {
-          notify('Erreur lors de la sauvegarde de la page générée.', false);
+          notify('Erreur lors de la sauvegarde de la page.', false);
         }
       } else {
-        notify(aiData.error || 'Erreur de génération IA', false);
+        notify(aiData.error || 'Impossible de préparer la page', false);
       }
     } catch {
-      notify('Erreur réseau lors de la génération.', false);
+      notify('Erreur réseau lors de la création.', false);
     } finally {
       setAiGenerating(false);
     }
@@ -472,22 +472,15 @@ export default function LandingPagesManagerClient({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-              NAY PARFUMS • CONVERSION FUNNELS &amp; COD STUDIO
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-[#0284c7] border border-sky-200">
-              <Sparkles size={11} />
-              IA Générative Active
-            </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Meta &amp; TikTok COD
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              MAISON NAY • PAGES DE CONVERSION
             </span>
           </div>
-          <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">
+          <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900">
             Landing Pages &amp; Tunnels de Conversion
           </h1>
           <p className="text-xs sm:text-[13px] text-slate-500 mt-1">
-            Concevez, prévisualisez et publiez des pages d&apos;atterrissage haute conversion (Formulaire Express COD, Packs Duo/VIP, WhatsApp).
+            Concevez, prévisualisez et publiez vos pages d&apos;atterrissage COD (Formulaire Express, Packs Duo/VIP, WhatsApp).
           </p>
         </div>
 
@@ -497,7 +490,7 @@ export default function LandingPagesManagerClient({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-xs transition-all shadow-2xs"
           >
             <Film size={14} className="text-[#0ea5e9]" />
-            <span>Studio Créatifs Pubs</span>
+            <span>Atelier Créatifs</span>
           </Link>
 
           <Link
@@ -511,10 +504,10 @@ export default function LandingPagesManagerClient({
           <button
             type="button"
             onClick={() => openAiStudioWithBlueprint()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] hover:opacity-95 text-white font-semibold text-xs transition-all shadow-md shadow-sky-500/20 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 dark:bg-[#0ea5e9] hover:bg-slate-800 dark:hover:bg-[#0284c7] text-white font-semibold text-xs transition-colors cursor-pointer"
           >
-            <Wand2 size={14} />
-            <span>Générer avec l&apos;IA</span>
+            <LayoutTemplate size={14} />
+            <span>Créer depuis un modèle</span>
           </button>
         </div>
       </div>
@@ -580,21 +573,21 @@ export default function LandingPagesManagerClient({
           <p className="text-[11px] text-slate-500 mt-2">En attente de validation finale</p>
         </div>
 
-        {/* Estimated COD Conversion */}
+        {/* Publication Ratio */}
         <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs nay-card-lift flex flex-col justify-between min-h-[144px]">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-              CONV. EXPRESS COD
+              TAUX DE PUBLICATION
             </span>
             <span className="p-1.5 rounded-lg bg-sky-50 text-[#0ea5e9]">
               <TrendingUp size={14} />
             </span>
           </div>
-          <div className="mt-2.5 text-2xl font-extrabold text-[#0284c7] tabular-nums">
-            6.8%
+          <div className="mt-2.5 text-2xl font-extrabold text-slate-900 tabular-nums">
+            {activeRatio}%
           </div>
           <p className="text-[11px] text-slate-500 mt-2">
-            Formulaire COD Maroc + Packs Duo/VIP
+            {activePagesCount} en ligne sur {pages.length} tunnel{pages.length > 1 ? 's' : ''}
           </p>
         </div>
       </div>
@@ -607,7 +600,7 @@ export default function LandingPagesManagerClient({
               MODÈLES DE TUNNELS HAUTE CONVERSION
             </span>
             <h2 className="text-base font-extrabold text-slate-900 mt-0.5">
-              Blueprints 1-Clic (Génération &amp; Prévisualisation Mobile Instantanée)
+              Modèles Prêts à l&apos;Emploi &amp; Aperçu Mobile
             </h2>
           </div>
           <button
@@ -637,7 +630,7 @@ export default function LandingPagesManagerClient({
                     ) : bp.id === 'gift' ? (
                       <Gift size={15} />
                     ) : bp.id === 'skincare' ? (
-                      <Sparkles size={15} />
+                      <Gem size={15} />
                     ) : (
                       <Crown size={15} />
                     )}
@@ -652,8 +645,8 @@ export default function LandingPagesManagerClient({
                 <p className="text-[11px] text-slate-500 leading-relaxed">{bp.desc}</p>
               </div>
               <div className="text-[11px] font-bold text-[#0284c7] flex items-center gap-1 pt-2 border-t border-slate-200/70">
-                <Wand2 size={11} />
-                <span>Lancer avec IA →</span>
+                <LayoutTemplate size={11} />
+                <span>Utiliser ce modèle →</span>
               </div>
             </button>
           ))}
@@ -704,24 +697,24 @@ export default function LandingPagesManagerClient({
       {filteredPages.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-3xl p-10 text-center max-w-2xl mx-auto shadow-2xs space-y-4">
           <div className="w-14 h-14 rounded-2xl bg-sky-50 text-[#0ea5e9] border border-sky-200 flex items-center justify-center mx-auto">
-            <Wand2 size={26} />
+            <LayoutTemplate size={26} />
           </div>
           <div>
             <h3 className="text-lg font-extrabold text-slate-900">
               Aucune Landing Page trouvée
             </h3>
             <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto leading-relaxed">
-              Choisissez un Blueprint ci-dessus ou ouvrez le Studio IA pour générer votre première page d&apos;atterrissage COD avec packs Solo/Duo/VIP en moins de 30 secondes.
+              Choisissez un modèle ci-dessus ou ouvrez l&apos;atelier pour composer votre première page d&apos;atterrissage COD avec packs Solo/Duo/VIP.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             <button
               type="button"
               onClick={() => openAiStudioWithBlueprint(BLUEPRINTS[0])}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] text-white font-semibold text-xs shadow-md shadow-sky-500/20 cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-[#0ea5e9] hover:bg-slate-800 text-white font-semibold text-xs cursor-pointer"
             >
-              <Sparkles size={14} />
-              <span>Générer ma 1ère Page avec l&apos;IA</span>
+              <LayoutTemplate size={14} />
+              <span>Créer ma 1ère Page</span>
             </button>
             <Link
               href="/admin/landing-pages/new"
@@ -893,12 +886,12 @@ export default function LandingPagesManagerClient({
               {/* Modal Top Bar */}
               <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0ea5e9] to-[#0284c7] text-white flex items-center justify-center shadow-sm">
-                    <Wand2 size={19} />
+                  <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+                    <LayoutTemplate size={19} />
                   </div>
                   <div>
                     <h3 className="text-base font-extrabold text-slate-900">
-                      Studio IA Générateur de Funnels NAY
+                      Atelier Pages de Conversion NAY
                     </h3>
                     <p className="text-xs text-slate-500">
                       Configurez votre offre à gauche et prévisualisez le tunnel mobile COD en direct à droite.
@@ -1132,7 +1125,7 @@ export default function LandingPagesManagerClient({
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <Sparkles className="text-[#0ea5e9]" size={26} />
+                          <Gem className="text-[#0ea5e9]" size={26} />
                         )}
                         <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-950/80 text-white text-[10px] font-extrabold">
                           {formatMAD(livePreview.promoPrice)}
@@ -1210,17 +1203,17 @@ export default function LandingPagesManagerClient({
                     type="button"
                     disabled={aiGenerating}
                     onClick={handleGenerateAiLandingPage}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] hover:opacity-95 text-white text-xs font-bold shadow-md shadow-sky-500/20 disabled:opacity-60 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-[#0ea5e9] hover:bg-slate-800 text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
                   >
                     {aiGenerating ? (
                       <>
                         <Loader2 size={14} className="animate-spin" />
-                        <span>Génération IA en cours...</span>
+                        <span>Création en cours...</span>
                       </>
                     ) : (
                       <>
-                        <Sparkles size={14} />
-                        <span>Générer &amp; Publier en Ligne</span>
+                        <LayoutTemplate size={14} />
+                        <span>Assembler &amp; Publier en Ligne</span>
                       </>
                     )}
                   </button>

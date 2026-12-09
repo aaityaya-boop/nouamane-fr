@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Lightbulb,
-  Sparkles,
+  Gem,
   ThumbsUp,
   MessageSquare,
   Award,
@@ -69,7 +69,7 @@ interface Suggestion {
 const CATEGORY_MAP: Record<string, { label: string; icon: any; color: string }> = {
   SALES_BOOST: { label: 'Ventes & Chiffre d\'Affaires', icon: TrendingUp, color: 'text-emerald-600 bg-emerald-50 border-emerald-200' },
   LOGISTICS_PACKAGING: { label: 'Logistique & Packaging', icon: Package, color: 'text-blue-600 bg-blue-50 border-blue-200' },
-  MARKETING_ADS: { label: 'Marketing & Publicité', icon: Sparkles, color: 'text-purple-600 bg-purple-50 border-purple-200' },
+  MARKETING_ADS: { label: 'Marketing & Publicité', icon: Gem, color: 'text-purple-600 bg-purple-50 border-purple-200' },
   PRODUCT_CURATION: { label: 'Curation Parfums & Offres', icon: ShoppingBag, color: 'text-amber-600 bg-amber-50 border-amber-200' },
   CUSTOMER_EXP: { label: 'Expérience & Fidélisation Client', icon: HeartHandshake, color: 'text-rose-600 bg-rose-50 border-rose-200' },
   WORK_ENVIRONMENT: { label: 'Cadre de Travail & Équipe', icon: Building, color: 'text-teal-600 bg-teal-50 border-teal-200' },
@@ -581,7 +581,7 @@ export default function SuggestionsClient({ currentAdmin }: { currentAdmin: any 
                       </p>
                       {suggestion.rewardNotes && (
                         <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
-                          <Sparkles size={11} className="text-amber-600" />
+                          <Gem size={11} className="text-amber-600" />
                           <span>{suggestion.rewardNotes}</span>
                         </div>
                       )}

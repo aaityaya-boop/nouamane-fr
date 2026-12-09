@@ -9,7 +9,7 @@ import prisma from '@/lib/prisma';
 import {
   ArrowLeft,
   ArrowRight,
-  Sparkles,
+  Award,
   Tag,
   ShoppingBag,
   Calendar,
@@ -295,7 +295,7 @@ export default async function BlogPostPreviewPage({
               {post.ctaText && post.ctaLink && (
                 <div className="mt-14 p-8 sm:p-12 rounded-[32px] bg-gradient-to-br from-[#0ea5e9]/10 via-[#0ea5e9]/5 to-transparent border border-[#0ea5e9]/20 text-center shadow-sm">
                   <span className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.25em] uppercase text-[#0ea5e9] mb-3">
-                    <Sparkles size={14} /> Sélection Officielle NAY Parfums
+                    <Award size={14} /> Sélection Officielle NAY Parfums
                   </span>
                   <h3 className="heading-font text-2xl sm:text-3xl text-[#1a1a1a] mb-3">
                     Trouvez votre signature olfactive

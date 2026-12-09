@@ -6,7 +6,6 @@ import Image from 'next/image';
 import {
   ArrowRight,
   Clock,
-  Sparkles,
   BookOpen,
   Filter,
   ShoppingBag,
@@ -107,7 +106,7 @@ export default function BlogListingClient({
                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent lg:hidden" />
                 <div className="absolute top-6 left-6 z-10">
                   <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[10px] font-bold tracking-[0.2em] uppercase bg-white/95 backdrop-blur-md text-[#1a1a1a] shadow-md">
-                    <Sparkles size={11} className="text-[#0ea5e9]" /> À la une
+                    <Award size={11} className="text-[#0ea5e9]" /> À la une
                   </span>
                 </div>
               </div>
@@ -309,7 +308,7 @@ export default function BlogListingClient({
               href: `/${locale}/blog/guide-testeur-parfum-vs-flacon-retail`
             },
             {
-              icon: Sparkles,
+              icon: Award,
               title: 'Familles Olfactives',
               desc: 'Boisés, floraux, hespéridés, orientaux et gourmands : décryptez la pyramide olfactive de votre signature.',
               href: `/${locale}/blog`
@@ -429,7 +428,7 @@ export default function BlogListingClient({
 
         <div className="relative z-10 max-w-2xl mx-auto space-y-6">
           <span className="inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.3em] uppercase text-[#38bdf8]">
-            <Sparkles size={13} /> Maison NAY Parfum Maroc
+            <Award size={13} /> Maison NAY Parfum Maroc
           </span>
 
           <h2 className="heading-font text-3xl sm:text-4xl lg:text-5xl leading-tight">

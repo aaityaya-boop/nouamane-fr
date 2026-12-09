@@ -6,7 +6,7 @@ import {
   ArrowLeft, 
   Save, 
   Send, 
-  Sparkles, 
+  Gem, 
   MessageSquare, 
   Mail, 
   Users, 
@@ -118,7 +118,7 @@ export default function CampaignBuilderClient({
         </Link>
         <div>
           <h2 className="text-xl font-bold text-neutral-900 tracking-tight flex items-center gap-2">
-            <Sparkles size={18} className="text-neutral-700" />
+            <Gem size={18} className="text-neutral-700" />
             Créateur de Campagne & Studio de Diffusion
           </h2>
           <p className="text-xs text-neutral-500 mt-0.5">
@@ -131,7 +131,7 @@ export default function CampaignBuilderClient({
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
           <label className="text-xs font-semibold text-neutral-800 flex items-center gap-1.5">
-            <Sparkles size={13} className="text-neutral-500" /> Modèles Prédéfinis (1-Clic)
+            <Gem size={13} className="text-neutral-500" /> Modèles Prédéfinis (1-Clic)
           </label>
           <span className="text-[11px] text-neutral-400">Cliquez pour pré-remplir</span>
         </div>

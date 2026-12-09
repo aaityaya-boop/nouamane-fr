@@ -1,6 +1,6 @@
 import React from "react";
 import prisma from "@/lib/prisma";
-import { Calendar, Sparkles, TrendingUp, Clock, Tag, ShoppingBag, ArrowRight } from "lucide-react";
+import { Calendar, Plus, TrendingUp, Clock, Tag, ShoppingBag, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -92,7 +92,7 @@ export default async function CalendarPage() {
           href="/admin/marketing/campaigns/new"
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-black text-white text-xs font-semibold shadow-2xs transition-colors"
         >
-          <Sparkles size={13} />
+          <Plus size={13} />
           <span>Créer une Campagne</span>
         </Link>
       </div>

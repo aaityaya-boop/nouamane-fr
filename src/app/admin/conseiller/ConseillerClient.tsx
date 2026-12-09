@@ -4,8 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { 
-  Bot, 
-  Sparkles, 
+  Award, 
   Search, 
   Filter, 
   TrendingUp, 
@@ -101,7 +100,7 @@ interface AnalyticsData {
 }
 
 const INTENT_MAP: Record<string, { label: string; bg: string; text: string; border: string; icon: any }> = {
-  RECOMMENDATION: { label: 'Recommandation Parfum', bg: 'bg-sky-50', text: 'text-sky-700', border: 'border-sky-200', icon: Sparkles },
+  RECOMMENDATION: { label: 'Recommandation Parfum', bg: 'bg-sky-50', text: 'text-sky-700', border: 'border-sky-200', icon: Award },
   GIFT_SEARCH: { label: 'Recherche Cadeau', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', icon: Gift },
   TESTER_INQUIRY: { label: 'Demande Testeur', bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', icon: HelpCircle },
   SILLAGE_PERFUME: { label: 'Tenue & Sillage', bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200', icon: Flame },
@@ -315,7 +314,7 @@ export default function ConseillerClient({ currentAdmin }: { currentAdmin: any }
         {/* Total Conversations */}
         <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-2">
           <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Conversations IA</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">Sessions Conseil</span>
             <div className="w-8 h-8 rounded-xl bg-sky-50 text-[#1D9BF0] flex items-center justify-center">
               <MessageSquare size={16} />
             </div>
@@ -372,14 +371,14 @@ export default function ConseillerClient({ currentAdmin }: { currentAdmin: any }
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-semibold uppercase tracking-wider">Parfum Star</span>
             <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <Sparkles size={16} />
+              <Award size={16} />
             </div>
           </div>
           <div className="text-sm font-bold text-slate-900 truncate">
             {topProduct ? topProduct.name : '—'}
           </div>
           <p className="text-[11px] text-slate-400 truncate">
-            {topProduct ? `${topProduct.count} fois proposé par l'IA` : 'Basé sur les requêtes'}
+            {topProduct ? `${topProduct.count} fois conseillé` : 'Basé sur les requêtes'}
           </p>
         </div>
 
@@ -532,7 +531,7 @@ export default function ConseillerClient({ currentAdmin }: { currentAdmin: any }
                         </div>
                         <div className="text-right shrink-0">
                           <div className="text-sm font-bold text-slate-900">{item.percentage}%</div>
-                          <div className="text-[10px] text-slate-400">du trafic IA</div>
+                          <div className="text-[10px] text-slate-400">des échanges</div>
                         </div>
                       </div>
                     );
@@ -554,7 +553,7 @@ export default function ConseillerClient({ currentAdmin }: { currentAdmin: any }
                   <ShoppingBag size={16} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Parfums les Plus Recommandés par l'IA</h3>
+                  <h3 className="text-sm font-bold text-slate-900">Parfums les Plus Conseillés</h3>
                   <p className="text-[11px] text-slate-400">Fragrances proposées aux clients selon leurs critères</p>
                 </div>
               </div>

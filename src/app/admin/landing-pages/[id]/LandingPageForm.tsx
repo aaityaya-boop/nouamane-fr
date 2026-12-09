@@ -7,7 +7,7 @@ import {
   Save, 
   Trash2, 
   ArrowLeft, 
-  Sparkles, 
+  Gem, 
   Eye, 
   Copy, 
   Check, 
@@ -25,7 +25,7 @@ import {
   Tag,
   MessageSquare,
   Package,
-  Wand2,
+  LayoutTemplate,
   ShoppingBag,
   Crown,
   Zap,
@@ -210,11 +210,11 @@ export default function LandingPageForm({ initialData }: { initialData?: any }) 
 
         setIsAiModalOpen(false);
       } else {
-        alert(data.error || 'Erreur lors de la génération avec l’IA');
+        alert(data.error || 'Erreur lors de la préparation de la page');
       }
     } catch (err) {
       console.error(err);
-      alert('Erreur lors de la communication avec l’IA');
+      alert('Erreur réseau lors de la préparation de la page');
     } finally {
       setAiGenerating(false);
     }
@@ -355,8 +355,8 @@ export default function LandingPageForm({ initialData }: { initialData?: any }) 
             onClick={() => setIsAiModalOpen(true)}
             className="bg-white hover:bg-sky-50 border border-sky-200 text-[#0284c7] px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 shadow-2xs transition-all cursor-pointer"
           >
-            <Sparkles size={15} className="text-[#0ea5e9]" />
-            <span>Générer avec l&apos;IA</span>
+            <LayoutTemplate size={15} className="text-[#0ea5e9]" />
+            <span>Pré-remplir la page</span>
           </button>
 
           {formData.slug && (
@@ -481,7 +481,7 @@ export default function LandingPageForm({ initialData }: { initialData?: any }) 
               required
               value={formData.badgeText}
               onChange={e => setFormData({ ...formData, badgeText: e.target.value })}
-              placeholder="ex: ⚡ OFFRE SPÉCIALE MAROC · LIVRAISON 24H"
+              placeholder="ex: OFFRE SPÉCIALE MAROC · LIVRAISON 24H"
               className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-sky-500 font-medium"
             />
           </div>
@@ -671,7 +671,7 @@ export default function LandingPageForm({ initialData }: { initialData?: any }) 
           {productMode === 'custom' && (
             <div className="space-y-6">
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900 leading-relaxed">
-                💡 <strong>Mode Produit Sur-Mesure :</strong> Vous pouvez créer des landing pages pour n’importe quelle catégorie (Sérums anti-âge, Crèmes de soin, Huiles précieuses d’argan, Soins capillaires, etc.) même si le produit n'est pas encore dans votre base de données permanente de parfums !
+                <strong>Mode Produit Sur-Mesure :</strong> Vous pouvez créer des landing pages pour n’importe quelle catégorie (Sérums anti-âge, Crèmes de soin, Huiles précieuses d’argan, Soins capillaires, etc.) même si le produit n'est pas encore dans votre base de données permanente de parfums !
               </div>
 
               {formData.customProducts.length === 0 ? (
@@ -1187,7 +1187,7 @@ export default function LandingPageForm({ initialData }: { initialData?: any }) 
             <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-6">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-700 flex items-center justify-center">
-                  <Wand2 size={22} />
+                  <LayoutTemplate size={22} />
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-gray-900">Assistant Éditorial Maison NAY</h3>
@@ -1226,7 +1226,7 @@ export default function LandingPageForm({ initialData }: { initialData?: any }) 
                       productMode === 'custom' ? 'border-amber-600 bg-amber-50 text-amber-900 ring-2 ring-amber-600/20' : 'border-gray-200 text-gray-600 hover:bg-gray-50'
                     }`}
                   >
-                    <Sparkles size={14} className="text-purple-600 shrink-0" />
+                    <Gem size={14} className="text-sky-600 shrink-0" />
                     <span>Cosmétique / Sur-Mesure</span>
                   </button>
                 </div>
@@ -1314,7 +1314,7 @@ export default function LandingPageForm({ initialData }: { initialData?: any }) 
                   {[
                     { id: 'LUXURY_GLAMOUR', icon: <Crown size={14} className="text-amber-600" />, title: 'Haute Parfumerie & Prestige', desc: 'Sillage d’exception, compliments, élégance intemporelle' },
                     { id: 'FLASH_PROMO', icon: <Zap size={14} className="text-rose-500" />, title: 'Vente Flash & Urgence Choc', desc: 'Réduction agressive, compte à rebours, stock très limité' },
-                    { id: 'SKINCARE_TRANSFORMATION', icon: <Sparkles size={14} className="text-purple-500" />, title: 'Transformation Cosmétique & Soin', desc: 'Rajeunissement 7 jours, éclat immédiat, actifs purs' },
+                    { id: 'SKINCARE_TRANSFORMATION', icon: <Gem size={14} className="text-sky-600" />, title: 'Transformation Cosmétique & Soin', desc: 'Rajeunissement 7 jours, éclat immédiat, actifs purs' },
                     { id: 'GIFT_EXPERIENCE', icon: <Gift size={14} className="text-indigo-500" />, title: 'Cadeau d’Exception pour Proche', desc: 'Coffret soigné, surprise garantie pour conjoint ou fête' },
                     { id: 'MOROCCAN_COD_DIRECT', icon: <Truck size={14} className="text-emerald-600" />, title: 'Confiance & Zéro Risque Maroc', desc: 'Paiement à la livraison, colis vérifiable avant de payer' }
                   ].map(angle => (
@@ -1361,8 +1361,8 @@ export default function LandingPageForm({ initialData }: { initialData?: any }) 
                 onClick={handleGenerateWithAi}
                 className="bg-slate-900 hover:bg-slate-800 text-white px-6 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all disabled:opacity-60 cursor-pointer"
               >
-                <Sparkles size={16} />
-                <span>{aiGenerating ? 'Génération en cours...' : 'Générer Toute la Page'}</span>
+                <LayoutTemplate size={16} />
+                <span>{aiGenerating ? 'Préparation en cours...' : 'Assembler la Page'}</span>
               </button>
             </div>
           </div>

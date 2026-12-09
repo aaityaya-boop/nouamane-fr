@@ -15,7 +15,7 @@ import {
   Eye, 
   EyeOff, 
   Copy, 
-  Sparkles, 
+  Award, 
   ShieldCheck, 
   MessageCircle, 
   Send, 
@@ -40,11 +40,19 @@ import {
   Banknote,
   Landmark,
   FileText,
-  Palette
+  Palette,
+  Wrench,
+  Compass,
+  Search
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AdminPushNotificationSettings from '@/components/admin/AdminPushNotificationSettings';
 import AdminAppearanceStudio from '@/components/admin/AdminAppearanceStudio';
+import {
+  OperationsToolsTab,
+  ProductivityToolkitTab,
+  type SettingsOperationalTelemetry,
+} from '@/components/admin/SettingsOperationsTabs';
 
 
 // Custom SVG Icons for Social Networks
@@ -117,14 +125,31 @@ interface SettingsClientProps {
     role?: string;
   } | null;
   adminUsers?: AdminUserItem[];
+  initialTelemetry?: SettingsOperationalTelemetry;
 }
 
-type TabKey = 'general' | 'appearance' | 'alerts' | 'shipping' | 'hero' | 'contact' | 'security' | 'notifications';
+type TabKey =
+  | 'general'
+  | 'operations'
+  | 'productivity'
+  | 'shipping'
+  | 'hero'
+  | 'contact'
+  | 'alerts'
+  | 'notifications'
+  | 'appearance'
+  | 'security';
 
-export default function SettingsClient({ initialConfig, adminUser, adminUsers }: SettingsClientProps) {
+export default function SettingsClient({
+  initialConfig,
+  adminUser,
+  adminUsers,
+  initialTelemetry,
+}: SettingsClientProps) {
   const [config, setConfig] = useState<SiteConfigData>(initialConfig);
   const [savedBaseline, setSavedBaseline] = useState<SiteConfigData>(initialConfig);
   const [activeTab, setActiveTab] = useState<TabKey>('general');
+  const [tabSearch, setTabSearch] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -299,19 +324,80 @@ export default function SettingsClient({ initialConfig, adminUser, adminUsers }:
     return { score: 3, label: 'Robuste & Sécurisé', color: 'bg-emerald-500', text: 'text-emerald-600' };
   }, [config.adminPassword]);
 
-  const tabs: Array<{ key: TabKey; label: string; icon: any; badge?: string }> = [
-    { key: 'general', label: 'Identité', icon: Building2 },
-    { key: 'appearance', label: 'Apparence & Design', icon: Palette },
-    { key: 'alerts', label: 'Alertes Emails', icon: Mail },
-    { key: 'shipping', label: 'Livraison', icon: Truck },
-    { key: 'hero', label: 'Vitrine Hero', icon: LayoutTemplate },
-    { key: 'contact', label: 'Contacts & Réseaux', icon: Phone },
-    { key: 'security', label: 'Sécurité', icon: Lock },
-    { key: 'notifications', label: 'Push PWA', icon: Bell },
+  const telemetry: SettingsOperationalTelemetry = initialTelemetry || {
+    totalProducts: 0,
+    publishedProducts: 0,
+    draftProducts: 0,
+    mqTotal: 0,
+    mqPublished: 0,
+    mqDrafts: 0,
+    outOfStockCount: 0,
+    seoCoveredCount: 0,
+    brandsCount: 0,
+    pendingOrdersCount: 0,
+    openSavCount: 0,
+    publishedBlogCount: 0,
+  };
+
+  const notify = useCallback((type: 'success' | 'error', message: string) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 3500);
+  }, []);
+
+  const readinessScore = useMemo(() => {
+    const checks = [
+      Boolean(config.contactPhone),
+      Boolean(config.contactEmail),
+      Boolean(config.heroTitle),
+      Boolean(config.heroSubtitle),
+      typeof config.shippingFee === 'number',
+      Boolean(config.monthlyRevenueGoal && config.monthlyRevenueGoal > 0),
+      Boolean(config.instagramUrl || config.whatsappUrl || config.facebookUrl),
+      telemetry.seoCoveredCount > 0,
+    ];
+    return {
+      done: checks.filter(Boolean).length,
+      total: checks.length,
+      pct: Math.round((checks.filter(Boolean).length / checks.length) * 100),
+    };
+  }, [config, telemetry.seoCoveredCount]);
+
+  const tabGroups: Array<{
+    group: string;
+    items: Array<{ key: TabKey; label: string; desc: string; icon: any; badge?: string }>;
+  }> = [
+    {
+      group: 'Boutique & Vitrine',
+      items: [
+        { key: 'general', label: 'Identité & Objectifs', desc: 'Marque, MAD & CA cible', icon: Building2 },
+        { key: 'shipping', label: 'Livraison & COD', desc: 'Tarifs, villes & 800 MAD', icon: Truck },
+        { key: 'hero', label: 'Vitrine & Accueil', desc: 'Hero, tendances & coffrets', icon: LayoutTemplate },
+        { key: 'contact', label: 'Contacts & Réseaux', desc: 'WhatsApp, IG, TikTok', icon: Phone },
+      ],
+    },
+    {
+      group: 'Opérations & Croissance',
+      items: [
+        { key: 'operations', label: 'Outils & Maintenance', desc: 'Cache, CSV, JSON & SEO', icon: Wrench, badge: 'Pro' },
+        { key: 'productivity', label: 'Raccourcis & Growth', desc: 'Liens WA, UTM & vitrine', icon: Compass },
+        { key: 'alerts', label: 'Alertes Emails', desc: 'Resend & notifications', icon: Mail },
+        { key: 'notifications', label: 'Alertes Push PWA', desc: 'Appareils & tests live', icon: Bell },
+      ],
+    },
+    {
+      group: 'Interface & Sécurité',
+      items: [
+        { key: 'appearance', label: 'Apparence & Design', desc: 'Sidebar, thèmes & polices', icon: Palette },
+        { key: 'security', label: 'Sécurité & Accès', desc: 'Comptes admin & session', icon: Lock },
+      ],
+    },
   ];
 
+  const allTabsFlat = tabGroups.flatMap((g) => g.items);
+  const activeTabMeta = allTabsFlat.find((t) => t.key === activeTab) || allTabsFlat[0];
+
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-28 text-slate-900 dark:text-slate-100">
+    <div className="space-y-6 max-w-[1400px] mx-auto pb-28 text-slate-900 dark:text-slate-100">
       {/* Toast notification */}
       <AnimatePresence>
         {toast && (
@@ -359,12 +445,30 @@ export default function SettingsClient({ initialConfig, adminUser, adminUsers }:
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto shrink-0">
+            <div className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-sky-500/[0.08] border border-sky-500/20 text-xs">
+              <span className="font-bold text-[#0284c7] dark:text-[#38bdf8] tabular-nums">
+                {readinessScore.pct}%
+              </span>
+              <span className="text-slate-600 dark:text-slate-300 text-[11px]">
+                Config ({readinessScore.done}/{readinessScore.total})
+              </span>
+            </div>
+
+            <Link
+              href="/fr/master-quality"
+              target="_blank"
+              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 hover:border-[#0ea5e9] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+            >
+              <span>Voir la Vitrine</span>
+              <ExternalLink size={12.5} className="text-[#0ea5e9]" />
+            </Link>
+
             <button
               type="button"
               onClick={handleSave}
               disabled={isSaving}
-              style={{ backgroundColor: 'var(--admin-accent, #0f172a)' }}
+              style={{ backgroundColor: 'var(--admin-accent, #0ea5e9)' }}
               className="w-full md:w-auto inline-flex items-center justify-center gap-2 h-10 sm:h-9 px-4 rounded-xl text-xs font-bold text-white hover:opacity-95 transition-all shadow-xs disabled:opacity-60 cursor-pointer"
             >
               {isSaving ? <Loader2 size={14} className="animate-spin text-white" /> : <Save size={14} />}
@@ -399,37 +503,98 @@ export default function SettingsClient({ initialConfig, adminUser, adminUsers }:
         </div>
       </div>
 
-      {/* Modern Tab Navigation */}
-      <div className="flex items-center justify-between gap-1 p-1.5 bg-slate-100/90 dark:bg-[#18181c] border border-slate-200/80 dark:border-[#2e2e36] rounded-2xl overflow-x-auto scrollbar-none shadow-2xs">
-        {tabs.map(tab => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[11.5px] font-semibold transition-all whitespace-nowrap cursor-pointer relative ${
-                isActive
-                  ? 'bg-white dark:bg-[#28282e] text-slate-900 dark:text-white shadow-xs border border-slate-200/60 dark:border-[#383842]'
-                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-[#222227]'
-              }`}
-            >
-              <Icon size={14} className={isActive ? 'text-[#0284c7] dark:text-[#38bdf8]' : 'text-slate-500 dark:text-zinc-500'} />
-              <span>{tab.label}</span>
-              {tab.badge && (
-                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                  isActive ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300' : 'bg-slate-200 dark:bg-[#2e2e36] text-slate-700 dark:text-zinc-300'
-                }`}>
-                  {tab.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {/* Executive 2-Column Vertical Settings Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Navigation Rail (3 Cols on Desktop, Horizontal Scroll on Mobile) */}
+        <aside className="lg:col-span-3 lg:sticky lg:top-20 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 rounded-2xl p-3 space-y-3 shadow-2xs">
+          <div className="relative">
+            <Search size={13.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              value={tabSearch}
+              onChange={(e) => setTabSearch(e.target.value)}
+              placeholder="Filtrer les paramètres..."
+              className="w-full h-8.5 pl-8 pr-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-white/10 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0ea5e9]"
+            />
+          </div>
 
-      {/* Main Tab Content */}
-      <div className="space-y-6">
+          <div className="space-y-4">
+            {tabGroups.map((grp) => {
+              const filtered = grp.items.filter(
+                (t) =>
+                  !tabSearch.trim() ||
+                  t.label.toLowerCase().includes(tabSearch.toLowerCase()) ||
+                  t.desc.toLowerCase().includes(tabSearch.toLowerCase())
+              );
+              if (filtered.length === 0) return null;
+              return (
+                <div key={grp.group} className="space-y-1">
+                  <div className="px-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+                    {grp.group}
+                  </div>
+                  <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible scrollbar-none pb-1 lg:pb-0">
+                    {filtered.map((tab) => {
+                      const Icon = tab.icon;
+                      const isActive = activeTab === tab.key;
+                      return (
+                        <button
+                          key={tab.key}
+                          type="button"
+                          onClick={() => setActiveTab(tab.key)}
+                          className={`flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-left transition-all whitespace-nowrap lg:whitespace-normal cursor-pointer shrink-0 border ${
+                            isActive
+                              ? 'bg-sky-500/[0.1] border-sky-500/25 text-slate-950 dark:text-white'
+                              : 'border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-white/[0.04] hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                                isActive
+                                  ? 'bg-[#0ea5e9] text-white shadow-2xs'
+                                  : 'bg-slate-100 dark:bg-white/[0.05] text-slate-500 dark:text-slate-400'
+                              }`}
+                            >
+                              <Icon size={14} />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold leading-tight truncate">{tab.label}</div>
+                              <div className="hidden lg:block text-[10px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
+                                {tab.desc}
+                              </div>
+                            </div>
+                          </div>
+                          {tab.badge && (
+                            <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold bg-sky-500/15 text-[#0284c7] dark:text-[#38bdf8] shrink-0">
+                              {tab.badge}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </aside>
+
+        {/* Right Main Settings Stage (9 Cols) */}
+        <div className="lg:col-span-9 space-y-5 min-w-0">
+          {/* Active Section Breadcrumb Strip */}
+          <div className="flex items-center justify-between gap-3 px-1">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">{activeTabMeta.label}</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{activeTabMeta.desc}</p>
+            </div>
+            <Link
+              href="/admin/system/health"
+              className="text-xs font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline inline-flex items-center gap-1"
+            >
+              <span>Santé Système</span>
+              <ArrowRight size={12} />
+            </Link>
+          </div>
         {/* ========================================================================= */}
         {/* TAB 1: IDENTITÉ & BOUTIQUE */}
         {/* ========================================================================= */}
@@ -586,8 +751,8 @@ export default function SettingsClient({ initialConfig, adminUser, adminUsers }:
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-                    <span className="text-slate-500">Moteur IA Conseiller :</span>
-                    <span className="font-semibold text-slate-800">Actif (Gemini Pro)</span>
+                    <span className="text-slate-500">Conseiller Olfactif Vitrine :</span>
+                    <span className="font-semibold text-slate-800">Actif</span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
                     <span className="text-slate-500">Base de données :</span>
@@ -1197,7 +1362,7 @@ export default function SettingsClient({ initialConfig, adminUser, adminUsers }:
               <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-5">
                 <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
                   <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center border border-slate-200/80">
-                    <Sparkles size={18} />
+                    <Award size={18} />
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">Coffrets & Tendances Saisonnières</h3>
@@ -1647,6 +1812,33 @@ export default function SettingsClient({ initialConfig, adminUser, adminUsers }:
             <AdminAppearanceStudio />
           </motion.div>
         )}
+
+        {/* ========================================================================= */}
+        {/* TAB 9: OUTILS OPÉRATIONNELS, CACHE, EXPORTS & DIAGNOSTIC */}
+        {/* ========================================================================= */}
+        {activeTab === 'operations' && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <OperationsToolsTab telemetry={telemetry} onNotify={notify} />
+          </motion.div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* TAB 10: RACCOURCIS, LIENS WHATSAPP & UTM GROWTH */}
+        {/* ========================================================================= */}
+        {activeTab === 'productivity' && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <ProductivityToolkitTab contactPhone={config.contactPhone} onNotify={notify} />
+          </motion.div>
+        )}
+        </div>
       </div>
 
       {/* ========================================================================= */}
@@ -1685,9 +1877,9 @@ export default function SettingsClient({ initialConfig, adminUser, adminUsers }:
                   type="button"
                   onClick={handleSave}
                   disabled={isSaving}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 transition-all shadow-md cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0ea5e9] hover:bg-[#0284c7] transition-all shadow-md cursor-pointer disabled:opacity-60"
                 >
-                  {isSaving ? <Loader2 size={13} className="animate-spin text-slate-950" /> : <Save size={13} />}
+                  {isSaving ? <Loader2 size={13} className="animate-spin text-white" /> : <Save size={13} />}
                   <span>Enregistrer</span>
                 </button>
               </div>

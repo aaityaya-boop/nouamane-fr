@@ -9,6 +9,7 @@ import Footer from '@/components/Footer';
 import RecentlyViewed from '@/components/RecentlyViewed';
 import CartDrawer from '@/components/CartDrawer';
 import ProductCard from '@/components/ProductCard';
+import ProductImageLightbox from '@/components/ProductImageLightbox';
 import { trackTikTokViewContent } from '@/lib/tiktok-pixel';
 import {
   Star,
@@ -34,6 +35,7 @@ import {
   BadgeCheck,
   ArrowRight,
   Award,
+  Maximize2,
 } from 'lucide-react';
 import { PerfumeBottleIcon, CodCashIcon } from '@/components/icons/MaisonIcons';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -141,8 +143,9 @@ export default function ProductClient({
   const [showStickyBar, setShowStickyBar] = useState(false);
   const ctaSectionRef = useRef<HTMLDivElement>(null);
 
-  // Desktop Hover Zoom State
+  // Desktop Hover Zoom & Fullscreen Lightbox State
   const [zoomPos, setZoomPos] = useState<{ x: number; y: number } | null>(null);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   const handleGalleryMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
@@ -369,7 +372,9 @@ export default function ProductClient({
 
     setIsAdding(false);
     setIsAdded(true);
-    window.dispatchEvent(new Event('openCart'));
+    setTimeout(() => {
+      window.dispatchEvent(new Event('openCart'));
+    }, 760);
 
     setTimeout(() => setIsAdded(false), 2000);
   };
@@ -504,9 +509,19 @@ export default function ProductClient({
               onTouchEnd={handleGalleryTouchEnd}
             >
               <div
-                className="relative w-full h-full overflow-hidden cursor-crosshair bg-white flex items-center justify-center"
+                className="relative w-full h-full overflow-hidden cursor-zoom-in bg-white flex items-center justify-center"
                 onMouseMove={handleGalleryMouseMove}
                 onMouseLeave={handleGalleryMouseLeave}
+                onClick={() => setIsLightboxOpen(true)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setIsLightboxOpen(true);
+                  }
+                }}
+                aria-label={isAr ? 'تكبير صورة العطر' : isEn ? 'Expand perfume image' : 'Agrandir la photo du parfum'}
               >
                 <Image
                   id="main-product-image"
@@ -522,6 +537,25 @@ export default function ProductClient({
                   priority
                 />
               </div>
+
+              {/* Click-to-Expand Lightbox Trigger Pill */}
+              <button
+                type="button"
+                onClick={() => setIsLightboxOpen(true)}
+                className="hidden sm:inline-flex items-center gap-1.5 absolute bottom-4 left-4 z-10 px-3 py-1.5 rounded-full bg-white/95 hover:bg-[#0ea5e9] text-[#1A1A1A] hover:text-white border border-[#E5E0D6] hover:border-[#0ea5e9] backdrop-blur-md text-[11px] font-bold shadow-sm transition-all cursor-pointer active:scale-95"
+                aria-label={isAr ? 'تكبير الصورة' : isEn ? 'View fullscreen' : 'Agrandir la photo'}
+              >
+                <Maximize2 size={13} />
+                <span>{isAr ? 'تكبير' : isEn ? 'Zoom' : 'Agrandir'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsLightboxOpen(true)}
+                className="sm:hidden inline-flex items-center justify-center absolute top-[58px] right-[13px] z-10 w-[38px] h-[38px] rounded-full bg-white/95 backdrop-blur-md border border-[#E5E0D6] text-[#1A1A1A] shadow-sm active:scale-95"
+                aria-label={isAr ? 'تكبير الصورة' : isEn ? 'View fullscreen' : 'Agrandir la photo'}
+              >
+                <Maximize2 size={15} />
+              </button>
 
               {/* Badges on Gallery */}
               <div className="absolute top-[13px] left-[13px] sm:top-[21px] sm:left-[21px] z-10 flex flex-wrap items-center gap-[8px] pointer-events-none">
@@ -1656,6 +1690,18 @@ export default function ProductClient({
           </div>
         </div>
       )}
+      {/* Fullscreen Interactive Product Photo Lightbox */}
+      <ProductImageLightbox
+        isOpen={isLightboxOpen}
+        onClose={() => setIsLightboxOpen(false)}
+        images={product.images.length > 0 ? product.images : ['/placeholder.jpg']}
+        initialIndex={selectedImage}
+        productName={product.name}
+        brandLabel={product.brandLabel}
+        subtitle={cleanTagline || undefined}
+        priceLabel={formatMAD(currentPrice)}
+        onIndexChange={(idx) => setSelectedImage(idx)}
+      />
     </div>
   );
 }

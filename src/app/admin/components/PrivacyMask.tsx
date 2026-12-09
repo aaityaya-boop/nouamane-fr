@@ -67,7 +67,7 @@ export function PrivacyToggleButton({ variant = 'greeting-pill', className = '' 
             ? 'bg-white/30 text-amber-300 shadow-xs' 
             : 'text-white/70 hover:text-white hover:bg-white/10'
         } ${className}`}
-        title={isPrivacyHidden ? "Afficher le Chiffre d'Affaires et les commandes (👁️)" : "Masquer le CA et les commandes confidentiels (🙈)"}
+        title={isPrivacyHidden ? "Afficher le Chiffre d'Affaires et les commandes" : "Masquer le CA et les commandes confidentiels"}
         aria-label="Basculer la confidentialité du CA"
       >
         {isPrivacyHidden ? <EyeOff size={16} strokeWidth={2.2} /> : <Eye size={16} strokeWidth={2.2} />}
@@ -85,7 +85,7 @@ export function PrivacyToggleButton({ variant = 'greeting-pill', className = '' 
             ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20' 
             : 'text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
         } ${className}`}
-        title={isPrivacyHidden ? "Afficher les commandes et le CA (👁️)" : "Masquer les commandes et le CA (🙈)"}
+        title={isPrivacyHidden ? "Afficher les commandes et le CA" : "Masquer les commandes et le CA"}
         aria-label="Basculer la confidentialité des commandes"
       >
         {isPrivacyHidden ? <EyeOff size={16} strokeWidth={2.2} /> : <Eye size={16} strokeWidth={2.2} />}

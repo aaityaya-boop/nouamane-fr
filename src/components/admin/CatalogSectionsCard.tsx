@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Layers, CheckCircle2, Plus, ExternalLink, Sparkles, Package, Gift, AlertCircle, ArrowUpRight, FlaskConical, Crown } from 'lucide-react';
+import { Layers, CheckCircle2, Plus, ExternalLink, Package, Gift, AlertCircle, ArrowUpRight, FlaskConical, Crown } from 'lucide-react';
 import Link from 'next/link';
 
 export interface SiblingEditions {
@@ -184,13 +184,13 @@ export default function CatalogSectionsCard({
     },
     {
       id: 'master-copier' as const,
-      name: 'Master Copy 1:1',
-      badgeLabel: 'Master Copy Miroir',
-      badgeIcon: <Sparkles size={11} className="text-amber-600 dark:text-amber-400" />,
-      badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border-amber-200 dark:border-amber-800',
-      description: 'Finition 1:1 haute fidélité avec packaging complet, flacon gravé et sillage haute tenue. Tarif intermédiaire.',
-      adminUrl: '/admin/master-copier',
-      storefrontUrl: '/fr/master-copier',
+      name: 'Master Qualité',
+      badgeLabel: 'Master Qualité',
+      badgeIcon: <Layers size={11} className="text-[#0284c7] dark:text-[#38bdf8]" />,
+      badgeColor: 'bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border-sky-400/25',
+      description: 'Édition Master Qualité haute fidélité avec packaging complet, flacon gravé et sillage longue tenue.',
+      adminUrl: '/admin/master-quality',
+      storefrontUrl: '/fr/master-quality',
       isCurrent: currentSection === 'master-copier',
       existing: siblings.masterCopy,
       draft: pendingSections.masterCopy,
@@ -202,7 +202,7 @@ export default function CatalogSectionsCard({
   ];
 
   return (
-    <div className="bg-white dark:bg-[#111827] p-6 sm:p-7 rounded-2xl border border-neutral-200/90 dark:border-neutral-800 shadow-2xs space-y-4">
+    <div className="bg-white dark:bg-[#0b0f18] p-6 sm:p-7 rounded-2xl border border-neutral-200/90 dark:border-white/[0.08] shadow-2xs space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-neutral-100 dark:border-neutral-800">
         <div className="flex items-center gap-2.5">

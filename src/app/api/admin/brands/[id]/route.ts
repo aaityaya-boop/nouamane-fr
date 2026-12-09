@@ -7,17 +7,35 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const { errorResponse } = await requirePermission(req, 'products.edit');
     if (errorResponse) return errorResponse;
 
-    const { name, label, description, image } = await req.json();
+    const { id } = await params;
+    const body = await req.json();
+    const cleanName = String(body.name || '').trim();
+    const cleanLabel = String(body.label || cleanName).trim();
+    const cleanDescription = String(body.description || '').trim();
+    const cleanImage = body.image ? String(body.image).trim() : null;
+
+    if (!cleanName) {
+      return NextResponse.json({ error: 'Le nom de la marque est requis.' }, { status: 400 });
+    }
 
     const updated = await prisma.brand.update({
-      where: { id: (await params).id },
-      data: { 
-        name, 
-        label, 
-        description, 
-        image 
-      }
+      where: { id },
+      data: {
+        name: cleanName,
+        label: cleanLabel || cleanName,
+        description: cleanDescription,
+        image: cleanImage,
+      },
     });
+
+    // Keep linked products' brandLabel synchronized cleanly
+    if (cleanLabel) {
+      await prisma.product.updateMany({
+        where: { brandId: updated.slug },
+        data: { brandLabel: cleanLabel },
+      });
+    }
+
     return NextResponse.json(updated);
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -30,18 +48,22 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     if (errorResponse) return errorResponse;
 
     const { id } = await params;
-    
-    // Check if there are products linked to this brand
+
     const linkedProducts = await prisma.product.count({
-      where: { brand: { id } }
+      where: { brand: { id } },
     });
-    
+
     if (linkedProducts > 0) {
-      return NextResponse.json({ error: "Impossible de supprimer cette marque car des produits y sont associés." }, { status: 400 });
+      return NextResponse.json(
+        {
+          error: `Impossible de supprimer cette marque : ${linkedProducts} parfum${linkedProducts > 1 ? 's' : ''} y ${linkedProducts > 1 ? 'sont associés' : 'est associé'}.`,
+        },
+        { status: 400 }
+      );
     }
 
     await prisma.brand.delete({
-      where: { id }
+      where: { id },
     });
     return NextResponse.json({ success: true });
   } catch (error: any) {

@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, ChevronRight, ShieldCheck, Sparkles, Award, Star, Zap } from 'lucide-react';
+import { ArrowRight, ChevronRight, ShieldCheck, Award, Star, Zap } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ProductCard from '@/components/ProductCard';
@@ -115,7 +115,7 @@ export default function ConceptCClient({
                 href={`/${locale}/testeurs`}
                 className="w-full sm:w-auto px-8 py-3.5 bg-[#0B192C] hover:bg-[#132A4A] text-white rounded-full font-bold text-[12px] tracking-[0.12em] uppercase flex items-center justify-center gap-2 shadow-lg shadow-sky-950/20 active:scale-[0.98] transition"
               >
-                <Sparkles size={14} className="text-[#0ea5e9]" />
+                <Award size={14} className="text-[#0ea5e9]" />
                 <span>Découvrir les Testeurs VIP</span>
               </Link>
 

@@ -1,19 +1,18 @@
 'use client';
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ShoppingBag,
-  AlertTriangle,
-  CheckSquare,
-  MessageSquare,
-  Sparkles,
-  Info,
-  X,
-  ArrowRight,
-  Volume2
-} from 'lucide-react';
+  OrdersBagAnimIcon,
+  AlertAnimIcon,
+  TasksAnimIcon,
+  ChatBubbleAnimIcon,
+  BellAnimIcon,
+} from '@/components/admin/AnimatedIcons';
+import { X, ArrowRight } from 'lucide-react';
 
 interface NotificationPayload {
   id: string;
@@ -24,6 +23,8 @@ interface NotificationPayload {
   metadata?: any;
   createdAt?: string;
 }
+
+const DISPLAY_DURATION_MS = 7000;
 
 /**
  * Luxury Web Audio Chime (Synthesizes an elegant double bell chime)
@@ -41,113 +42,137 @@ function playLuxuryChime(type = 'ORDER') {
     const now = ctx.currentTime;
 
     if (type === 'ORDER') {
-      // Elegant Dual Chime (E6 -> B6) with warm reverb decay
       const osc1 = ctx.createOscillator();
       const gain1 = ctx.createGain();
       osc1.type = 'sine';
-      osc1.frequency.setValueAtTime(1318.51, now); // E6
+      osc1.frequency.setValueAtTime(1318.51, now);
       gain1.gain.setValueAtTime(0, now);
-      gain1.gain.linearRampToValueAtTime(0.35, now + 0.02);
-      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+      gain1.gain.linearRampToValueAtTime(0.32, now + 0.02);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
       osc1.connect(gain1);
       gain1.connect(ctx.destination);
       osc1.start(now);
-      osc1.stop(now + 0.6);
+      osc1.stop(now + 0.55);
 
-      // Chime 2 (B6)
       const osc2 = ctx.createOscillator();
       const gain2 = ctx.createGain();
       osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(1975.53, now + 0.12); // B6
+      osc2.frequency.setValueAtTime(1975.53, now + 0.12);
       gain2.gain.setValueAtTime(0, now + 0.12);
-      gain2.gain.linearRampToValueAtTime(0.4, now + 0.14);
-      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+      gain2.gain.linearRampToValueAtTime(0.36, now + 0.14);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
       osc2.connect(gain2);
       gain2.connect(ctx.destination);
       osc2.start(now + 0.12);
-      osc2.stop(now + 0.9);
+      osc2.stop(now + 0.85);
     } else {
-      // Soft single chime (G5)
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(783.99, now);
       gain.gain.setValueAtTime(0, now);
-      gain.gain.linearRampToValueAtTime(0.25, now + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      gain.gain.linearRampToValueAtTime(0.22, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.5);
+      osc.stop(now + 0.45);
     }
-  } catch (e) {
-    console.warn('Audio chime playback note:', e);
+  } catch {
+    // ignore browser autoplay restrictions
   }
 }
 
 export default function AdminNotifier() {
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
   const [activeToast, setActiveToast] = useState<NotificationPayload | null>(null);
-  const [toastVisible, setToastVisible] = useState(false);
-  const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
+  const [remainingMs, setRemainingMs] = useState(DISPLAY_DURATION_MS);
+
   const seenNotifIds = useRef<Set<string>>(new Set());
   const isFirstSync = useRef(true);
+  const remainingRef = useRef(DISPLAY_DURATION_MS);
 
-  // Trigger Notification Locally
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Countdown tick with smooth pause-on-hover (exact 7 seconds)
+  useEffect(() => {
+    if (!activeToast || isPaused) return;
+    const stepMs = 100;
+    const interval = setInterval(() => {
+      remainingRef.current = Math.max(0, remainingRef.current - stepMs);
+      setRemainingMs(remainingRef.current);
+      if (remainingRef.current <= 0) {
+        setActiveToast(null);
+        clearInterval(interval);
+      }
+    }, stepMs);
+
+    return () => clearInterval(interval);
+  }, [activeToast, isPaused]);
+
+  const dismissToast = useCallback(() => {
+    setActiveToast(null);
+    setIsPaused(false);
+    remainingRef.current = DISPLAY_DURATION_MS;
+    setRemainingMs(DISPLAY_DURATION_MS);
+  }, []);
+
   const handleIncomingNotification = useCallback(
     (notif: NotificationPayload, playSound = true) => {
       if (!notif || !notif.id) return;
       if (seenNotifIds.current.has(notif.id)) return;
       seenNotifIds.current.add(notif.id);
 
-      // Don't play loud sound on initial historical sync
-      if (playSound && !isFirstSync.current) {
-        playLuxuryChime(notif.type);
+      // Show 7-second bar for every real new notification (after initial historical sync)
+      if (!isFirstSync.current) {
+        if (playSound) {
+          playLuxuryChime(notif.type);
 
-        // Native Desktop Notification
-        if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
-          try {
-            const nativeNotif = new Notification(notif.title, {
-              body: notif.message,
-              icon: '/images/nay/nay-logo-blue.png',
-              tag: notif.id,
-            });
-            nativeNotif.onclick = () => {
-              window.focus();
-              if (notif.link) router.push(notif.link);
-            };
-          } catch (err) {}
+          if (
+            typeof window !== 'undefined' &&
+            'Notification' in window &&
+            Notification.permission === 'granted'
+          ) {
+            try {
+              const nativeNotif = new Notification(notif.title, {
+                body: notif.message,
+                icon: '/images/nay/nay-logo-blue.png',
+                tag: notif.id,
+              });
+              nativeNotif.onclick = () => {
+                window.focus();
+                if (notif.link) router.push(notif.link);
+              };
+            } catch {
+              // ignore
+            }
+          }
         }
 
-        // Show Luxury Floating Toast
+        remainingRef.current = DISPLAY_DURATION_MS;
+        setRemainingMs(DISPLAY_DURATION_MS);
+        setIsPaused(false);
         setActiveToast(notif);
-        setToastVisible(true);
-
-        if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
-        toastTimeoutRef.current = setTimeout(() => {
-          setToastVisible(false);
-        }, 7000);
       }
 
-      // Dispatch global window event for header & notifications page
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('nay_new_notification', { detail: notif })
-        );
+        window.dispatchEvent(new CustomEvent('nay_new_notification', { detail: notif }));
       }
     },
     [router]
   );
 
   useEffect(() => {
-    // 1. Request Native Notification Permission
     if (typeof window !== 'undefined' && 'Notification' in window) {
       if (Notification.permission !== 'granted' && Notification.permission !== 'denied') {
         Notification.requestPermission().catch(() => {});
       }
     }
 
-    // 2. BroadcastChannel across all browser tabs
     let broadcastChannel: BroadcastChannel | null = null;
     try {
       broadcastChannel = new BroadcastChannel('nay_admin_notifs');
@@ -156,11 +181,12 @@ export default function AdminNotifier() {
           handleIncomingNotification(event.data.payload, false);
         }
       };
-    } catch (e) {}
+    } catch {
+      // ignore
+    }
 
-    // 3. Setup Server-Sent Events (SSE) Stream
     let eventSource: EventSource | null = null;
-    let reconnectTimeout: NodeJS.Timeout | null = null;
+    let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
 
     const connectSSE = () => {
       try {
@@ -171,10 +197,11 @@ export default function AdminNotifier() {
             const parsed = JSON.parse(event.data);
             if (parsed.type === 'NOTIFICATION' && parsed.data) {
               handleIncomingNotification(parsed.data, true);
-              // Broadcast to other tabs
               broadcastChannel?.postMessage({ type: 'NOTIF', payload: parsed.data });
             }
-          } catch (err) {}
+          } catch {
+            // ignore malformed frames
+          }
         };
 
         eventSource.onerror = () => {
@@ -182,7 +209,6 @@ export default function AdminNotifier() {
             eventSource.close();
             eventSource = null;
           }
-          // Try reconnect in 5 seconds
           if (reconnectTimeout) clearTimeout(reconnectTimeout);
           reconnectTimeout = setTimeout(connectSSE, 5000);
         };
@@ -193,7 +219,6 @@ export default function AdminNotifier() {
 
     connectSSE();
 
-    // 4. Fast Delta Polling (3 seconds) as bulletproof backup
     const fastPoll = async () => {
       try {
         const res = await fetch('/api/admin/notifications?limit=5&unreadOnly=true');
@@ -207,16 +232,16 @@ export default function AdminNotifier() {
             });
           }
         }
-      } catch (err) {} finally {
+      } catch {
+        // ignore network errors
+      } finally {
         isFirstSync.current = false;
       }
     };
 
-    // Initial check
     fastPoll();
     const pollInterval = setInterval(fastPoll, 3000);
 
-    // Heartbeat every 30s
     const heartbeat = setInterval(() => {
       fetch('/api/admin/auth/heartbeat', { method: 'POST' }).catch(() => {});
     }, 30000);
@@ -225,107 +250,136 @@ export default function AdminNotifier() {
       clearInterval(pollInterval);
       clearInterval(heartbeat);
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
-      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
       if (eventSource) eventSource.close();
       if (broadcastChannel) broadcastChannel.close();
     };
   }, [handleIncomingNotification]);
 
-  const getToastIcon = (type: string) => {
+  const getVisualMeta = (type: string) => {
     switch (type) {
       case 'ORDER':
-        return (
-          <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20">
-            <ShoppingBag size={20} />
-          </div>
-        );
+        return {
+          label: 'Nouvelle commande',
+          barColor: 'bg-[#0ea5e9]',
+          badgeCls: 'bg-sky-500/12 text-[#0284c7] dark:text-[#38bdf8] border-sky-500/25',
+          iconWrap: 'bg-[#0ea5e9] text-white',
+          icon: <OrdersBagAnimIcon size={18} active />,
+        };
       case 'STOCK':
-        return (
-          <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-amber-500/20">
-            <AlertTriangle size={20} />
-          </div>
-        );
+        return {
+          label: 'Alerte stock',
+          barColor: 'bg-rose-500',
+          badgeCls: 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25',
+          iconWrap: 'bg-rose-600 text-white',
+          icon: <AlertAnimIcon size={18} active />,
+        };
       case 'TASK':
-        return (
-          <div className="w-10 h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-sky-500/20">
-            <CheckSquare size={20} />
-          </div>
-        );
+        return {
+          label: 'Mission équipe',
+          barColor: 'bg-teal-500',
+          badgeCls: 'bg-teal-500/12 text-teal-700 dark:text-teal-300 border-teal-500/25',
+          iconWrap: 'bg-teal-600 text-white',
+          icon: <TasksAnimIcon size={18} active />,
+        };
       case 'MESSAGE':
-        return (
-          <div className="w-10 h-10 rounded-xl bg-purple-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-purple-500/20">
-            <MessageSquare size={20} />
-          </div>
-        );
+        return {
+          label: 'Nouveau message',
+          barColor: 'bg-violet-500',
+          badgeCls: 'bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/25',
+          iconWrap: 'bg-violet-600 text-white',
+          icon: <ChatBubbleAnimIcon size={18} active />,
+        };
       default:
-        return (
-          <div className="w-10 h-10 rounded-xl bg-neutral-900 text-white flex items-center justify-center shrink-0 shadow-md">
-            <Sparkles size={20} />
-          </div>
-        );
+        return {
+          label: 'Notification système',
+          barColor: 'bg-slate-600',
+          badgeCls: 'bg-slate-500/12 text-slate-700 dark:text-slate-300 border-slate-500/25',
+          iconWrap: 'bg-slate-900 dark:bg-white text-white dark:text-slate-950',
+          icon: <BellAnimIcon size={18} active />,
+        };
     }
   };
 
-  return (
-    <>
-      {/* Interactive Luxury Floating Toast Banner */}
-      {activeToast && (
-        <div
-          className={`fixed top-5 right-5 z-[99999] max-w-sm w-full bg-white rounded-2xl shadow-2xl border border-neutral-200/90 p-4 transform transition-all duration-300 ease-out ${
-            toastVisible
-              ? 'translate-y-0 opacity-100 scale-100'
-              : '-translate-y-8 opacity-0 scale-95 pointer-events-none'
-          }`}
-        >
-          <div className="flex items-start gap-3">
-            {getToastIcon(activeToast.type)}
+  if (!mounted) return null;
 
-            <div className="flex-1 min-w-0 pr-1">
-              <div className="flex items-center justify-between gap-1 mb-0.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                  En Direct • Instantané
-                </span>
+  const progressPct = Math.max(0, Math.min(100, (remainingMs / DISPLAY_DURATION_MS) * 100));
+  const secondsLeft = Math.max(1, Math.ceil(remainingMs / 1000));
+
+  return createPortal(
+    <AnimatePresence>
+      {activeToast && (() => {
+        const meta = getVisualMeta(activeToast.type);
+        return (
+          <motion.div
+            key={activeToast.id}
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: -28, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20, scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            className="fixed top-4 left-1/2 -translate-x-1/2 z-[165] w-[min(560px,calc(100vw-2rem))] rounded-2xl bg-white/96 dark:bg-[#0b0f18]/96 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.11] shadow-[0_24px_60px_-14px_rgba(15,23,42,0.24)] dark:shadow-[0_28px_70px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)] overflow-hidden"
+          >
+            <div className="px-4 py-3 flex items-center gap-3.5">
+              {/* Category Icon Tile */}
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${meta.iconWrap}`}>
+                {meta.icon}
+              </div>
+
+              {/* Message Body */}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${meta.badgeCls}`}>
+                    {meta.label}
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-slate-400 dark:text-slate-500 tabular-nums">
+                    {isPaused ? 'En pause' : `${secondsLeft}s`}
+                  </span>
+                </div>
+                <div className="text-[13px] font-bold text-slate-950 dark:text-white truncate mt-0.5">
+                  {activeToast.title}
+                </div>
+                <div className="text-[11.5px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
+                  {activeToast.message}
+                </div>
+              </div>
+
+              {/* Right CTA & Close */}
+              <div className="flex items-center gap-1.5 shrink-0">
+                {activeToast.link && (
+                  <Link
+                    href={activeToast.link}
+                    onClick={dismissToast}
+                    className="h-8.5 px-3 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-[#0ea5e9] dark:hover:bg-[#0284c7] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors"
+                  >
+                    <span>Voir</span>
+                    <ArrowRight size={12} />
+                  </Link>
+                )}
                 <button
-                  onClick={() => setToastVisible(false)}
-                  className="p-1 text-neutral-400 hover:text-neutral-700 rounded-md hover:bg-neutral-100 transition-colors"
+                  type="button"
+                  onClick={dismissToast}
+                  aria-label="Fermer la notification"
+                  className="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <X size={14} />
                 </button>
               </div>
-
-              <h4 className="font-bold text-xs text-neutral-900 leading-snug">
-                {activeToast.title}
-              </h4>
-              <p className="text-neutral-500 text-[11px] mt-0.5 line-clamp-2 leading-relaxed">
-                {activeToast.message}
-              </p>
-
-              {activeToast.link && (
-                <div className="mt-2.5 pt-2 border-t border-neutral-100 flex items-center justify-between">
-                  <Link
-                    href={activeToast.link}
-                    onClick={() => setToastVisible(false)}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-neutral-900 hover:text-emerald-600 transition-colors"
-                  >
-                    <span>Consulter maintenant</span>
-                    <ArrowRight size={12} />
-                  </Link>
-
-                  <span className="text-[10px] text-neutral-400">À l'instant</span>
-                </div>
-              )}
             </div>
-          </div>
 
-          {/* Animated Progress Bar */}
-          <div className="absolute bottom-0 left-0 right-0 h-1 bg-neutral-100 rounded-b-2xl overflow-hidden">
-            <div
-              className="h-full bg-emerald-500 transition-all duration-7000 ease-linear"
-              style={{ width: toastVisible ? '100%' : '0%' }}
-            />
-          </div>
-        </div>
-      )}
-    </>
+            {/* Smooth 7-Second Draining Progress Rail */}
+            <div className="h-[3px] w-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden">
+              <div
+                className={`h-full transition-[width] duration-100 ease-linear ${meta.barColor}`}
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          </motion.div>
+        );
+      })()}
+    </AnimatePresence>,
+    document.body
   );
 }

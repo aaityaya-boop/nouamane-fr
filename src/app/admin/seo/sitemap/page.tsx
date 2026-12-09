@@ -41,7 +41,7 @@ export default async function SitemapEnginePage() {
     { url: `${baseUrl}/fr/testeurs/men`, category: 'RAYONS', priority: 0.9, changeFrequency: 'daily' },
     { url: `${baseUrl}/fr/testeurs/women`, category: 'RAYONS', priority: 0.9, changeFrequency: 'daily' },
     { url: `${baseUrl}/fr/parfums-originaux`, category: 'RAYONS', priority: 0.9, changeFrequency: 'daily' },
-    { url: `${baseUrl}/fr/master-copier`, category: 'RAYONS', priority: 0.9, changeFrequency: 'daily' },
+    { url: `${baseUrl}/fr/master-quality`, category: 'RAYONS', priority: 0.9, changeFrequency: 'daily' },
     { url: `${baseUrl}/fr/coffrets`, category: 'RAYONS', priority: 0.85, changeFrequency: 'weekly' },
     { url: `${baseUrl}/fr/decouverte`, category: 'RAYONS', priority: 0.85, changeFrequency: 'weekly' },
     { url: `${baseUrl}/fr/brands`, category: 'RAYONS', priority: 0.85, changeFrequency: 'weekly' },

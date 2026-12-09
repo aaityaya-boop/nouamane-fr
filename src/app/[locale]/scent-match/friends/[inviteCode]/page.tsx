@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
 import {
   Users,
   Heart,
-  Sparkles,
+  Loader2,
   ShoppingBag,
   ArrowRight,
   MessageCircle,
@@ -125,7 +125,7 @@ export default function FriendMatchPage({
       <div className="min-h-screen flex flex-col bg-[#FAF9F5] dark:bg-[#090d16]">
         <Header />
         <main className="flex-1 flex items-center justify-center p-6">
-          <Sparkles className="animate-spin text-sky-500" size={32} />
+          <Loader2 className="animate-spin text-sky-500" size={32} />
         </main>
         <Footer />
       </div>

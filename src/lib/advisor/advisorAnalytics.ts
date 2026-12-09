@@ -38,7 +38,7 @@ export function detectCustomerIntent(text: string): string {
   if (lower.includes('cadeau') || lower.includes('offrir') || lower.includes('anniversaire') || lower.includes('mariage') || lower.includes('fête') || lower.includes('kado') || lower.includes('كادو') || lower.includes('هدية') || lower.includes('عرس')) {
     return 'GIFT_SEARCH';
   }
-  if (lower.includes('testeur') || lower.includes('tester') || lower.includes('original') || lower.includes('master copy') || lower.includes('authenticité') || lower.includes('تيستر') || lower.includes('تيستور') || lower.includes('أصلي')) {
+  if (lower.includes('testeur') || lower.includes('tester') || lower.includes('original') || lower.includes('master copy') || lower.includes('master quality') || lower.includes('master qualité') || lower.includes('master qualite') || lower.includes('authenticité') || lower.includes('تيستر') || lower.includes('تيستور') || lower.includes('أصلي') || lower.includes('ماستر')) {
     return 'TESTER_INQUIRY';
   }
   if (lower.includes('prix') || lower.includes('livraison') || lower.includes('combien') || lower.includes('paiement') || lower.includes('délai') || lower.includes('dh') || lower.includes('mad') || lower.includes('livrer') || lower.includes('bch7al') || lower.includes('chhal') || lower.includes('taman') || lower.includes('بشحال') || lower.includes('شحال') || lower.includes('ثمن') || lower.includes('توصيل') || lower.includes('خلاص') || lower.includes('كولية') || lower.includes('colis') || lower.includes('kholos')) {

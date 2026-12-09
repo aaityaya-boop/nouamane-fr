@@ -19,7 +19,7 @@ import {
   Package,
   CheckCircle2,
   TrendingUp,
-  Sparkles
+  Gem
 } from 'lucide-react';
 import Link from 'next/link';
 import { formatMAD } from '@/lib/products';
@@ -279,7 +279,7 @@ export default async function CustomerProfilePage({
           {/* Quick WhatsApp Concierge Template Box */}
           <div className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-5 shadow-2xs space-y-2.5">
             <div className="flex items-center gap-1.5 text-neutral-900">
-              <Sparkles size={14} className="text-neutral-500" />
+              <Gem size={14} className="text-neutral-500" />
               <h4 className="font-semibold text-xs uppercase tracking-wider">Conciergerie NAY</h4>
             </div>
             <p className="text-xs text-neutral-500 leading-relaxed">

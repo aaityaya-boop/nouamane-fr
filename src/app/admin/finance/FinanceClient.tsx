@@ -11,7 +11,7 @@ import {
   Banknote, AlertCircle, CheckCircle2, Search, CreditCard,
   PieChart as PieIcon, ExternalLink, Calendar, RefreshCw,
   UploadCloud, FileText, Image as ImageIcon, Paperclip, Eye,
-  ShieldCheck, ArrowUpRight, Filter, Calculator, Sparkles,
+  ShieldCheck, ArrowUpRight, Filter, Calculator, Gem,
   Sliders, Download, Printer, Target, Flame, Layers, Award,
   DollarSign, ShoppingBag, Users, HelpCircle,
   Check, Clock, AlertTriangle, FileSpreadsheet, Building2, User,
@@ -296,7 +296,7 @@ const EXPENSE_CATEGORIES = [
   { id: 'SALARY', label: 'Salaires & Rémunérations Équipe', color: '#f59e0b' },
   { id: 'PACKAGING', label: 'Flacons, Packaging & Coffrets', color: '#10b981' },
   { id: 'LOGISTICS', label: 'Logistique & Transporteurs (Amana...)', color: '#8b5cf6' },
-  { id: 'TOOLS', label: 'Logiciels, IA & Abonnements SaaS', color: '#ec4899' },
+  { id: 'TOOLS', label: 'Logiciels & Abonnements SaaS', color: '#ec4899' },
   { id: 'OFFICE', label: 'Fournitures, Matériel & Bureautique', color: '#64748b' },
   { id: 'OTHER', label: 'Autres Charges Diverses', color: '#a855f7' },
 ];
@@ -449,7 +449,7 @@ export default function FinanceClient({
         if (typeof window !== 'undefined') {
           localStorage.setItem('nay_monthlyRevenueGoal', String(valueToSave));
         }
-        showToast(`🎯 Objectif mensuel fixé à ${formatMAD(valueToSave)} avec succès !`);
+        showToast(`Objectif mensuel fixé à ${formatMAD(valueToSave)}.`);
         setIsGoalModalOpen(false);
       } else {
         const data = await res.json();
@@ -463,7 +463,7 @@ export default function FinanceClient({
       if (typeof window !== 'undefined') {
         localStorage.setItem('nay_monthlyRevenueGoal', String(valueToSave));
       }
-      showToast(`🎯 Objectif mensuel mis à jour : ${formatMAD(valueToSave)}`);
+      showToast(`Objectif mensuel mis à jour : ${formatMAD(valueToSave)}`);
       setIsGoalModalOpen(false);
     } finally {
       setIsSavingGoal(false);
@@ -1782,7 +1782,7 @@ export default function FinanceClient({
 
             {/* Information Banner */}
             <div className="bg-sky-50/60 border-b border-sky-100 px-4 py-2 flex items-center gap-2 text-xs text-sky-900">
-              <Sparkles size={14} className="text-sky-600 shrink-0" />
+              <Gem size={14} className="text-sky-600 shrink-0" />
               <span>
                 <strong>Tarification Grossiste :</strong> Les parfums testeurs bénéficient d'un coût d'achat grossiste de <strong>150 DH à 170 DH</strong> ({testerWholesalePrice} MAD appliqué). Les parfums originaux sont en cours de tarification par les distributeurs officiels.
               </span>
@@ -1969,7 +1969,7 @@ export default function FinanceClient({
           {/* Strategic Advice Card */}
           <div className="bg-white rounded-2xl border border-neutral-200 p-6 shadow-2xs space-y-4">
             <div className="flex items-center gap-2 text-neutral-900 font-bold text-sm">
-              <Sparkles size={18} className="text-amber-500" />
+              <Award size={18} className="text-amber-500" />
               <span>Diagnostic Financier & Conseils de Scaling pour NAY Parfums</span>
             </div>
 

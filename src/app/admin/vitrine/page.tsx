@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
-  Sparkles, 
+  Gem, 
   Flame, 
   Search, 
   Check, 
@@ -102,7 +102,7 @@ const TABS: TabConfig[] = [
     key: 'recommendedTesters',
     label: 'Testeurs',
     group: 'shop',
-    icon: <Sparkles size={14} className="text-amber-500" />,
+    icon: <Gem size={14} className="text-amber-500" />,
     pageUrl: '/fr/testeurs',
     pageLabel: '/testeurs',
     description: 'Testeurs de grande marque 100% originaux affichés en premier sur la page Testeurs (/testeurs).',
@@ -112,7 +112,7 @@ const TABS: TabConfig[] = [
     key: 'recommendedOriental',
     label: 'Originaux',
     group: 'shop',
-    icon: <Sparkles size={14} className="text-neutral-600" />,
+    icon: <Gem size={14} className="text-neutral-600" />,
     pageUrl: '/fr/parfums-originaux',
     pageLabel: '/parfums-originaux',
     description: 'Parfums recommandés affichés en premier dans Parfums Originaux.',
@@ -120,12 +120,12 @@ const TABS: TabConfig[] = [
   },
   {
     key: 'recommendedMaster',
-    label: 'Master Copy',
+    label: 'Master Qualité',
     group: 'shop',
     icon: <Copy size={14} className="text-neutral-600" />,
-    pageUrl: '/fr/master-copier',
-    pageLabel: '/master-copier',
-    description: 'Parfums recommandés affichés en premier dans Master Copy.',
+    pageUrl: '/fr/master-quality',
+    pageLabel: '/master-quality',
+    description: 'Parfums recommandés affichés en premier dans Master Qualité.',
     defaultSubcategory: 'master-copier'
   },
   {
@@ -161,7 +161,7 @@ const TABS: TabConfig[] = [
     key: 'seasonal',
     label: 'Tendances Accueil',
     group: 'home',
-    icon: <Sparkles size={14} className="text-neutral-600" />,
+    icon: <Gem size={14} className="text-neutral-600" />,
     pageUrl: '/fr',
     pageLabel: 'Accueil',
     description: 'Section "Tendances Saisonnières" sur la page d\'accueil.'
@@ -170,7 +170,7 @@ const TABS: TabConfig[] = [
     key: 'latest',
     label: 'Nouveautés Accueil',
     group: 'home',
-    icon: <Sparkles size={14} className="text-neutral-600" />,
+    icon: <Gem size={14} className="text-neutral-600" />,
     pageUrl: '/fr',
     pageLabel: 'Accueil',
     description: 'Section "Dernières Sorties" sur la page d\'accueil.'
@@ -453,7 +453,7 @@ export default function VitrinePage() {
             disabled={isSaving}
             className="flex items-center gap-1.5 bg-neutral-900 text-white px-3.5 py-2 rounded-lg text-xs font-medium transition-all hover:bg-black shadow-xs disabled:opacity-60 cursor-pointer"
           >
-            {isSaving ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+            {isSaving ? <Loader2 size={13} className="animate-spin" /> : <Gem size={13} />}
             <span>Enregistrer la vitrine</span>
           </button>
         </div>
@@ -609,7 +609,7 @@ export default function VitrinePage() {
                         : 'text-amber-800 hover:text-amber-950 hover:bg-amber-100/60'
                     }`}
                   >
-                    <Sparkles size={11} />
+                    <Gem size={11} />
                     <span>Testeurs ({testersCount})</span>
                   </button>
 

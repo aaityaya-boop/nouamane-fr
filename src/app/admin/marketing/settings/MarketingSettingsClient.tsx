@@ -9,7 +9,7 @@ import {
   Zap,
   CheckCircle2,
   Clock,
-  Sparkles,
+  Gem,
   Loader2,
   Copy,
   Check,
@@ -185,7 +185,7 @@ export default function MarketingSettingsClient({ initialSettings }: Props) {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 gap-3">
               <div>
                 <div className="font-semibold text-xs text-slate-900 flex items-center gap-1.5">
-                  <Sparkles size={13} className="text-amber-500" />
+                  <Gem size={13} className="text-amber-500" />
                   Qualification Paliers VIP (Diamant &gt;5k • Or &gt;2.5k • Argent &gt;1k)
                 </div>
                 <p className="text-[11px] text-slate-500 mt-0.5">
@@ -204,7 +204,7 @@ export default function MarketingSettingsClient({ initialSettings }: Props) {
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-sky-50 text-[#0ea5e9] border border-sky-200 flex items-center justify-center">
-                <Sparkles size={17} />
+                <Gem size={17} />
               </div>
               <div>
                 <h3 className="font-bold text-slate-900 text-sm">Bibliothèque de Scripts Haute Conversion</h3>

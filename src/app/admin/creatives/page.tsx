@@ -16,13 +16,13 @@ import {
   Download,
   Trash2,
   Edit3,
-  Sparkles,
+  Palette,
   Film,
   X,
   Loader2,
   AlertCircle,
   CheckCircle2,
-  Wand2,
+  PenTool,
   Clapperboard,
   Layers,
   Award,
@@ -447,10 +447,10 @@ export default function AdminCreativesPage() {
         setEditableAdCopy(data.creative.adCopy);
         setSelectedHookIdx(0);
       } else {
-        showToast(data.error || 'Erreur lors de la génération IA');
+        showToast(data.error || 'Impossible de composer le pack créatif');
       }
     } catch {
-      showToast('Erreur réseau lors de la génération IA');
+      showToast('Erreur réseau lors de la composition du créatif');
     } finally {
       setAiLoading(false);
     }
@@ -503,7 +503,7 @@ export default function AdminCreativesPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: generatedPack.title,
-          description: `Généré par Studio IA NAY (${aiAngle})`,
+          description: `Créé dans l'Atelier NAY (${aiAngle})`,
           mediaUrl: uploadJson.url,
           mediaType: 'IMAGE',
           platform: aiPlatform,
@@ -764,22 +764,15 @@ export default function AdminCreativesPage() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-              NAY PARFUMS • CREATIVE &amp; UGC STUDIO
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-[#0284c7] border border-sky-200">
-              <Wand2 size={11} />
-              Génération IA &amp; Visuels HD
-            </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              TikTok • Reels • Meta
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              MAISON NAY • CRÉATIFS &amp; UGC
             </span>
           </div>
-          <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">
-            Créatifs Publicitaires &amp; Studio Génération
+          <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900">
+            Créatifs Publicitaires &amp; Direction Artistique
           </h1>
           <p className="text-xs sm:text-[13px] text-slate-500 mt-1">
-            Générez des visuels publicitaires HD + scripts Hooks 3s par IA ou centralisez vos Reels UGC &amp; vidéos gagnantes.
+            Composez vos affiches publicitaires HD, préparez vos scripts Hooks 3s et centralisez vos Reels UGC.
           </p>
         </div>
 
@@ -809,10 +802,10 @@ export default function AdminCreativesPage() {
                 setTimeout(() => handleGenerateAiCreative(), 50);
               }
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] hover:opacity-95 text-white font-semibold text-xs transition-all shadow-md shadow-sky-500/20 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 dark:bg-[#0ea5e9] hover:bg-slate-800 dark:hover:bg-[#0284c7] text-white font-semibold text-xs transition-colors cursor-pointer"
           >
-            <Sparkles size={14} />
-            <span>Studio Génération IA</span>
+            <Palette size={14} />
+            <span>Atelier Visuels &amp; Hooks</span>
           </button>
         </div>
       </div>
@@ -955,14 +948,14 @@ export default function AdminCreativesPage() {
       ) : creatives.length === 0 ? (
         <div className="py-16 px-6 text-center text-slate-500 bg-white rounded-3xl border border-slate-200 flex flex-col items-center justify-center gap-4 shadow-2xs">
           <div className="w-14 h-14 rounded-2xl bg-sky-50 text-[#0ea5e9] border border-sky-200 flex items-center justify-center">
-            <Wand2 size={26} />
+            <PenTool size={26} />
           </div>
           <div>
             <h3 className="text-base font-extrabold text-slate-900">
               Aucun créatif publicitaire enregistré
             </h3>
             <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-              Lancez le Studio Génération IA pour produire instantanément une affiche pub HD + 3 Hooks 3s + un storyboard TikTok/Reels, ou importez vos vidéos.
+              Ouvrez l&apos;Atelier Visuels &amp; Hooks pour composer une affiche pub HD, 3 accroches 3s et un storyboard TikTok/Reels, ou importez vos vidéos.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -972,10 +965,10 @@ export default function AdminCreativesPage() {
                 setIsAiStudioOpen(true);
                 setTimeout(() => handleGenerateAiCreative(), 50);
               }}
-              className="px-4 py-2.5 bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-sky-500/20 cursor-pointer"
+              className="px-4 py-2.5 bg-slate-900 dark:bg-[#0ea5e9] hover:bg-slate-800 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <Sparkles size={14} />
-              <span>Générer mon 1er Créatif avec IA</span>
+              <Palette size={14} />
+              <span>Créer mon 1er Visuel</span>
             </button>
             <button
               type="button"
@@ -1055,7 +1048,7 @@ export default function AdminCreativesPage() {
                   <div className="space-y-1.5">
                     {item.productName && (
                       <div className="flex items-center gap-1 text-[11px] font-bold text-slate-800 truncate">
-                        <Sparkles size={11} className="shrink-0 text-[#0ea5e9]" />
+                        <Award size={11} className="shrink-0 text-[#0ea5e9]" />
                         <span>{item.productName}</span>
                       </div>
                     )}
@@ -1151,12 +1144,12 @@ export default function AdminCreativesPage() {
               {/* Modal Top Bar */}
               <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0ea5e9] to-[#0284c7] text-white flex items-center justify-center shadow-sm">
-                    <Sparkles size={19} />
+                  <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+                    <Palette size={19} />
                   </div>
                   <div>
                     <h3 className="font-extrabold text-slate-900 text-base">
-                      Studio Génération IA : Visuel Pub HD + Hooks &amp; Storyboard
+                      Atelier Créatif : Visuel Pub HD, Hooks &amp; Storyboard
                     </h3>
                     <p className="text-xs text-slate-500">
                       Créez une affiche publicitaire prête pour Meta/TikTok Ads et exportez-la directement dans votre bibliothèque.
@@ -1258,17 +1251,17 @@ export default function AdminCreativesPage() {
                     type="button"
                     disabled={aiLoading}
                     onClick={handleGenerateAiCreative}
-                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-60"
+                    className="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-[#0ea5e9] hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {aiLoading ? (
                       <>
                         <Loader2 size={14} className="animate-spin" />
-                        <span>Génération des Hooks, Script &amp; Visuel...</span>
+                        <span>Composition des Hooks, Script &amp; Visuel...</span>
                       </>
                     ) : (
                       <>
-                        <Wand2 size={14} />
-                        <span>Générer / Régénérer Pack Créatif IA</span>
+                        <PenTool size={14} />
+                        <span>Composer / Actualiser le Pack Créatif</span>
                       </>
                     )}
                   </button>
@@ -1402,7 +1395,7 @@ export default function AdminCreativesPage() {
                           </>
                         ) : (
                           <>
-                            <Sparkles size={26} className="text-[#0ea5e9]" />
+                            <Palette size={26} className="text-[#0ea5e9]" />
                             <p className="text-xs font-bold text-slate-800">
                               Aperçu Affiche Publicitaire HD
                             </p>
