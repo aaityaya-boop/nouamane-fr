@@ -212,51 +212,53 @@ export interface AdminPreferenceOwner {
   role: string;
 }
 
+export const DEFAULT_ADMIN_THEME: Theme = 'dark';
+
 export const DEFAULT_ADMIN_DESIGN: AdminDesignConfig = {
   stylePreset: 'atelier',
   accentColor: '#0ea5e9',
-  fontFamily: 'inter',
-  rootFontSizePx: 16,
+  fontFamily: 'jakarta',
+  rootFontSizePx: 15,
   cardStyle: 'bordered',
   borderRadius: 'balanced',
   density: 'comfortable',
-  glassBlurPx: 12,
-  glassOpacityPct: 92,
-  specularRim: false,
-  cardHoverLift: false,
-  sidebarTone: 'auto',
-  sidebarShape: 'floating',
-  sidebarMotion: 'spring_glide',
+  glassBlurPx: 20,
+  glassOpacityPct: 84,
+  specularRim: true,
+  cardHoverLift: true,
+  sidebarTone: 'arctic_porcelain',
+  sidebarShape: 'inset_frame',
+  sidebarMotion: 'instant_swiss',
   sidebarNavStyle: 'atelier_pill',
   sidebarPosition: 'left',
   sidebarHidden: false,
-  sidebarWidthPx: 278,
+  sidebarWidthPx: 312,
   sidebarShowSearch: true,
-  sidebarShowBadges: true,
+  sidebarShowBadges: false,
   sidebarShowFooter: true,
-  headbarStyle: 'floating',
-  headbarHeightPx: 54,
+  headbarStyle: 'glass_pill_center',
+  headbarHeightPx: 66,
   headbarShowClock: true,
   headbarShowSearch: true,
   headbarShowQuickAdd: true,
-  headbarShowModuleBadge: true,
+  headbarShowModuleBadge: false,
   taskbarStyle: 'floating_dock',
   taskbarPosition: 'bottom_raised',
-  taskbarShowOnDesktop: false,
+  taskbarShowOnDesktop: true,
   taskbarShowLabels: true,
-  taskbarCompact: false,
+  taskbarCompact: true,
   backgroundEffect: 'solid',
   pillStyle: 'rounded',
-  tableStyle: 'clean',
+  tableStyle: 'striped',
   chartPalette: 'default',
-  contentWidth: 'wide',
+  contentWidth: 'full',
   highContrast: false,
   animationsEnabled: true,
   customBgColor: '',
   customCardColor: '',
   customTextColor: '',
   customRadiusPx: null,
-  borderStrength: 'crisp',
+  borderStrength: 'none',
   shadowLevel: 'soft',
   tabularNumbers: true,
   headingStyle: 'normal',
@@ -452,7 +454,7 @@ interface AdminThemeContextType {
 const AdminThemeContext = createContext<AdminThemeContextType | undefined>(undefined);
 
 export function AdminThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('light');
+  const [theme, setThemeState] = useState<Theme>(DEFAULT_ADMIN_THEME);
   const [isSidebarCollapsed, setIsSidebarCollapsedState] = useState(true);
   const [isPrivacyHidden, setIsPrivacyHiddenState] = useState(false);
   const [design, setDesign] = useState<AdminDesignConfig>(DEFAULT_ADMIN_DESIGN);
@@ -461,7 +463,7 @@ export function AdminThemeProvider({ children }: { children: React.ReactNode }) 
   const [syncStatus, setSyncStatus] = useState<'idle' | 'saving' | 'saved' | 'local'>('idle');
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasUserMutatedRef = useRef<boolean>(false);
-  const themeRef = useRef<Theme>('light');
+  const themeRef = useRef<Theme>(DEFAULT_ADMIN_THEME);
   const designRef = useRef<AdminDesignConfig>(DEFAULT_ADMIN_DESIGN);
   const profilesRef = useRef<SavedAppearanceProfile[]>([]);
 
@@ -529,7 +531,8 @@ export function AdminThemeProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('nay_admin_theme') as Theme | null;
-    const initTheme: Theme = savedTheme === 'dark' ? 'dark' : 'light';
+    const initTheme: Theme =
+      savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : DEFAULT_ADMIN_THEME;
     setThemeState(initTheme);
     themeRef.current = initTheme;
     applyTheme(initTheme);
