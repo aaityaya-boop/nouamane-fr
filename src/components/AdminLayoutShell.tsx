@@ -94,7 +94,7 @@ export default function AdminLayoutShell({ children }: { children: React.ReactNo
   if (isLoginPage) {
     return (
       <AdminThemeProvider>
-        <div className="w-full min-h-screen bg-white text-slate-900 overflow-x-hidden">
+        <div className="w-full min-h-[100dvh] bg-[#050914] text-white overflow-x-hidden">
           {children}
         </div>
         <AdminPwaManager />
