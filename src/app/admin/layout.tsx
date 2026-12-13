@@ -5,10 +5,10 @@ import {
   Playfair_Display,
   JetBrains_Mono,
   Plus_Jakarta_Sans,
-  Manrope,
   DM_Sans,
   Cormorant_Garamond,
 } from "next/font/google";
+import localFont from "next/font/local";
 import AdminLayoutShell from "@/components/AdminLayoutShell";
 import "../globals.css";
 import "@/styles/admin-dark.css";
@@ -28,9 +28,10 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+// Manrope is served from the project: Google Fonts sends the Vercel build a file link next/font cannot read.
+const manrope = localFont({
+  src: "../../fonts/manrope-latin.woff2",
+  weight: "400 800",
   variable: "--font-admin-manrope",
   display: "swap",
 });

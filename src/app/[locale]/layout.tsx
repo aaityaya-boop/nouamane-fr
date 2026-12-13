@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Urbanist, Plus_Jakarta_Sans, Tajawal, DM_Serif_Display, Manrope, IBM_Plex_Sans_Arabic } from 'next/font/google';
+import { Urbanist, Plus_Jakarta_Sans, Tajawal, DM_Serif_Display, IBM_Plex_Sans_Arabic } from 'next/font/google';
 import localFont from 'next/font/local';
 import "../globals.css";
 import AnalyticsTracker from '@/components/AnalyticsTracker';
@@ -69,9 +69,10 @@ const dmSerif = DM_Serif_Display({
   display: 'swap',
 });
 
-const manrope = Manrope({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+// Manrope is served from the project: Google Fonts sends the Vercel build a file link next/font cannot read.
+const manrope = localFont({
+  src: '../../fonts/manrope-latin.woff2',
+  weight: '400 800',
   variable: '--font-manrope',
   display: 'swap',
 });
