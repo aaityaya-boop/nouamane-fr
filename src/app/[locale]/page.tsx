@@ -4,6 +4,9 @@ import HomePageClient from './HomePageClient';
 import prisma from '@/lib/prisma';
 import HomePageUnavailable from '@/components/HomePageUnavailable';
 import { Product } from '@/lib/products';
+import { getNewYearCampaignConfig } from '@/lib/newYearCampaign';
+import { getNoelEventConfig, syncNoelEventPrices } from '@/lib/noelEvent';
+import { computeEventPrice, getNoelEventPhase } from '@/lib/noelEventTypes';
 
 export const revalidate = 60;
 
@@ -52,6 +55,10 @@ export default async function HomePage({
   const { locale } = await params;
   const sParams = searchParams ? await searchParams : {};
   const currentLocale = locale || 'fr';
+  await syncNoelEventPrices();
+  const campaignConfig = await getNewYearCampaignConfig();
+  const noelEvent = await getNoelEventConfig();
+  const noelPhase = getNoelEventPhase(noelEvent);
 
   let dbProducts: any[] = [];
   let siteConfigDb: any = null;
@@ -222,8 +229,8 @@ export default async function HomePage({
     ];
   }
   
-  // Randomize reviews
-  const randomReviews = [...dbReviews].sort(() => 0.5 - Math.random()).slice(0, 6);
+  // Latest verified reviews (deterministic order)
+  const randomReviews = dbReviews.slice(0, 6);
 
   return (
     <HomePageClient 
@@ -231,6 +238,18 @@ export default async function HomePage({
       config={siteConfig} 
       latestReviews={randomReviews} 
       initialBrands={brandsDb}
+      initialCampaign={campaignConfig}
+      noelEvent={{
+        phase: noelPhase,
+        startDate: noelEvent.startDate,
+        endDate: noelEvent.endDate,
+        // Before opening: the headline discount the event will apply (the products stay secret).
+        plannedPct: noelEvent.items.reduce((m, it) => {
+          const p = dbProducts.find((row) => row.id === it.productId);
+          const ev = p ? computeEventPrice(Number(p.price), it, noelEvent) : null;
+          return ev && p ? Math.max(m, Math.round((1 - ev / Number(p.price)) * 100)) : m;
+        }, 0) || noelEvent.defaultDiscountPercent,
+      }}
     />
   );
 }

@@ -4,16 +4,26 @@ import { cookies } from 'next/headers';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
+import { getNewYearCampaignConfig } from '@/lib/newYearCampaign';
+import { evaluateDealsServerSide } from '@/lib/serverDeals';
 import { createAdminNotification } from '@/lib/notificationService';
 import { createInvoiceToken } from '@/lib/orderAuth';
 import { validateAndNormalizePhone } from '@/lib/phone';
 import { verifyCustomerToken } from '@/lib/security/jwt';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { syncNoelEventPrices } from '@/lib/noelEvent';
+import { isWheelCode } from '@/lib/luckyWheelPrizes';
+import { checkWheelCode } from '@/lib/luckyWheel.server';
+import { PROMO_ALREADY_USED_MESSAGE, promoUsedBy } from '@/lib/promoUsage.server';
+import { hasEventPromoItem } from '@/lib/noelEvent';
+import { EVENT_CODE_BLOCKED_MESSAGE } from '@/lib/noelEventTypes';
 
 /**
  * POST /api/orders — Create a new order.
  */
 export async function POST(request: Request) {
+  // Make sure the Fêtes event prices are applied / restored before prices are read.
+  await syncNoelEventPrices();
   try {
     const clientIp = getClientIp(request);
     const rate = checkRateLimit(`create_order:${clientIp}`, 12, 15 * 60 * 1000);
@@ -37,7 +47,22 @@ export async function POST(request: Request) {
       items,
       promoCode,
       selectedFreeGift,
+      notes,
+      newYearGiftWrap,
+      giftNote,
     } = body;
+
+    const noteParts: string[] = [];
+    if (newYearGiftWrap === true) {
+      noteParts.push('Emballage Cadeau Nouvel An (Offert)');
+    }
+    if (typeof giftNote === 'string' && giftNote.trim()) {
+      noteParts.push(`Carte cadeau: ${giftNote.trim().slice(0, 160)}`);
+    }
+    if (typeof notes === 'string' && notes.trim()) {
+      noteParts.push(`Livraison: ${notes.trim().slice(0, 300)}`);
+    }
+    const combinedOrderNotes = noteParts.length > 0 ? noteParts.join(' · ') : null;
 
     // Basic validation (customerEmail is optional)
     const cleanCustomerName = typeof customerName === 'string' ? customerName.trim() : '';
@@ -188,9 +213,23 @@ export async function POST(request: Request) {
 
     verifiedSubtotal = Math.round(verifiedSubtotal * 100) / 100;
 
+    // 🔒 Rule of the Maison: a product at its Fêtes price does not combine with any promo code,
+    // the codes of La roue des Fêtes included. Refused (not silently dropped) so the customer
+    // never pays a total different from the one shown.
+    if (cleanPromoInput && !cleanPromoInput.startsWith('OFFRE:') && !landingPageOffer && (await hasEventPromoItem(itemsWithSKU))) {
+      return NextResponse.json({ error: EVENT_CODE_BLOCKED_MESSAGE, eventBlocked: true }, { status: 400 });
+    }
+
     // Server-side Discount & Shipping Computation
     let verifiedDiscount = 0;
     let verifiedShippingCost = 35;
+    let qualifiedDealLabel: string | null = null;
+    let dealGrantsGift = false;
+    let wheelFreeShipping = false;
+    // A promo code that actually applies replaces the free-shipping threshold: the customer then
+    // pays the shipping fee, unless the code itself is a "livraison offerte" one.
+    let codeApplied = false;
+    let codeFreeShipping = false;
 
     try {
       const siteConfig = await prisma.siteConfig.findFirst({
@@ -204,25 +243,41 @@ export async function POST(request: Request) {
     if (landingPageOffer) {
       verifiedShippingCost = 0;
       verifiedDiscount = 0;
-    } else if (cleanPromoInput.startsWith('OFFRE:')) {
-      const offerTag = cleanPromoInput.slice('OFFRE:'.length).trim();
-      const activeDeals = await prisma.specialDeal.findMany({
-        where: { isActive: true },
-      });
-      const matchedDeal = activeDeals.find(
-        (d: { badgeText: string | null; title: string }) =>
-          (d.badgeText && d.badgeText.trim() === offerTag) || d.title.trim() === offerTag
-      );
-      if (matchedDeal) {
-        if (matchedDeal.freeShipping) verifiedShippingCost = 0;
-        const requestedDiscount = Math.max(0, Number(body.discount) || 0);
-        const maxPossibleOfferDiscount =
-          matchedDeal.discountPercent > 0
-            ? (verifiedSubtotal * Math.min(100, matchedDeal.discountPercent)) / 100
-            : matchedDeal.bundlePrice && matchedDeal.bundlePrice > 0 && verifiedSubtotal > matchedDeal.bundlePrice
-            ? verifiedSubtotal - matchedDeal.bundlePrice
-            : verifiedSubtotal;
-        verifiedDiscount = Math.min(requestedDiscount, Math.round(maxPossibleOfferDiscount * 100) / 100, verifiedSubtotal);
+    } else if (!cleanPromoInput || cleanPromoInput.startsWith('OFFRE:')) {
+      // 🔒 Authoritative automatic-deal evaluation on the VERIFIED cart.
+      // The client's "OFFRE:" tag, discount and free-shipping state are ignored:
+      // a deal only grants a discount / free shipping / gift if the items actually
+      // submitted meet its minimum quantity (blocks the add-3-then-remove-2 trick).
+      try {
+        const evaluation = await evaluateDealsServerSide(
+          itemsWithSKU.map((it: any) => ({ id: it.id, price: Number(it.price), quantity: Number(it.quantity) }))
+        );
+        if (evaluation.bestDeal) {
+          qualifiedDealLabel = evaluation.bestDeal.badgeText || evaluation.bestDeal.title;
+          dealGrantsGift = Boolean(evaluation.freeGift);
+          verifiedDiscount = Math.min(evaluation.dealDiscount, verifiedSubtotal);
+          if (evaluation.freeShippingUnlocked) verifiedShippingCost = 0;
+        }
+      } catch (dealErr) {
+        console.error('[Orders] Deal evaluation failed, charging standard rates:', dealErr);
+      }
+    } else if (isWheelCode(cleanPromoInput)) {
+      // 🎡 "La roue des Fêtes": signed single-use code, checked again here.
+      // the prize minimum is checked against the verified products total
+      const wheel = await checkWheelCode(cleanPromoInput, verifiedTokenPayload?.id ? String(verifiedTokenPayload.id) : null, verifiedSubtotal);
+      if (!wheel.ok) {
+        // never charge the full price in silence: tell the customer why the code does not apply
+        return NextResponse.json({ error: wheel.error, promoRejected: true }, { status: 400 });
+      }
+      {
+        codeApplied = true;
+        if (wheel.prize.kind === 'free_shipping') {
+          wheelFreeShipping = true;
+        } else if (wheel.prize.kind === 'percentage') {
+          verifiedDiscount = Math.round(((verifiedSubtotal * Math.min(100, wheel.prize.value)) / 100) * 100) / 100;
+        } else {
+          verifiedDiscount = Math.min(wheel.prize.value, verifiedSubtotal);
+        }
       }
     } else if (cleanPromoInput) {
       const upperCode = cleanPromoInput.toUpperCase().replace(/\s+/g, '');
@@ -238,7 +293,13 @@ export async function POST(request: Request) {
         (!promo.minOrderAmount || verifiedSubtotal >= promo.minOrderAmount) &&
         (!promo.minQuantity || totalQty >= promo.minQuantity);
 
+      // One use per customer (account or phone number).
+      if (isValidPromo && (await promoUsedBy(promo.code, { customerId: verifiedTokenPayload?.id ? String(verifiedTokenPayload.id) : null, phone: normalizedPhone }))) {
+        return NextResponse.json({ error: PROMO_ALREADY_USED_MESSAGE, promoRejected: true }, { status: 400 });
+      }
       if (isValidPromo) {
+        codeApplied = true;
+        if (promo.type === 'free_shipping') codeFreeShipping = true;
         let eligibleSub = verifiedSubtotal;
         if (promo.applicableScope === 'SPECIFIC_PRODUCTS' && promo.productIds) {
           try {
@@ -258,7 +319,12 @@ export async function POST(request: Request) {
       }
     }
 
-    if (verifiedSubtotal >= 800) {
+    const campaignConfig = await getNewYearCampaignConfig().catch(() => null);
+    const activeFreeShippingThreshold = campaignConfig?.enabled
+      ? campaignConfig.freeShippingThreshold
+      : 800;
+
+    if ((!codeApplied && verifiedSubtotal >= activeFreeShippingThreshold) || wheelFreeShipping || codeFreeShipping) {
       verifiedShippingCost = 0;
     }
 
@@ -293,7 +359,8 @@ export async function POST(request: Request) {
 
     // Append selected free sample if present AND no promo code is applied (offers are non-cumulative)
     const finalItemsWithSKU = [...itemsWithSKU];
-    if (selectedFreeGift && selectedFreeGift.name && !promoCode) {
+    // 🔒 Gift is only honoured if the server-verified cart qualifies for a gift deal
+    if (dealGrantsGift && selectedFreeGift && selectedFreeGift.name) {
       finalItemsWithSKU.push({
         id: Number(selectedFreeGift.id) || 0,
         sku: 'GIFT-5ML',
@@ -392,8 +459,13 @@ export async function POST(request: Request) {
         subtotal: verifiedSubtotal,
         shippingCost: verifiedShippingCost,
         total: verifiedTotal,
-        promoCode: promoCode || null,
+        promoCode: qualifiedDealLabel
+          ? `OFFRE:${qualifiedDealLabel}`
+          : cleanPromoInput && !cleanPromoInput.startsWith('OFFRE:')
+          ? (isWheelCode(cleanPromoInput) ? cleanPromoInput.toUpperCase() : promoCode)
+          : null,
         discount: verifiedDiscount > 0 ? verifiedDiscount : null,
+        paymentNotes: combinedOrderNotes,
         status: 'pending',
         affiliateCode: affiliate ? affiliate.code : null,
         customerId: customerId || null,
@@ -413,7 +485,7 @@ export async function POST(request: Request) {
     }
 
     // Update Promo Code Usage Count
-    if (promoCode && !promoCode.startsWith('OFFRE:')) {
+    if (promoCode && !promoCode.startsWith('OFFRE:') && !isWheelCode(promoCode)) {
       await prisma.promoCode.update({
         where: { code: promoCode.trim().toUpperCase() },
         data: { usageCount: { increment: 1 } }
@@ -436,7 +508,9 @@ export async function POST(request: Request) {
           orderId: created.id,
           status: 'CREATED',
           title: 'Commande créée',
-          description: `Commande #${created.orderNumber} enregistrée via la boutique en ligne`,
+          description: combinedOrderNotes
+            ? `Commande #${created.orderNumber} enregistrée via la boutique en ligne — ${combinedOrderNotes}`
+            : `Commande #${created.orderNumber} enregistrée via la boutique en ligne`,
           actorName: `${created.customerName} (Client)`,
           actorRole: 'CLIENT',
         },

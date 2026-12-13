@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
-import { useCart, calculatePromoDiscount } from '@/context/CartContext';
+import { useCart, calculatePromoDiscount, promoMissingAmount } from '@/context/CartContext';
 import { usePathname } from 'next/navigation';
 import { formatMAD } from '@/lib/products';
 import { getTrueProductCapacity, getPerfumeConcentration } from '@/lib/perfumeCapacity';
@@ -34,7 +34,6 @@ import FreeGiftSelector from '@/components/FreeGiftSelector';
 import { useAuth } from '@/context/AuthContext';
 import PromoAuthModal from '@/components/PromoAuthModal';
 
-const FREE_SHIPPING_THRESHOLD = 800;
 
 /* ============================================================
    CART PAGE — Refined Luxury Typography & Mobile-First Hierarchy
@@ -79,7 +78,12 @@ export default function CartPage() {
     updateQuantity,
     getSubtotal,
     shippingFee,
+    freeShippingThreshold,
+    promoCancelsFreeShipping,
     appliedPromo,
+    heldPromo,
+    heldPromoReason,
+    isEventPromoProduct,
     applyPromo,
     removePromo,
     appliedDeal,
@@ -105,10 +109,11 @@ export default function CartPage() {
   const totalDiscount = appliedPromo ? promoDiscount : dealDiscount;
   const total = Math.max(0, subtotal - totalDiscount) + shipping;
 
-  // Free shipping progress calculations
+  // Free shipping progress calculations (threshold comes from the live campaign config)
+  const FREE_SHIPPING_THRESHOLD = freeShippingThreshold;
   const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
   const freeShippingProgress = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
-  const isFreeShippingUnlocked = remainingForFreeShipping === 0;
+  const isFreeShippingUnlocked = cart.length > 0 && shipping === 0;
 
   const handleApplyPromo = async (codeToOverride?: string) => {
     const code = (typeof codeToOverride === 'string' ? codeToOverride : promoInput)
@@ -250,7 +255,14 @@ export default function CartPage() {
               <div className="mt-4 p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E5E0D6] shadow-2xs">
                 <div className="flex items-center justify-between gap-3 mb-2">
                   <div className="flex items-center gap-2 min-w-0 text-[12.5px] sm:text-[13px] leading-snug">
-                    {isFreeShippingUnlocked ? (
+                    {promoCancelsFreeShipping && !isFreeShippingUnlocked ? (
+                      <>
+                        <Truck size={15} className="text-slate-500 shrink-0" />
+                        <span className="text-slate-700 font-medium">
+                          Code promo appliqué : la livraison offerte dès {FREE_SHIPPING_THRESHOLD} MAD ne s’ajoute pas à votre code.
+                        </span>
+                      </>
+                    ) : isFreeShippingUnlocked ? (
                       <>
                         <span className="w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
                           <Check size={12} strokeWidth={3} />
@@ -276,7 +288,11 @@ export default function CartPage() {
                     )}
                   </div>
 
-                  {isFreeShippingUnlocked ? (
+                  {promoCancelsFreeShipping && !isFreeShippingUnlocked ? (
+                    <span className="text-[11px] font-semibold text-slate-500 shrink-0 tabular-nums whitespace-nowrap">
+                      +{formatMAD(shipping)}
+                    </span>
+                  ) : isFreeShippingUnlocked ? (
                     <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10.5px] font-bold uppercase tracking-wider shrink-0 whitespace-nowrap">
                       Offerte
                     </span>
@@ -287,7 +303,7 @@ export default function CartPage() {
                   )}
                 </div>
 
-                <div className="w-full h-1.5 bg-[#EFECE4] rounded-full overflow-hidden">
+                <div className={`w-full h-1.5 bg-[#EFECE4] rounded-full overflow-hidden ${promoCancelsFreeShipping && !isFreeShippingUnlocked ? 'hidden' : ''}`}>
                   <div
                     className={`h-full rounded-full transition-all duration-500 ease-out ${
                       isFreeShippingUnlocked
@@ -421,6 +437,9 @@ export default function CartPage() {
                             </div>
                           </div>
 
+                          {isEventPromoProduct(item.id) && (
+                            <p className="text-[11px] font-semibold text-[#a50f2b]">Prix des Fêtes · non cumulable avec les codes promo</p>
+                          )}
                           {/* Row 4: Clean Authenticity & Stock Footer (Zero awkward ellipsis) */}
                           <div className="pt-2 mt-0.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-[#F3EFE6]">
                             <div className="inline-flex items-center gap-1.5 font-medium min-w-0">
@@ -553,7 +572,7 @@ export default function CartPage() {
                       <button
                         type="button"
                         onClick={() => setShowAuthModal(true)}
-                        className="text-[11px] text-[#0284c7] hover:text-[#0ea5e9] font-semibold inline-flex items-center gap-1 cursor-pointer hover:underline whitespace-nowrap"
+                        className="text-[11px] text-slate-600 hover:text-[#111827] font-semibold inline-flex items-center gap-1 cursor-pointer hover:underline whitespace-nowrap"
                       >
                         <Lock size={10} />
                         <span>Réservé membres</span>
@@ -591,18 +610,37 @@ export default function CartPage() {
                       </div>
                     )}
                     {appliedPromo && (
-                      <div className="flex items-center justify-between gap-2 bg-sky-50 border border-sky-200 px-3.5 py-2.5 rounded-xl">
-                        <div className="flex items-center gap-1.5 text-[#0284c7] text-[12px] font-bold min-w-0 truncate">
+                      <div className="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 rounded-xl">
+                        <div className="flex items-center gap-1.5 text-emerald-700 text-[12px] font-bold min-w-0 truncate">
                           <Tag size={13} className="shrink-0" />
                           <span className="truncate">Code {appliedPromo.code} appliqué</span>
                         </div>
                         <button
                           type="button"
                           onClick={handleRemovePromo}
-                          className="text-[11.5px] text-[#0284c7] underline hover:text-[#0369a1] font-semibold cursor-pointer shrink-0"
+                          className="text-[11.5px] text-emerald-700 underline hover:text-emerald-900 font-semibold cursor-pointer shrink-0"
                         >
                           Retirer
                         </button>
+                      </div>
+                    )}
+                    {appliedPromo && promoMissingAmount(cart, appliedPromo) > 0 && (
+                      <p className="mt-1.5 text-[11.5px] font-semibold text-[#b4152b]">
+                        Ce code est valable dès {appliedPromo.minOrderAmount} MAD d’achat : ajoutez encore {promoMissingAmount(cart, appliedPromo)} MAD pour l’activer.
+                      </p>
+                    )}
+                    {heldPromo && (
+                      <div className="mt-2 rounded-xl border border-[#a50f2b]/20 bg-[#fff1f3] px-3.5 py-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5 text-[12px] font-bold text-[#a50f2b] min-w-0">
+                            <Tag size={13} className="shrink-0" />
+                            <span className="truncate">Code {heldPromo.code} en pause</span>
+                          </span>
+                          <button type="button" onClick={handleRemovePromo} className="text-[11.5px] font-semibold text-[#a50f2b] underline cursor-pointer shrink-0">
+                            Retirer
+                          </button>
+                        </div>
+                        <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600">{heldPromoReason}</p>
                       </div>
                     )}
                   </div>
@@ -631,7 +669,7 @@ export default function CartPage() {
                     )}
 
                     {promoDiscount > 0 && (
-                      <div className="flex items-center justify-between gap-2 text-[#0284c7] font-semibold">
+                      <div className="flex items-center justify-between gap-2 text-emerald-700 font-semibold">
                         <span className="inline-flex items-center gap-1.5">
                           <Tag size={13} className="shrink-0" />
                           <span>Remise code promo</span>

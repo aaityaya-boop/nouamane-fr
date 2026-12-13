@@ -21,6 +21,8 @@ import Script from "next/script";
 import { GoogleTagManager, GoogleTagManagerNoScript } from "@/components/analytics/GoogleTagManager";
 
 import ClientWidgets from "@/components/ClientWidgets";
+import SeasonalSite from "@/components/new-year/SeasonalSite";
+import LuckyWheel from "@/components/new-year/LuckyWheel";
 
 const urbanist = Urbanist({
   subsets: ['latin'],
@@ -406,12 +408,16 @@ export default async function LocaleLayout({
                       <ComparisonModal />
                       <MobileTaskbar />
                       <CartFlightOverlay />
+                      {/* Les Fêtes NAY: one-spin discount wheel (needs the cart) */}
+                      <LuckyWheel />
                     </ComparisonProvider>
                   </WishlistProvider>
                 </CartProvider>
               </AuthProvider>
             {/* </SmoothScrollProvider> */}
             <ClientWidgets />
+            {/* Les Fêtes NAY: site-wide event design (switch: src/lib/seasonalTheme.ts) */}
+            <SeasonalSite />
           </PreferencesProvider>
         </DictionaryProvider>
       </body>

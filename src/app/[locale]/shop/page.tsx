@@ -96,7 +96,7 @@ export default async function ShopPage() {
 
       <Header />
 
-      <section className="relative pt-24 pb-8 sm:pt-28 sm:pb-10 lg:pt-36 lg:pb-14">
+      <section data-ny-pagehero className="relative pt-24 pb-8 sm:pt-28 sm:pb-10 lg:pt-36 lg:pb-14">
         <div className="max-w-[1400px] mx-auto px-6 lg:px-10 text-center relative z-10 flex flex-col items-center">
           <span className="text-[10px] font-bold tracking-[0.4em] uppercase text-[#0ea5e9] mb-4">
             Toute La Boutique

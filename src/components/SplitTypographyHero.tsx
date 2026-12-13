@@ -22,6 +22,10 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useDictionary } from '@/context/DictionaryContext';
+import dynamic from 'next/dynamic';
+import NoelOrnaments, { HERO_ORNAMENTS } from '@/components/new-year/NoelOrnaments';
+
+const WinterAmbience = dynamic(() => import('@/components/new-year/WinterAmbience'), { ssr: false });
 
 interface FeaturedFlacon {
   id: string;
@@ -95,9 +99,11 @@ function cleanPerfumeName(name: string, brand: string): string {
 interface SplitTypographyHeroProps {
   config?: any;
   bestsellers?: any[];
+  /** Noël / New Year touches: ornaments, snow in the product stage. */
+  seasonal?: boolean;
 }
 
-export default function SplitTypographyHero({ config, bestsellers = [] }: SplitTypographyHeroProps) {
+export default function SplitTypographyHero({ config, bestsellers = [], seasonal = false }: SplitTypographyHeroProps) {
   const pathname = usePathname();
   const locale = pathname?.split('/')[1] || 'fr';
   const dict = useDictionary();
@@ -287,7 +293,8 @@ export default function SplitTypographyHero({ config, bestsellers = [] }: SplitT
           </div>
 
           {/* 2. SINGLE STUDIO PEDESTAL STAGE (Clean, unboxed presentation) */}
-          <div className="relative my-1 rounded-2xl bg-white shadow-[0_4px_20px_-8px_rgba(0,0,0,0.05)] p-3 sm:p-4 flex flex-col justify-between overflow-hidden border border-[#e0ddd4]/80 select-none">
+          <div data-ny-snow="sm" className="relative my-1">
+          <div className="relative rounded-2xl bg-white shadow-[0_4px_20px_-8px_rgba(0,0,0,0.05)] p-3 sm:p-4 flex flex-col justify-between overflow-hidden border border-[#e0ddd4]/80 select-none">
             {/* Top stage controls bar */}
             <div className="flex items-center justify-between gap-2 text-[10px] mb-0.5">
               <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -380,6 +387,7 @@ export default function SplitTypographyHero({ config, bestsellers = [] }: SplitT
                 </Link>
               </div>
             </div>
+          </div>
           </div>
 
           {/* Slide Indicator Dots */}
@@ -608,6 +616,14 @@ export default function SplitTypographyHero({ config, bestsellers = [] }: SplitT
           <div className="lg:col-span-5 flex flex-col items-center">
             
             {/* Minimalist Gallery Card with Touch Swipe Support */}
+            <div data-ny-snow className="relative w-full max-w-[460px] lg:max-w-[480px]">
+            {/* NOËL: glass ornaments hung beside the card; threads rise behind the header */}
+            {seasonal && (
+              <NoelOrnaments
+                items={HERO_ORNAMENTS}
+                className="hidden xl:block absolute right-full rtl:right-auto rtl:left-full top-[-220px] w-[240px] h-[560px] z-[15]"
+              />
+            )}
             <div 
               onMouseEnter={handleMouseEnter}
               onMouseLeave={handleMouseLeave}
@@ -674,7 +690,12 @@ export default function SplitTypographyHero({ config, bestsellers = [] }: SplitT
                   </motion.div>
                 </AnimatePresence>
 
-                
+                {seasonal && (
+                  <>
+                    <WinterAmbience mode="contained" tone="light" density={0.45} />
+                    <div aria-hidden="true" className="ny27-snowbank pointer-events-none absolute inset-x-0 bottom-0 h-[54px] z-[2]" />
+                  </>
+                )}
               </Link>
 
               {/* Minimalist Product Meta & Price */}
@@ -746,6 +767,7 @@ export default function SplitTypographyHero({ config, bestsellers = [] }: SplitT
               </div>
 
             </div>
+            </div>
 
           </div>
 
@@ -754,7 +776,7 @@ export default function SplitTypographyHero({ config, bestsellers = [] }: SplitT
 
       {/* 3. ARCHITECTURAL MINIMALIST SERVICE DOCK */}
       <div className="relative z-20 max-w-[1640px] w-full mx-auto px-4 sm:px-8 lg:px-16 pt-8 sm:pt-10 lg:pt-14">
-        <div className="w-full rounded-[24px] sm:rounded-[28px] bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_12px_45px_rgba(15,23,42,0.04)] py-5 sm:py-5.5 px-5 sm:px-8 lg:px-10">
+        <div data-ny-snow="wide" className="w-full rounded-[24px] sm:rounded-[28px] bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_12px_45px_rgba(15,23,42,0.04)] py-5 sm:py-5.5 px-5 sm:px-8 lg:px-10">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 lg:gap-0">
             
             {/* Pillar 1 */}

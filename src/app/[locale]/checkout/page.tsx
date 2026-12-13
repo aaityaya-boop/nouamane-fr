@@ -5,7 +5,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useCart, calculatePromoDiscount } from '@/context/CartContext';
+import { useCart, calculatePromoDiscount, promoMissingAmount } from '@/context/CartContext';
 import { formatMAD, MOROCCAN_CITIES } from '@/lib/products';
 import { ALL_COUNTRIES, POPULAR_COUNTRIES, CountryCode } from '@/lib/countryCodes';
 import { validateAndNormalizePhone, formatCheckoutPhone } from '@/lib/phone';
@@ -34,6 +34,7 @@ import {
   Search,
   AlertCircle,
   Mail,
+  Gift,
 } from 'lucide-react';
 import FreeGiftSelector from '@/components/FreeGiftSelector';
 import { useAuth } from '@/context/AuthContext';
@@ -76,11 +77,17 @@ function CheckoutPageInner() {
     clearCart,
     shippingFee,
     appliedPromo,
+    heldPromo,
+    heldPromoReason,
+    isEventPromoProduct,
     applyPromo,
     removePromo,
     appliedDeal,
     dealDiscount,
     selectedFreeGift,
+    freeShippingThreshold,
+    promoCancelsFreeShipping,
+    campaign,
   } = useCart();
 
   const searchParams = useSearchParams();
@@ -215,7 +222,7 @@ function CheckoutPageInner() {
     : getSubtotal();
 
   const shipping = isBuyNow
-    ? (buyNowData?.shipping ?? (subtotal >= 800 ? 0 : 35))
+    ? (buyNowData?.shipping ?? (subtotal >= freeShippingThreshold ? 0 : 35))
     : (shippingFee || 0);
 
   // Calculate discount using accurate scope and product targeting
@@ -225,10 +232,15 @@ function CheckoutPageInner() {
     ? (buyNowData?.total ?? (subtotal + shipping))
     : Math.max(0, subtotal - totalDiscount) + shipping;
 
-  // Free shipping threshold indicator (800 MAD)
-  const freeShippingThreshold = 800;
+  // Dynamic Free shipping threshold indicator (550 MAD during New Year Edition, 800 MAD evergreen)
   const amountToFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
   const freeShippingProgress = Math.min(100, (subtotal / freeShippingThreshold) * 100);
+  // a code in force replaces the free-shipping threshold: shipping is charged with it
+  const promoShipping = !isBuyNow && promoCancelsFreeShipping && shipping > 0;
+
+  // New Year Complimentary Gift Wrapping State
+  const [newYearGiftWrap, setNewYearGiftWrap] = useState(true);
+  const [giftNote, setGiftNote] = useState('');
 
   // Form state
   const [form, setForm] = useState({
@@ -476,6 +488,9 @@ function CheckoutPageInner() {
               (appliedDeal ? `OFFRE:${appliedDeal.badgeText || appliedDeal.title}` : null),
           discount: isBuyNow ? null : totalDiscount > 0 ? totalDiscount : null,
           selectedFreeGift: isBuyNow ? null : appliedPromo ? null : selectedFreeGift || null,
+          notes: form.notes.trim() || null,
+          newYearGiftWrap: campaign.enabled ? newYearGiftWrap : false,
+          giftNote: campaign.enabled && newYearGiftWrap ? giftNote.trim() || null : null,
           sessionId: Cookies.get('nouamaneSession') || null,
         }),
       });
@@ -670,7 +685,7 @@ function CheckoutPageInner() {
       <LuxuryTunnelHeader backHref={backHref} isBuyNow={isBuyNow} locale={locale} />
 
       {/* 2. SLEEK REASSURANCE TICKER */}
-      <div className="w-full max-w-full bg-[#0f172a] text-white py-1.5 overflow-hidden border-b border-white/10 select-none">
+      <div data-ny-ticker className="w-full max-w-full bg-[#0f172a] text-white py-1.5 overflow-hidden border-b border-white/10 select-none">
         <div
           className="flex w-max animate-marquee hover:[animation-play-state:paused]"
           style={{ animationDuration: '30s' }}
@@ -836,6 +851,9 @@ function CheckoutPageInner() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-[12px] font-bold text-[#0f172a] truncate">{item.name}</div>
+                        {isEventPromoProduct(item.id) && (
+                          <p className="text-[11px] font-semibold text-[#a50f2b]">Prix des Fêtes · non cumulable avec les codes promo</p>
+                        )}
                         <div className="text-[10px] text-[#64748b] uppercase font-semibold">
                           {item.size || '100ml'} · Qté {item.quantity}
                         </div>
@@ -855,10 +873,10 @@ function CheckoutPageInner() {
                       <span>Livraison Offerte</span>
                     </span>
                     <span className="font-bold text-[#0284c7] shrink-0">
-                      {shipping === 0 ? 'Débloquée !' : 'Dès 800 MAD'}
+                      {shipping === 0 ? 'Débloquée !' : promoShipping ? `+${formatMAD(shipping)}` : `Dès ${freeShippingThreshold} MAD`}
                     </span>
                   </div>
-                  <div className="w-full bg-[#eeece5] h-1.5 rounded-full overflow-hidden">
+                  <div className={`w-full bg-[#eeece5] h-1.5 rounded-full overflow-hidden ${promoShipping ? 'hidden' : ''}`}>
                     <div
                       className="bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] h-full rounded-full transition-all duration-500"
                       style={{ width: `${freeShippingProgress}%` }}
@@ -867,6 +885,8 @@ function CheckoutPageInner() {
                   <p className="text-[10.5px] text-[#64748b]">
                     {shipping === 0
                       ? 'Livraison gratuite partout au Maroc incluse.'
+                      : promoShipping
+                      ? `Code promo appliqué : la livraison offerte dès ${freeShippingThreshold} MAD ne s’ajoute pas à votre code.`
                       : `Plus que ${formatMAD(amountToFreeShipping)} pour la livraison offerte.`}
                   </p>
                 </div>
@@ -1210,6 +1230,47 @@ function CheckoutPageInner() {
                   required
                 />
 
+                {/* New Year Complimentary Gift Wrap Option */}
+                {campaign.enabled && (
+                  <div className="rounded-2xl border border-[#C9B79C]/50 bg-[#070B14] text-white p-4 space-y-3">
+                    <label className="flex items-start gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newYearGiftWrap}
+                        onChange={(e) => setNewYearGiftWrap(e.target.checked)}
+                        className="mt-1 h-4 w-4 rounded border-slate-500 accent-[#0EA5E9] cursor-pointer shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="text-[13px] font-bold text-white flex items-center gap-1.5">
+                            <Gift size={14} className="text-[#38BDF8] shrink-0" />
+                            <span>Présentation Cadeau Nouvel An</span>
+                          </span>
+                          <span className="text-[10px] font-bold uppercase tracking-[0.14em] px-2 py-0.5 rounded-full bg-[#C9B79C]/20 text-[#E5D7BF] border border-[#C9B79C]/35">
+                            Offert (0 MAD)
+                          </span>
+                        </div>
+                        <p className="text-[11.5px] text-slate-300 mt-1 leading-relaxed">
+                          Pochette Maison NAY scellée avec ruban satiné et carte de vœux personnalisable — inclus sans frais supplémentaires.
+                        </p>
+                      </div>
+                    </label>
+
+                    {newYearGiftWrap && (
+                      <div className="pt-1">
+                        <input
+                          type="text"
+                          value={giftNote}
+                          onChange={(e) => setGiftNote(e.target.value)}
+                          maxLength={140}
+                          placeholder="Votre mot sur la carte de vœux (optionnel — ex : Bonne année 2027)…"
+                          className="w-full rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-[13px] text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0EA5E9] transition"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="min-w-0 w-full">
                   <label className="text-[11px] font-bold uppercase tracking-wider text-[#334155] mb-1.5 flex items-center gap-2 flex-wrap">
                     <span>Instructions pour le livreur</span>
@@ -1338,6 +1399,9 @@ function CheckoutPageInner() {
 
                       <div className="flex-1 min-w-0">
                         <h4 className="text-[13px] font-bold text-[#0f172a] truncate">{item.name}</h4>
+                        {isEventPromoProduct(item.id) && (
+                          <p className="text-[11px] font-semibold text-[#a50f2b]">Prix des Fêtes · non cumulable avec les codes promo</p>
+                        )}
                         <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                           <span className="text-[10px] font-bold tracking-wider uppercase text-[#0284c7] bg-sky-50 px-2 py-0.5 rounded-md border border-sky-100">
                             {item.size || '100ml'}
@@ -1365,10 +1429,10 @@ function CheckoutPageInner() {
                         shipping === 0 ? 'text-emerald-600' : 'text-[#0284c7]'
                       }`}
                     >
-                      {shipping === 0 ? 'Offerte (0 MAD)' : 'Dès 800 MAD'}
+                      {shipping === 0 ? 'Offerte (0 MAD)' : promoShipping ? `+${formatMAD(shipping)}` : `Dès ${freeShippingThreshold} MAD`}
                     </span>
                   </div>
-                  <div className="w-full bg-[#e6e2d8] h-2 rounded-full overflow-hidden">
+                  <div className={`w-full bg-[#e6e2d8] h-2 rounded-full overflow-hidden ${promoShipping ? 'hidden' : ''}`}>
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
                         shipping === 0
@@ -1381,6 +1445,8 @@ function CheckoutPageInner() {
                   <p className="text-[11px] text-[#64748b] leading-snug">
                     {shipping === 0
                       ? 'Félicitations ! Vous profitez de la livraison gratuite partout au Maroc.'
+                      : promoShipping
+                      ? `Code promo appliqué : la livraison offerte dès ${freeShippingThreshold} MAD ne s’ajoute pas à votre code.`
                       : `Ajoutez encore ${formatMAD(amountToFreeShipping)} pour bénéficier de la livraison offerte.`}
                   </p>
                 </div>
@@ -1392,7 +1458,7 @@ function CheckoutPageInner() {
                       Code Promotionnel
                     </span>
                     {!customer && (
-                      <span className="text-[10px] text-[#0284c7] font-semibold flex items-center gap-1">
+                      <span className="text-[10px] text-slate-600 font-semibold flex items-center gap-1">
                         <Lock size={10} /> Réservé membres
                       </span>
                     )}
@@ -1427,18 +1493,37 @@ function CheckoutPageInner() {
                     </div>
                   )}
                   {appliedPromo && (
-                    <div className="mt-2.5 flex items-center justify-between gap-2 bg-sky-50 border border-sky-200 px-3 py-2 rounded-xl">
-                      <div className="flex items-center gap-1.5 text-[#0284c7] text-[12px] font-bold min-w-0">
+                    <div className="mt-2.5 flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl">
+                      <div className="flex items-center gap-1.5 text-emerald-700 text-[12px] font-bold min-w-0">
                         <Tag size={13} className="shrink-0" />
                         <span className="truncate">Code {appliedPromo.code} appliqué</span>
                       </div>
                       <button
                         type="button"
                         onClick={handleRemovePromo}
-                        className="text-[11px] text-[#0284c7] underline hover:text-[#0369a1] shrink-0 cursor-pointer"
+                        className="text-[11px] text-emerald-700 underline hover:text-emerald-900 shrink-0 cursor-pointer"
                       >
                         Retirer
                       </button>
+                    </div>
+                  )}
+                  {appliedPromo && promoMissingAmount(effectiveCart, appliedPromo) > 0 && (
+                    <p className="mt-1.5 text-[11.5px] font-semibold text-[#b4152b]">
+                      Ce code est valable dès {appliedPromo.minOrderAmount} MAD d’achat : ajoutez encore {promoMissingAmount(effectiveCart, appliedPromo)} MAD pour l’activer.
+                    </p>
+                  )}
+                  {heldPromo && (
+                    <div className="mt-2 rounded-xl border border-[#a50f2b]/20 bg-[#fff1f3] px-3.5 py-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-[12px] font-bold text-[#a50f2b] min-w-0">
+                          <Tag size={13} className="shrink-0" />
+                          <span className="truncate">Code {heldPromo.code} en pause</span>
+                        </span>
+                        <button type="button" onClick={handleRemovePromo} className="text-[11.5px] font-semibold text-[#a50f2b] underline cursor-pointer shrink-0">
+                          Retirer
+                        </button>
+                      </div>
+                      <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600">{heldPromoReason}</p>
                     </div>
                   )}
                 </div>
@@ -1467,7 +1552,7 @@ function CheckoutPageInner() {
                   )}
 
                   {promoDiscount > 0 && (
-                    <div className="flex justify-between gap-2 text-[#0284c7] font-semibold">
+                    <div className="flex justify-between gap-2 text-emerald-700 font-semibold">
                       <span>Remise code promo</span>
                       <span className="tabular-nums">-{formatMAD(promoDiscount)}</span>
                     </div>
@@ -1692,7 +1777,7 @@ function LuxuryTunnelHeader({
   locale: string;
 }) {
   return (
-    <header className="sticky top-0 z-40 w-full max-w-full bg-white/95 backdrop-blur-md border-b border-[#e6e2d8] shadow-[0_1px_12px_rgba(15,23,42,0.03)]">
+    <header data-ny-tunnel className="sticky top-0 z-40 w-full max-w-full bg-white/95 backdrop-blur-md border-b border-[#e6e2d8] shadow-[0_1px_12px_rgba(15,23,42,0.03)]">
       <div className="w-full max-w-[1280px] mx-auto px-3.5 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
         {/* Left: Back Link */}
         <Link

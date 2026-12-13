@@ -85,11 +85,11 @@ export default async function CoffretsPage({ params }: { params: Promise<{ local
   });
 
   return (
-    <main className="min-h-screen bg-[#050505] text-white selection:bg-[#9E1B1B] selection:text-white">
+    <main data-ny-night className="min-h-screen bg-[#050505] text-white selection:bg-[#9E1B1B] selection:text-white">
       <Header />
       
       {/* Hero Section */}
-      <section className="relative h-[65vh] md:h-[85vh] flex items-center justify-center overflow-hidden">
+      <section data-ny-pagehero className="relative h-[65vh] md:h-[85vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-b from-[#050505]/40 via-transparent to-[#050505] z-10" />
         <div className="absolute inset-0 opacity-50">
            {/* Deep romantic red silk/petals background */}

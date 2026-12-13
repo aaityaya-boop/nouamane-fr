@@ -11,9 +11,12 @@ import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { MAIN_CATEGORIES } from '@/lib/products';
 import { useDictionary } from '@/context/DictionaryContext';
+import SeasonStrip from './new-year/SeasonStrip';
+import { useSeason } from './new-year/seasonalStore';
 import LanguageSwitcher from './LanguageSwitcher';
 
 const SearchModal = dynamic(() => import('./SearchModal'), { ssr: false });
+const WinterAmbience = dynamic(() => import('./new-year/WinterAmbience'), { ssr: false });
 
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -156,11 +159,15 @@ export default function Header() {
   // Determine if header should be solid white
   const isSolid = !isHome || isScrolled || activeMenu !== null || isMobileMenuOpen;
   const isHeaderVisible = showHeader || isMobileMenuOpen;
+  // Les Fêtes NAY: light snow falling inside the menu bar.
+  const season = useSeason();
+  const headerSnow = season.active ? <WinterAmbience mode="contained" tone="dark" density={2.2} layer="back" /> : null;
 
   return (
     <>
       {/* MOBILE HEAD TASKBAR (< lg): Autohides on scroll down, reveals on scroll up */}
       <header
+        data-ny-header
         className={`lg:hidden fixed top-0 left-0 w-full z-40 transition-transform duration-300 ease-in-out select-none print:hidden ${
           isHeaderVisible ? 'translate-y-0' : '-translate-y-full'
         } ${
@@ -169,7 +176,8 @@ export default function Header() {
             : 'bg-[#FAF9F6] border-b border-[#111]/5'
         }`}
       >
-        <div className="grid grid-cols-3 items-center h-[58px] px-3 sm:px-4">
+        {headerSnow}
+        <div data-ny-bar className="relative grid grid-cols-3 items-center h-[58px] px-3 sm:px-4">
           
           {/* LEFT: Menu Drawer Trigger (Modern Menu Icon) */}
           <div className="flex items-center justify-start">
@@ -221,20 +229,23 @@ export default function Header() {
           </div>
 
         </div>
+        {!isHome && <SeasonStrip locale={locale} />}
       </header>
 
       {/* DESKTOP HEADER (Only visible on screens >= lg; completely removed on mobile) */}
       <header
+        data-ny-header
         onMouseLeave={() => setActiveMenu(null)}
         className={`hidden lg:block fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
           isSolid ? 'bg-white/95 backdrop-blur-md shadow-sm border-b border-[#e0ddd4]/60' : 'bg-[#FAF9F6]/85 backdrop-blur-md border-b border-[#111]/5'
         }`}
       >
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 relative">
+        {headerSnow}
+        <div className="px-4 sm:px-6 lg:px-[clamp(2.5rem,5.5vw,8rem)] relative">
           {/* DESKTOP BAR (lg+): True 3-Zone Equilibrium with Centered NAY Logo */}
-          <div className="hidden lg:flex items-center justify-between h-[78px]">
+          <div data-ny-bar className="hidden lg:grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-8 h-[78px]">
             {/* LEFT NAV (Desktop): Core Fragrance Collections */}
-            <nav className="flex items-center gap-4 xl:gap-6 flex-1 pr-16">
+            <nav className="flex items-center gap-5 xl:gap-5 2xl:gap-7 min-w-0">
               {['women', 'men', 'testers', 'originaux', 'brands', 'bundles'].map((menuKey) => {
                 const labels: any = {
                   women: dict.nav?.women || 'Femme',
@@ -247,7 +258,7 @@ export default function Header() {
                 return (
                   <div 
                     key={menuKey} 
-                    className="h-full flex items-center"
+                    className={`h-full items-center ${menuKey === 'originaux' ? 'hidden xl:flex' : menuKey === 'brands' ? 'hidden 2xl:flex' : 'flex'}`}
                     onMouseEnter={() => setActiveMenu(menuKey as any)}
                   >
                     <button
@@ -263,7 +274,7 @@ export default function Header() {
             </nav>
 
             {/* CENTER: NAY Logo Monogram (Locked to Mathematical Dead Center) */}
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-auto z-20">
+            <div className="flex items-center justify-center z-20">
               <Link href={`/${locale}`} aria-label="NAY Parfums - Accueil" className="group flex flex-col items-center">
                 <div
                   className="w-24 h-14 lg:w-28 lg:h-16 transition-colors duration-300 group-hover:bg-[#0ea5e9] bg-[#1A1A1A]"
@@ -282,7 +293,7 @@ export default function Header() {
             </div>
 
             {/* RIGHT UTILITIES & SCENT MATCH (Desktop): Relocated Scent Match with Breathing Room */}
-            <div className="flex-1 flex items-center justify-end gap-3 xl:gap-5 pl-16">
+            <div className="flex items-center justify-end gap-2 xl:gap-4 min-w-0">
               {/* Creative Placement: Scent Match interactive discovery pill */}
               <Link
                 href={`/${locale}/scent-match`}
@@ -341,6 +352,8 @@ export default function Header() {
             </div>
           </div>
         </div>
+
+        {!isHome && <SeasonStrip locale={locale} />}
 
         {/* ============================================================== */}
         {/* MEGA MENUS DESKTOP */}

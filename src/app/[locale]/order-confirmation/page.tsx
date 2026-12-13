@@ -8,6 +8,7 @@ import Script from 'next/script';
 import { motion } from 'framer-motion';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import OrderGiftReveal from '@/components/new-year/OrderGiftReveal';
 import { PerfumeBottleIcon, CodCashIcon } from '@/components/icons/MaisonIcons';
 import { formatMAD } from '@/lib/products';
 import {
@@ -145,6 +146,8 @@ function OrderConfirmationInner() {
   return (
     <div className="bg-[#fafaf7] text-[#111827] min-h-screen w-full max-w-full overflow-x-clip">
       <Header />
+      {/* Les Fêtes NAY: the gift opens on the confirmed order (only during the event, once per order) */}
+      {displayOrderNumber && <OrderGiftReveal locale={locale} orderNumber={displayOrderNumber} name={order?.customerName} />}
 
       <main className="pt-28 sm:pt-32 lg:pt-36 pb-24">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10">

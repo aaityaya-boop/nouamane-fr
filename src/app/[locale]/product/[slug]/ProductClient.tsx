@@ -80,7 +80,7 @@ export default function ProductClient({
   const [isAdding, setIsAdding] = useState(false);
   const [isBuyingNow, setIsBuyingNow] = useState(false);
   const router = useRouter();
-  const { addToCart } = useCart();
+  const { addToCart, campaign } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const isFavorite = isInWishlist(product.slug);
   const pathname = usePathname();
@@ -501,8 +501,9 @@ export default function ProductClient({
         <div className="grid lg:grid-cols-[1.618fr_1fr] gap-[21px] lg:gap-[34px] items-start">
           
           {/* -------- LEFT: LUXURY STUDIO GALLERY (Matches image cleanly to frame) -------- */}
-          <div className="min-w-0 lg:sticky lg:top-[89px]">
+          <div className="min-w-0 lg:sticky lg:top-[89px]" data-ny-snow="wide">
             <div
+              data-ny-gallery
               className="relative aspect-[1/1.02] sm:aspect-[1/1.02] bg-white rounded-[16px] sm:rounded-[21px] overflow-hidden border border-[#E5E0D6] shadow-xs group select-none touch-pan-y"
               onTouchStart={handleGalleryTouchStart}
               onTouchMove={handleGalleryTouchMove}
@@ -764,6 +765,58 @@ export default function ProductClient({
               </div>
             </div>
 
+            {/* New Year Duo Privilege Card — High-Converting Value Anchor */}
+            {campaign.enabled && inStock && (
+              <div className="rounded-[16px] bg-[#070B14] text-white border border-[#C9B79C]/35 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#C9B79C]">
+                    <Gift size={12} className="text-[#38BDF8] shrink-0" />
+                    <span>
+                      {isAr
+                        ? 'امتياز ثنائي رأس السنة'
+                        : isEn
+                        ? 'New Year Duo Privilege'
+                        : 'Privilège Duo Nouvel An'}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[12.5px] sm:text-[13px] text-slate-200 leading-snug">
+                    {isAr ? (
+                      <>
+                        ابتداءً من عطرين، يصبح هذا العطر بـ{' '}
+                        <strong className="text-white tabular-nums">
+                          {formatMAD(Math.round(currentPrice * (1 - campaign.duoDiscountPercent / 100)))}
+                        </strong>{' '}
+                        (−{campaign.duoDiscountPercent}%) + توصيل مجاني + هدية 5 مل.
+                      </>
+                    ) : isEn ? (
+                      <>
+                        From 2 bottles, get this scent at{' '}
+                        <strong className="text-white tabular-nums">
+                          {formatMAD(Math.round(currentPrice * (1 - campaign.duoDiscountPercent / 100)))}
+                        </strong>{' '}
+                        (−{campaign.duoDiscountPercent}%) + Free Shipping + 5ml gift.
+                      </>
+                    ) : (
+                      <>
+                        Dès 2 flacons, passez à{' '}
+                        <strong className="text-white tabular-nums">
+                          {formatMAD(Math.round(currentPrice * (1 - campaign.duoDiscountPercent / 100)))}
+                        </strong>{' '}
+                        (−{campaign.duoDiscountPercent}%) + livraison offerte + miniature 5ml.
+                      </>
+                    )}
+                  </p>
+                </div>
+                <Link
+                  href={`/${locale}#duo-builder`}
+                  className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0EA5E9] hover:bg-[#0284C7] text-white text-[11px] font-bold uppercase tracking-[0.12em] transition-colors whitespace-nowrap"
+                >
+                  <span>{isAr ? 'اختر الثنائي' : isEn ? 'Build Duo' : 'Composer un Duo'}</span>
+                  <ArrowRight size={13} className="rtl:rotate-180" />
+                </Link>
+              </div>
+            )}
+
             {/* Size / Variant Selector */}
             {product.sizes && product.sizes.length > 0 && (
               <div>
@@ -840,6 +893,8 @@ export default function ProductClient({
                       type="button"
                       onClick={handleAddToCart}
                       disabled={isAdding || isBuyingNow}
+                      data-ny-snowbtn
+                      data-ny-btn={isAdded ? undefined : 'frost'}
                       className={`flex-1 h-[48px] sm:h-[55px] border-[1.5px] border-[#111827] text-[#111827] hover:bg-[#111827] hover:text-white rounded-[13px] sm:rounded-[16px] text-[12.5px] sm:text-[14px] font-bold tracking-[0.04em] flex items-center justify-center gap-2 transition-all active:scale-[0.98] bg-white shadow-2xs cursor-pointer ${
                         isAdded ? '!border-emerald-600 !text-emerald-700 !bg-emerald-50' : ''
                       }`}
@@ -864,6 +919,8 @@ export default function ProductClient({
                   <button
                     type="button"
                     id="buy-now-main-button"
+                    data-ny-snowbtn
+                    data-ny-btn="ice"
                     onClick={handleBuyNow}
                     disabled={isBuyingNow || isAdding}
                     className="group relative w-full h-[52px] sm:h-[55px] bg-[#111827] hover:bg-black text-white rounded-[13px] sm:rounded-[16px] flex items-center justify-between px-[16px] sm:px-[21px] transition-colors duration-200 shadow-md shadow-slate-950/15 active:scale-[0.99] border border-[#1F2937] cursor-pointer"
@@ -1495,6 +1552,8 @@ export default function ProductClient({
                     onClick={handleAddToCart}
                     disabled={isAdding || isBuyingNow}
                     aria-label="Ajouter au panier"
+                    data-ny-snowbtn
+                    data-ny-btn={isAdded ? undefined : 'frost'}
                     className={`w-11 h-11 rounded-[12px] border flex items-center justify-center transition active:scale-95 ${
                       isAdded
                         ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
@@ -1506,6 +1565,8 @@ export default function ProductClient({
                   <button
                     type="button"
                     id="buy-now-sticky-button"
+                    data-ny-snowbtn
+                    data-ny-btn="ice"
                     onClick={handleBuyNow}
                     disabled={isBuyingNow || isAdding}
                     className="group relative h-11 px-4 sm:px-5 text-[12px] font-bold uppercase tracking-[0.06em] rounded-[12px] flex items-center justify-center gap-2 bg-[#111827] hover:bg-black text-white shadow-md active:scale-95 transition-colors cursor-pointer border border-[#1F2937]"

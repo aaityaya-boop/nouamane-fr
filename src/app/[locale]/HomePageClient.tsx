@@ -20,6 +20,23 @@ import BrandsMarquee from '@/components/BrandsMarquee';
 import FAQ from '@/components/FAQ';
 import RecentlyViewed from '@/components/RecentlyViewed';
 import MobileVersionBHome from '@/components/home/MobileVersionBHome';
+import NoelDealsSection from '@/components/new-year/NoelDealsSection';
+import NoelHero from '@/components/new-year/NoelHero';
+import { useSeasonClass } from '@/components/new-year/snowPreference';
+import { DEFAULT_NEW_YEAR_CAMPAIGN, type NewYearCampaignConfig } from '@/lib/campaignTypes';
+import { DEFAULT_NOEL_EVENT, NOEL_EVENT_TAG, type NoelEventPhase } from '@/lib/noelEventTypes';
+
+export type NoelEventSummary = {
+  phase: NoelEventPhase;
+  startDate: string;
+  endDate: string;
+  plannedPct?: number;
+};
+import { readSeasonPreview } from '@/components/new-year/seasonalStore';
+import { SEASONAL_DESIGN_ENABLED } from '@/lib/seasonalTheme';
+
+const WinterAmbience = dynamic(() => import('@/components/new-year/WinterAmbience'), { ssr: false });
+const CinematicIntro = dynamic(() => import('@/components/new-year/CinematicIntro'), { ssr: false });
 
 const CartDrawer = dynamic(() => import('@/components/CartDrawer'), { ssr: false });
 import {
@@ -75,12 +92,16 @@ export default function HomePageClient({
   products, 
   config, 
   latestReviews = [],
-  initialBrands = []
+  initialBrands = [],
+  initialCampaign = DEFAULT_NEW_YEAR_CAMPAIGN,
+  noelEvent = { phase: 'off', startDate: DEFAULT_NOEL_EVENT.startDate, endDate: DEFAULT_NOEL_EVENT.endDate },
 }: { 
   products: Product[], 
   config?: any, 
   latestReviews?: any[],
-  initialBrands?: any[]
+  initialBrands?: any[],
+  initialCampaign?: NewYearCampaignConfig,
+  noelEvent?: NoelEventSummary
 }) {
   const dict = useDictionary();
   const pathname = usePathname();
@@ -92,6 +113,47 @@ export default function HomePageClient({
 
   const [brands, setBrands] = useState<any[]>(initialBrands);
   const [homepageConfig, setHomepageConfig] = useState<any>(config || null);
+  const [campaign, setCampaign] = useState<NewYearCampaignConfig>(initialCampaign);
+  // Les Fêtes NAY (20 → 31 Dec 2026): seasonal look while the event is live, or with ?ny=preview for review.
+  const [nyPreview, setNyPreview] = useState(false);
+  useEffect(() => {
+    setNyPreview(readSeasonPreview());
+  }, []);
+  // Upcoming (countdown to the opening) or live (countdown to the close). Preview follows the real calendar.
+  const [nowMs] = useState(() => Date.now());
+  const eventStage: 'upcoming' | 'live' | null = !SEASONAL_DESIGN_ENABLED
+    ? null
+    : noelEvent.phase === 'live' || noelEvent.phase === 'upcoming'
+    ? noelEvent.phase
+    : nyPreview
+    ? (nowMs < Date.parse(noelEvent.startDate) ? 'upcoming' : 'live')
+    : null;
+  const isNewYearLive = eventStage !== null;
+  useSeasonClass(isNewYearLive, nyPreview);
+  // Products really at their Fêtes price (best discount first). Before the opening none are shown:
+  // the products of the coming days stay secret, and no other promotion stands in for them.
+  const noelDeals = React.useMemo(() => {
+    const disc = (p: Product) => (p.originalPrice && p.originalPrice > p.price ? 1 - p.price / p.originalPrice : 0);
+    if (eventStage !== 'live') return [];
+    return products
+      .filter((p) => disc(p) > 0 && p.inStock !== false && (p.tags as string[]).includes(NOEL_EVENT_TAG))
+      .sort((a, b) => disc(b) - disc(a));
+  }, [products, eventStage]);
+  const noelPct =
+    (eventStage === 'live' ? noelDeals.reduce((m, p) => Math.max(m, p.originalPrice && p.originalPrice > p.price ? Math.round((1 - p.price / p.originalPrice) * 100) : 0), 0) : 0) ||
+    noelEvent.plannedPct ||
+    20;
+  const noelSection = eventStage ? (
+    <NoelDealsSection
+      showBanner={false}
+      locale={locale}
+      products={noelDeals}
+      stage={eventStage}
+      startDate={noelEvent.startDate}
+      endDate={noelEvent.endDate}
+      plannedPct={noelEvent.plannedPct || 20}
+    />
+  ) : null;
 
   const isCustomFrenchSeason = locale === 'fr' && !!homepageConfig?.seasonalTrendTitle;
   const seasonalTitleParts = (homepageConfig?.seasonalTrendTitle || '').split(' ');
@@ -192,6 +254,15 @@ export default function HomePageClient({
         if (data && !data.error) setHomepageConfig(data);
       })
       .catch(console.error);
+
+    fetch('/api/campaign')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (data && typeof data.enabled === 'boolean') {
+          setCampaign({ ...DEFAULT_NEW_YEAR_CAMPAIGN, ...data });
+        }
+      })
+      .catch(() => {});
   }, [initialBrands.length]);
 
   // Use admin-configured products if set, else fallback to tag-based
@@ -244,8 +315,24 @@ export default function HomePageClient({
     return newArrivalsDefault;
   })();
 
+  // In season the event hero (countdown at the top) replaces the standard hero.
+  const noelHero = eventStage ? (
+    <NoelHero
+      locale={locale}
+      stage={eventStage}
+      startDate={noelEvent.startDate}
+      endDate={noelEvent.endDate}
+      pct={noelPct}
+      products={noelDeals.length ? noelDeals : bestsellersDisplay}
+    />
+  ) : null;
+
   return (
     <div className="bg-[#fafaf7] text-[#1A1A1A] overflow-x-hidden">
+      {eventStage && (
+        <CinematicIntro locale={locale} stage={eventStage} startDate={noelEvent.startDate} endDate={noelEvent.endDate} pct={noelPct} />
+      )}
+      {isNewYearLive && <WinterAmbience mode="page" />}
       <Header />
 
       {/* ========================================================= */}
@@ -263,6 +350,8 @@ export default function HomePageClient({
           latestReviews={latestReviews}
           locale={locale}
           dict={dict}
+          heroOverride={noelHero}
+          afterHero={noelSection}
         />
       </div>
 
@@ -273,7 +362,10 @@ export default function HomePageClient({
         {/* ===============================
             HERO (SPLIT TYPOGRAPHY)
             =============================== */}
-        <SplitTypographyHero config={config} bestsellers={bestsellersDisplay} />
+        {noelHero ?? <SplitTypographyHero config={config} bestsellers={bestsellersDisplay} seasonal={isNewYearLive} />}
+
+        {/* LES FÊTES NAY — real holiday prices (shown only while the event is live) */}
+        {noelSection}
 
       {/* ===============================
           CATEGORY SHORTCUTS (Creative Haute Parfumerie 3-Portal Architecture)
@@ -432,7 +524,7 @@ export default function HomePageClient({
       {/* ===============================
           FEATURED — BESTSELLERS
           =============================== */}
-      <section className="relative bg-[#f8fafc] border-y border-[#e0ddd4] overflow-hidden py-12 sm:py-16 lg:py-32">
+      <section data-ny-stage className="relative bg-[#f8fafc] border-y border-[#e0ddd4] overflow-hidden py-12 sm:py-16 lg:py-32">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px] bg-gradient-to-tr from-[#0ea5e9]/10 to-transparent rounded-full blur-[120px] pointer-events-none" />
         
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 mb-8 sm:mb-16 relative z-10">
@@ -515,7 +607,7 @@ export default function HomePageClient({
       {/* ===============================
           FEATURED — NEW ARRIVALS
           =============================== */}
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 py-12 sm:py-16 lg:py-28">
+      <section data-ny-stage="bleed" className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 py-12 sm:py-16 lg:py-28">
         <SectionHeader
           icon={<Award size={16} className="text-[#0ea5e9]" />}
           eyebrow={dict.newArrivals?.eyebrow || ""}
@@ -542,12 +634,12 @@ export default function HomePageClient({
       {/* ===============================
           FEATURED — SEASONAL
           =============================== */}
-      <section className="relative bg-gradient-to-br from-[#fefce8] via-[#f0f9ff] to-[#e0f2fe] overflow-hidden">
+      <section data-ny-stage className={`relative bg-gradient-to-br ${isNewYearLive ? 'from-[#f6f8fb] via-[#eef4fa] to-[#e3edf7]' : 'from-[#fefce8] via-[#f0f9ff] to-[#e0f2fe]'} overflow-hidden`}>
         <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-black/10 to-transparent" />
         <div className="absolute bottom-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-black/10 to-transparent" />
         
         {/* Decorative elements for summer vibes */}
-        <div className="absolute top-[-100px] right-[-100px] w-[500px] h-[500px] bg-[#fde047] rounded-full blur-[150px] opacity-30 pointer-events-none" />
+        <div className={`absolute top-[-100px] right-[-100px] w-[500px] h-[500px] ${isNewYearLive ? 'bg-[#7dd3fc]' : 'bg-[#fde047]'} rounded-full blur-[150px] opacity-30 pointer-events-none`} />
         <div className="absolute bottom-[-100px] left-[-100px] w-[500px] h-[500px] bg-[#38bdf8] rounded-full blur-[150px] opacity-20 pointer-events-none" />
 
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 py-12 sm:py-16 lg:py-32 relative z-10">

@@ -61,6 +61,7 @@ model Customer {
   abandonedCarts   AbandonedCart[]
   liveCartSessions LiveCartSession[]
   campaigns        MarketingRecipient[]
+  wheelSpins       WheelSpin[]
 }
 
 model Product {
@@ -1854,4 +1855,36 @@ model ScentMatchConfig {
   minSwipesForAnalysis  Int      @default(3)
   allowEarlyFinish      Boolean  @default(true)
   updatedAt             DateTime @updatedAt
+}
+
+/// One spin of "La roue des Fêtes": one row per customer per day (Morocco time).
+/// The prize itself is drawn on the server (luckyWheel.server.ts); this row is the record.
+model WheelSpin {
+  id         String   @id @default(cuid())
+  customerId String
+  day        Int
+  prizeIndex Int
+  prizeId    String
+  code       String   @unique
+  createdAt  DateTime @default(now())
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, day])
+  @@index([customerId])
+}
+
+/// Already in the live database (created with raw SQL), listed here so that schema tools
+/// such as `prisma db push` keep it instead of dropping it.
+model AdminUiPreference {
+  userId      String   @id
+  preferences String
+  updatedAt   DateTime @default(now()) @db.Timestamptz(6)
+}
+
+/// Already in the live database (created with raw SQL), listed here so that schema tools
+/// such as `prisma db push` keep it instead of dropping it.
+model CampaignConfig {
+  id        String   @id
+  payload   String
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
 }

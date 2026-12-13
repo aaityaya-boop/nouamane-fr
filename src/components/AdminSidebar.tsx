@@ -135,6 +135,14 @@ const MARKETING_ITEMS: MenuItem[] = [
   { href: '/admin/blog', label: 'Blog & Articles SEO', icon: <BookAnimIcon size={17} />, permission: 'marketing.manage_seo' },
 ];
 
+// Événements: Les Fêtes NAY, each part on its own screen (one draft shared by all four)
+const EVENT_ITEMS: MenuItem[] = [
+  { href: '/admin/fetes', label: 'Les Fêtes NAY · Réglages', icon: <GiftBoxAnimIcon size={17} />, permission: 'marketing.manage_promotions' },
+  { href: '/admin/fetes/produits', label: 'Produits du jour', icon: <StorefrontAnimIcon size={17} />, permission: 'marketing.manage_promotions' },
+  { href: '/admin/fetes/roue', label: 'Roue des Fêtes', icon: <TicketAnimIcon size={17} />, permission: 'marketing.manage_promotions' },
+  { href: '/admin/fetes/textes', label: 'Règles & textes', icon: <BookAnimIcon size={17} />, permission: 'marketing.manage_promotions' },
+];
+
 const TEAM_ITEMS: MenuItem[] = [
   { href: '/admin/team', label: 'Gestion Équipe & Salaires', icon: <UsersAnimIcon size={17} />, permission: 'team.view' },
   { href: '/admin/team/roles', label: 'Annuaire des Rôles', icon: <ShieldAnimIcon size={17} />, permission: 'team.view' },
@@ -222,6 +230,7 @@ const MENU_GROUPS: Array<{ key: string; pillar: PillarId; label: string; items: 
   { key: 'finance', pillar: 'FINANCE', label: 'Trésorerie & Maisons', items: FINANCE_ITEMS },
   { key: 'crm', pillar: 'GROWTH', label: 'Relation Client & CRM', items: CRM_ITEMS },
   { key: 'marketing', pillar: 'GROWTH', label: 'Acquisition & Contenu', items: MARKETING_ITEMS },
+  { key: 'events', pillar: 'GROWTH', label: 'Événements', items: EVENT_ITEMS },
   { key: 'team', pillar: 'TEAM', label: 'Équipe & Coordination', items: TEAM_ITEMS },
 ];
 
@@ -343,7 +352,8 @@ export default function AdminSidebar() {
       pathname.startsWith('/admin/affiliates') ||
       pathname.startsWith('/admin/seo') ||
       pathname.startsWith('/admin/newsletter') ||
-      pathname.startsWith('/admin/blog')
+      pathname.startsWith('/admin/blog') ||
+      pathname.startsWith('/admin/fetes')
     ) {
       setActivePillar('GROWTH');
     } else if (

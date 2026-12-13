@@ -1,0 +1,3615 @@
+/* ==========================================================
+   NAY PARFUM · NEW YEAR 2027 · "MINUIT & CRISTAL"
+   Midnight navy, champagne foil, ice light.
+   ========================================================== */
+
+.ny27-midnight {
+  background-color: #070b14;
+  background-image:
+    radial-gradient(60% 70% at 85% 10%, rgba(120, 170, 215, 0.18) 0%, rgba(120, 170, 215, 0) 70%),
+    radial-gradient(50% 60% at 5% 100%, rgba(201, 183, 156, 0.16) 0%, rgba(201, 183, 156, 0) 70%),
+    linear-gradient(180deg, #0b1324 0%, #070b14 100%);
+}
+
+/* Fine starfield, two offset layers of tiny dots */
+.ny27-stars {
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, rgba(255, 255, 255, 0.55) 50%, transparent 51%),
+    radial-gradient(1px 1px at 130px 80px, rgba(234, 219, 192, 0.5) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 70px 150px, rgba(255, 255, 255, 0.35) 50%, transparent 51%),
+    radial-gradient(1px 1px at 180px 190px, rgba(191, 217, 238, 0.45) 50%, transparent 51%);
+  background-size: 220px 220px;
+  opacity: 0.55;
+}
+
+.ny27-foil {
+  background-image: linear-gradient(100deg, #f3e6cc 0%, #c9b79c 30%, #fff6e4 48%, #b89f78 66%, #ebddc3 100%);
+  background-size: 220% 100%;
+  background-position: 0% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ny27-foil-animate {
+    animation: ny27-foil 9s ease-in-out infinite alternate;
+  }
+}
+@keyframes ny27-foil {
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+.ny27-outline-numerals {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(201, 183, 156, 0.22);
+}
+
+.ny27-glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.03) 100%);
+  border: 1px solid rgba(201, 183, 156, 0.22);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.ny27-btn-foil {
+  background-image: linear-gradient(100deg, #eadbc0 0%, #c9b79c 45%, #f6ead2 100%);
+  color: #0b1222;
+  box-shadow:
+    0 10px 30px -12px rgba(201, 183, 156, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.ny27-btn-foil:hover {
+  filter: brightness(1.06);
+}
+
+/* Ticket perforation: dashed line with half-circle notches on both edges */
+.ny27-perforation {
+  position: relative;
+  height: 1px;
+  background-image: linear-gradient(90deg, rgba(201, 183, 156, 0.45) 50%, transparent 50%);
+  background-size: 9px 1px;
+}
+.ny27-perforation::before,
+.ny27-perforation::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  transform: translateY(-50%);
+  background: var(--ny27-notch, #070b14);
+  border: 1px solid rgba(201, 183, 156, 0.22);
+}
+.ny27-perforation::before {
+  left: -10px;
+  clip-path: inset(0 0 0 50%);
+}
+.ny27-perforation::after {
+  right: -10px;
+  clip-path: inset(0 50% 0 0);
+}
+
+/* Campaign marquee band */
+.ny27-marquee-track {
+  display: flex;
+  width: max-content;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ny27-marquee-track {
+    animation: ny27-marquee 48s linear infinite;
+  }
+  [dir='rtl'] .ny27-marquee-track {
+    animation-direction: reverse;
+  }
+  .ny27-marquee:hover .ny27-marquee-track {
+    animation-play-state: paused;
+  }
+}
+@keyframes ny27-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Soft breathing glow behind flacons */
+@media (prefers-reduced-motion: no-preference) {
+  .ny27-halo {
+    animation: ny27-halo 7s ease-in-out infinite;
+  }
+  .ny27-float {
+    animation: ny27-float 8s ease-in-out infinite;
+  }
+  .ny27-float-delay {
+    animation: ny27-float 8s ease-in-out -4s infinite;
+  }
+}
+@keyframes ny27-halo {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+@keyframes ny27-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* FAQ disclosure marker */
+.ny27-faq summary::-webkit-details-marker {
+  display: none;
+}
+.ny27-faq[open] .ny27-faq-icon {
+  transform: rotate(45deg);
+}
+
+.ny27-no-scrollbar {
+  scrollbar-width: none;
+}
+.ny27-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ==========================================================
+   NOËL · SNOW SETTLING ON CARDS
+   Any element with [data-ny-snow] gets a hand-drawn drift on
+   its top edge while the season is on (html.ny27-on).
+   ========================================================== */
+.ny27-on [data-ny-snow] {
+  position: relative;
+}
+.ny27-on [data-ny-snow]::after {
+  content: '';
+  position: absolute;
+  z-index: 30;
+  left: 12px;
+  right: 12px;
+  top: -12px;
+  height: 22px;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23fbfdff'/%3E%3Cstop offset='1' stop-color='%23d9e5f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23s)' d='M0,17 C5,15.5 9,11 17,10 C25,9 29,6.5 39,6 C51,5.5 55,3 67,3.6 C79,4.2 83,7.6 95,7 C109,6.3 113,1.8 127,1.8 C141,1.8 145,5.8 159,5.8 C171,5.8 177,2.6 191,2.6 C205,2.6 209,6.8 223,6.8 C237,6.8 241,3.6 255,3.6 C269,3.6 275,7.8 289,7.8 C301,7.8 305,4.6 317,4.6 C331,4.6 335,8.8 349,8.8 C361,8.8 367,7 377,8.8 C387,10.8 394,14.5 400,17 L400,17.5 L373,17.5 C371,17.5 370.4,22.6 367,22.8 C363.6,22.6 363,17.5 361,17.5 L252,17.5 C250,17.5 249.4,20.6 246,20.9 C242.6,20.6 242,17.5 240,17.5 L121,17.5 C119,17.5 118.6,24 114.5,24.2 C110.4,24 110,17.5 108,17.5 L0,17.5 Z'/%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='.8' stroke-opacity='.9' d='M24,9.4 C34,7 48,5 66,4.4 M130,2.6 C146,2.6 160,6 176,4.2 M262,4.4 C276,4.4 284,8 300,7.2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  filter: drop-shadow(0 2px 2.5px rgba(55, 85, 120, 0.26)) drop-shadow(0 0 0.6px rgba(110, 140, 175, 0.55));
+  transform-origin: 50% 100%;
+}
+.ny27-on [data-ny-snow='sm']::after {
+  left: 8px;
+  right: 8px;
+  top: -11px;
+  height: 19px;
+}
+/* Long surfaces: a run of drifts rather than one stretched lump */
+.ny27-on [data-ny-snow='wide']::after {
+  left: 20px;
+  right: 20px;
+  background-repeat: round;
+  background-size: 420px 100%;
+}
+/* Neighbouring cards never wear the same drift: mirror and shift alternates */
+.ny27-on :nth-child(even) > [data-ny-snow]::after {
+  scale: -1 1;
+}
+.ny27-on :nth-child(3n) > [data-ny-snow]::after {
+  left: 18px;
+  right: 30px;
+  height: 21px;
+  top: -13px;
+}
+.ny27-on :nth-child(4n + 1) > [data-ny-snow]::after {
+  left: 26px;
+  right: 12px;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ny27-on [data-ny-snow]::after {
+      animation: ny27-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 80%;
+    }
+  }
+}
+@keyframes ny27-settle {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scaleY(0.25);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Snowbank the hero flacon stands in */
+.ny27-snowbank {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 60' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23eaf1f8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23b)' d='M0,60 L0,40 C40,34 70,30 110,31 C150,32 170,22 215,20 C260,18 280,27 320,28 C360,29 395,22 430,27 C455,30 470,35 480,38 L480,60 Z'/%3E%3Cpath fill='none' stroke='%23d6e2ee' stroke-width='1' d='M0,40 C40,34 70,30 110,31 C150,32 170,22 215,20 C260,18 280,27 320,28 C360,29 395,22 430,27 C455,30 470,35 480,38'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+}
+
+/* ==========================================================
+   NOËL · HANGING ORNAMENTS
+   ========================================================== */
+.ny27-ornament {
+  position: absolute;
+  top: 0;
+  transform-origin: 50% 0;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ny27-ornament {
+    animation: ny27-swing var(--dur, 6s) ease-in-out var(--delay, 0s) infinite alternate;
+  }
+  .ny27-ornament.is-nudged {
+    animation: ny27-nudge 2.6s cubic-bezier(0.25, 0.6, 0.3, 1) 1;
+  }
+}
+@keyframes ny27-swing {
+  from {
+    transform: rotate(calc(var(--amp, 2.2deg) * -1));
+  }
+  to {
+    transform: rotate(var(--amp, 2.2deg));
+  }
+}
+@keyframes ny27-nudge {
+  0% { transform: rotate(0); }
+  12% { transform: rotate(9deg); }
+  30% { transform: rotate(-6.5deg); }
+  48% { transform: rotate(4deg); }
+  66% { transform: rotate(-2.4deg); }
+  84% { transform: rotate(1.1deg); }
+  100% { transform: rotate(0); }
+}
+
+/* ==========================================================
+   CINEMATIC OPENING
+   ========================================================== */
+.ny27-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  cursor: pointer;
+}
+.ny27-intro-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50.5%;
+  background: #070b14;
+  transition: transform 1.15s cubic-bezier(0.77, 0, 0.18, 1);
+}
+.ny27-intro-panel.top {
+  top: 0;
+}
+.ny27-intro-panel.bottom {
+  bottom: 0;
+}
+.ny27-intro.is-leaving .ny27-intro-panel.top {
+  transform: translateY(-100%);
+}
+.ny27-intro.is-leaving .ny27-intro-panel.bottom {
+  transform: translateY(100%);
+}
+.ny27-intro-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.5s ease, transform 0.9s cubic-bezier(0.77, 0, 0.18, 1);
+}
+.ny27-intro.is-leaving .ny27-intro-content {
+  opacity: 0;
+  transform: scale(1.06);
+}
+.ny27-intro-line {
+  width: min(280px, 60vw);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #eadbc0 20%, #fff6e4 50%, #eadbc0 80%, transparent);
+  transform: scaleX(0);
+  animation: ny27-draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.25s forwards;
+}
+.ny27-intro-rise {
+  opacity: 0;
+  transform: translateY(14px);
+  filter: blur(6px);
+  animation: ny27-rise 1s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+@keyframes ny27-draw {
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes ny27-rise {
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+/* Film grain for midnight surfaces */
+.ny27-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+}
+
+/* Snowbanks placed in shared components appear only in season */
+.ny27-snowbank-auto {
+  display: none;
+}
+.ny27-on .ny27-snowbank-auto {
+  display: block;
+}
+
+/* =====================================================================
+   LES FÊTES NAY — red · white · sky
+   Cardinal red wrapping paper, white satin ribbon with a sky-blue
+   pinstripe (the brand colour), snow. Nothing gold, nothing neon.
+   ===================================================================== */
+.noel-wrap {
+  --noel-red: #b5122f;
+  --noel-red-hi: #d6304b;
+  --noel-red-lo: #7d0b20;
+  background:
+    radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.1) 0%, transparent 55%),
+    radial-gradient(90% 80% at 100% 100%, rgba(60, 0, 12, 0.45) 0%, transparent 60%),
+    linear-gradient(160deg, var(--noel-red-hi) 0%, var(--noel-red) 42%, var(--noel-red-lo) 100%);
+  color: #fff;
+}
+/* fine embossed paper pattern: tiny snowflake dots on a diagonal lattice */
+.noel-paper {
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.11) 1.1px, transparent 1.6px),
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.06) 0.8px, transparent 1.2px);
+  background-size: 34px 34px, 34px 34px;
+  background-position: 0 0, 17px 17px;
+}
+.noel-satin-v,
+.noel-satin-h {
+  position: absolute;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 6px 18px rgba(60, 0, 12, 0.28);
+}
+.noel-satin-v {
+  top: 0;
+  bottom: 0;
+  width: var(--rib, 34px);
+  margin-left: calc(var(--rib, 34px) / -2);
+  background:
+    linear-gradient(90deg, #0ea5e9 0 2px, transparent 2px calc(100% - 2px), #0ea5e9 calc(100% - 2px)),
+    linear-gradient(90deg, #dfe7ef 0%, #ffffff 22%, #f1f5f9 48%, #ffffff 68%, #d7e0ea 100%);
+}
+.noel-satin-h {
+  left: 0;
+  right: 0;
+  height: var(--rib, 34px);
+  margin-top: calc(var(--rib, 34px) / -2);
+  background:
+    linear-gradient(180deg, #0ea5e9 0 2px, transparent 2px calc(100% - 2px), #0ea5e9 calc(100% - 2px)),
+    linear-gradient(180deg, #dfe7ef 0%, #ffffff 22%, #f1f5f9 48%, #ffffff 68%, #d7e0ea 100%);
+}
+/* travelling sheen on the satin */
+.noel-satin-v::after,
+.noel-satin-h::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.9) 50%, transparent 65%);
+  background-size: 260% 260%;
+  animation: noel-sheen 7s ease-in-out infinite;
+  mix-blend-mode: soft-light;
+}
+@keyframes noel-sheen {
+  0%, 55% { background-position: 120% 0; }
+  100% { background-position: -40% 0; }
+}
+
+/* glass tiles on red (countdown) */
+.noel-tile {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 24px -12px rgba(40, 0, 8, 0.6);
+  backdrop-filter: blur(6px);
+}
+.noel-btn-white {
+  background: #fff;
+  color: #9e0f28;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 14px 30px -12px rgba(40, 0, 8, 0.65);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.noel-btn-white:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 20px 36px -12px rgba(40, 0, 8, 0.7);
+}
+.noel-btn-red {
+  background: linear-gradient(180deg, #d0233f, #a80f2a);
+  color: #fff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 12px 26px -12px rgba(150, 10, 35, 0.75);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.noel-btn-red:hover {
+  transform: translateY(-1px);
+}
+
+/* paper gift tag hanging on a string (the price tag) */
+.noel-tag {
+  position: relative;
+  background: #fff;
+  color: #9e0f28;
+  border-radius: 6px 14px 14px 6px;
+  clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%);
+  padding: 10px 16px 10px 26px;
+  box-shadow: 0 14px 30px -14px rgba(40, 0, 8, 0.7);
+}
+.noel-tag::before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 999px;
+  background: #b5122f;
+  box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 1px #0ea5e9;
+}
+.noel-swing {
+  transform-origin: 50% 0;
+  animation: noel-swing var(--dur, 5.5s) ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes noel-swing {
+  0%, 100% { transform: rotate(calc(var(--amp, 3deg) * -1)); }
+  50% { transform: rotate(var(--amp, 3deg)); }
+}
+
+/* white marquee band with red type */
+.noel-band {
+  background: #fff;
+  color: #9e0f28;
+  border-top: 1px solid #f2e4e6;
+  border-bottom: 1px solid #f2e4e6;
+}
+
+/* product cards: a satin ribbon hanging from the top edge with the discount, only in season */
+.noel-ribbon {
+  display: none;
+}
+.ny27-on [data-noel-deal] .noel-ribbon,
+.ny27-on.ny27-preview .noel-ribbon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: absolute;
+  top: 0;
+  left: 14px;
+  z-index: 6;
+  width: 46px;
+  padding: 9px 0 15px;
+  pointer-events: none;
+  color: #fff;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0) 0 46%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0) 54%),
+    linear-gradient(180deg, #d3183f 0%, #a50f2b 60%, #860b22 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+  transition: padding-bottom 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ny27-on .noel-ribbon > b {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.ny27-on .noel-ribbon > span {
+  margin-top: 4px;
+  font-size: 6.5px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+/* the ribbon unrolls a little when the card is touched */
+.ny27-on [data-ny-card]:hover .noel-ribbon {
+  padding-bottom: 22px;
+}
+/* the ribbon stays on the left in Arabic too: the zoom button sits top-right */
+@media (min-width: 640px) {
+  .ny27-on .noel-ribbon {
+    left: 18px;
+    width: 52px;
+    padding-top: 11px;
+  }
+  .ny27-on .noel-ribbon > b {
+    font-size: 15px;
+  }
+  .ny27-on .noel-ribbon > span {
+    font-size: 7px;
+  }
+}
+
+/* ---------- Gift opening (intro) ---------- */
+.noel-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  cursor: pointer;
+  overflow: hidden;
+}
+.noel-intro-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.2%;
+  overflow: hidden;
+  transition: transform 1.2s cubic-bezier(0.77, 0, 0.18, 1);
+}
+.noel-intro-half.left {
+  left: 0;
+}
+.noel-intro-half.right {
+  right: 0;
+}
+.noel-intro.is-leaving .noel-intro-half.left {
+  transform: translateX(-101%);
+}
+.noel-intro.is-leaving .noel-intro-half.right {
+  transform: translateX(101%);
+  transition-delay: 0.04s;
+}
+.noel-intro-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: opacity 0.45s ease, transform 0.6s ease;
+}
+.noel-intro.is-leaving .noel-intro-content {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.noel-bow {
+  transform-origin: 50% 60%;
+  animation: noel-bow-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1.15) 0.2s both;
+}
+.noel-intro.is-leaving .noel-bow {
+  animation: noel-bow-out 0.45s ease-in forwards;
+}
+@keyframes noel-bow-in {
+  from { opacity: 0; transform: scale(0.4) rotate(-8deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+@keyframes noel-bow-out {
+  to { opacity: 0; transform: scale(1.25) translateY(-14px); }
+}
+.noel-intro-line {
+  width: min(240px, 56vw);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #7dd3fc 20%, #fff 50%, #7dd3fc 80%, transparent);
+  transform: scaleX(0);
+  animation: ny27-draw 1s cubic-bezier(0.65, 0, 0.35, 1) 0.55s forwards;
+}
+
+/* big discount numeral */
+.noel-numeral {
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+  letter-spacing: -0.045em;
+  line-height: 0.82;
+  text-shadow: 0 2px 0 rgba(120, 8, 28, 0.35), 0 18px 40px rgba(60, 0, 12, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noel-swing,
+  .noel-satin-v::after,
+  .noel-satin-h::after,
+  .noel-bow {
+    animation: none !important;
+  }
+}
+/* intro: the vertical ribbon rises out of the knot and fades before it reaches the lettering */
+.noel-intro-half .noel-satin-v {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, transparent 50%, #000 60%);
+  mask-image: linear-gradient(180deg, transparent 0%, transparent 50%, #000 60%);
+}
+
+/* =====================================================================
+   FÊTES NAY — "Maison" edition (luxury pass)
+   ===================================================================== */
+
+/* Velvet: deep cardinal with a soft sheen, like a luxury gift box lid */
+.noel-velvet {
+  background:
+    radial-gradient(70% 55% at 22% 12%, rgba(255, 255, 255, 0.12) 0%, transparent 60%),
+    radial-gradient(90% 90% at 100% 100%, rgba(25, 0, 6, 0.55) 0%, transparent 65%),
+    radial-gradient(140% 120% at 0% 0%, #a5142e 0%, #7c0c21 42%, #4c0612 100%);
+  color: #fff;
+}
+.noel-velvet-weave {
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 7px);
+}
+.noel-ivory {
+  background:
+    radial-gradient(70% 60% at 50% 38%, #ffffff 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, #fbf8f3 0%, #f4efe7 100%);
+}
+.noel-serif-num {
+  font-feature-settings: 'lnum' 1, 'tnum' 1;
+  letter-spacing: -0.03em;
+  line-height: 0.86;
+}
+.noel-gradient-text {
+  background: linear-gradient(180deg, #ffffff 0%, #ffffff 45%, #d7eefc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.noel-link {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  transition: background-size 0.35s ease;
+  padding-bottom: 2px;
+}
+.noel-link:hover {
+  background-size: 0% 1px;
+  background-position: 100% 100%;
+}
+.noel-plinth {
+  background: radial-gradient(50% 50% at 50% 50%, rgba(60, 40, 20, 0.22) 0%, rgba(60, 40, 20, 0) 70%);
+  filter: blur(2px);
+}
+.noel-progress > span {
+  animation: noel-progress var(--dur, 4.5s) linear forwards;
+  transform-origin: 0 50%;
+}
+@keyframes noel-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ---------- Snow that reads on white: modelled with cold blue shadows ---------- */
+.ny27-on [data-ny-snow]::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 26' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.42' stop-color='%23f3f8fc'/%3E%3Cstop offset='.8' stop-color='%23d3e1ee'/%3E%3Cstop offset='1' stop-color='%23b4c8dc'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23s)' stroke='%2392aac2' stroke-opacity='.55' stroke-width='.7' d='M0,17 C5,15.5 9,11 17,10 C25,9 29,6.5 39,6 C51,5.5 55,3 67,3.6 C79,4.2 83,7.6 95,7 C109,6.3 113,1.8 127,1.8 C141,1.8 145,5.8 159,5.8 C171,5.8 177,2.6 191,2.6 C205,2.6 209,6.8 223,6.8 C237,6.8 241,3.6 255,3.6 C269,3.6 275,7.8 289,7.8 C301,7.8 305,4.6 317,4.6 C331,4.6 335,8.8 349,8.8 C361,8.8 367,7 377,8.8 C387,10.8 394,14.5 400,17 L400,17.5 L373,17.5 C371,17.5 370.4,22.6 367,22.8 C363.6,22.6 363,17.5 361,17.5 L252,17.5 C250,17.5 249.4,20.6 246,20.9 C242.6,20.6 242,17.5 240,17.5 L121,17.5 C119,17.5 118.6,24 114.5,24.2 C110.4,24 110,17.5 108,17.5 L0,17.5 Z'/%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='1.1' stroke-linecap='round' d='M24,9.4 C34,7 48,5 66,4.4 M130,2.6 C146,2.6 160,6 176,4.2 M262,4.4 C276,4.4 284,8 300,7.2'/%3E%3Ccircle cx='58' cy='8' r='.9' fill='%23ffffff'/%3E%3Ccircle cx='205' cy='5' r='.8' fill='%23ffffff'/%3E%3Ccircle cx='331' cy='7' r='.9' fill='%23ffffff'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 3px 3px rgba(30, 60, 100, 0.22)) drop-shadow(0 1px 0.5px rgba(30, 60, 100, 0.25));
+}
+
+/* ---------- Winter stage: cool mist behind product grids, so white snow and cards stand out ---------- */
+.ny27-on [data-ny-stage] {
+  background:
+    radial-gradient(60% 50% at 15% 0%, rgba(255, 255, 255, 0.85) 0%, transparent 60%),
+    radial-gradient(50% 60% at 100% 100%, rgba(186, 230, 253, 0.35) 0%, transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1' stroke-linecap='round' opacity='.7'%3E%3Cpath d='M20 14v12M14 20h12M15.8 15.8l8.4 8.4M24.2 15.8l-8.4 8.4'/%3E%3Cpath d='M86 70v8M82 74h8M83.2 71.2l5.6 5.6M88.8 71.2l-5.6 5.6'/%3E%3C/g%3E%3Ccircle cx='60' cy='36' r='1.4' fill='%23ffffff' opacity='.8'/%3E%3Ccircle cx='34' cy='96' r='1.1' fill='%23ffffff' opacity='.7'/%3E%3Ccircle cx='106' cy='18' r='1' fill='%23ffffff' opacity='.7'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #e9f0f6 0%, #e2eaf2 100%) !important;
+  border-color: #d6e2ec !important;
+}
+/* full-bleed backdrop for sections that are only a centred container */
+.ny27-on [data-ny-stage='bleed'] {
+  position: relative;
+  box-shadow: 0 0 0 100vmax #e6eef5;
+  clip-path: inset(0 -100vmax);
+}
+
+/* ---------- Event-only details across the site ---------- */
+.ny27-on:not(.ny27-site) header.fixed::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #4c0612 0%, #b5122f 28%, #e0f2fe 50%, #b5122f 72%, #4c0612 100%);
+  opacity: 0.9;
+}
+.ny27-on ::selection {
+  background: #b5122f;
+  color: #fff;
+}
+.ny27-on [data-noel-deal] [data-card-price] {
+  color: #a50f2a;
+}
+
+/* ---------- Aura entrance ---------- */
+@property --iris {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: -1%;
+}
+.aura-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  cursor: pointer;
+  color: #fff;
+  background: radial-gradient(75% 65% at 50% 46%, #3d0713 0%, #1b0208 55%, #0a0103 100%);
+  -webkit-mask-image: radial-gradient(circle at 50% 46%, transparent var(--iris), #000 calc(var(--iris) + 0.5%));
+  mask-image: radial-gradient(circle at 50% 46%, transparent var(--iris), #000 calc(var(--iris) + 0.5%));
+}
+.aura-intro.is-leaving {
+  animation: aura-iris 1.15s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}
+@keyframes aura-iris {
+  to { --iris: 120%; }
+}
+.aura-orb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(60px);
+  mix-blend-mode: screen;
+  animation: aura-breathe 6s ease-in-out infinite;
+}
+@keyframes aura-breathe {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.92); opacity: 0.55; }
+  50% { transform: translate(-50%, -50%) scale(1.08); opacity: 0.85; }
+}
+.aura-bokeh {
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.25) 45%, transparent 70%);
+  animation: aura-float var(--d, 9s) ease-in-out var(--dl, 0s) infinite;
+  opacity: 0;
+}
+@keyframes aura-float {
+  0% { transform: translateY(12px); opacity: 0; }
+  20%, 80% { opacity: var(--o, 0.6); }
+  100% { transform: translateY(-42px); opacity: 0; }
+}
+.aura-stage {
+  transition: transform 1.15s cubic-bezier(0.7, 0, 0.2, 1), opacity 0.9s ease, filter 0.9s ease;
+}
+.aura-intro.is-leaving .aura-stage {
+  transform: scale(1.9);
+  opacity: 0;
+  filter: blur(6px);
+}
+.aura-letter {
+  display: inline-block;
+  transform: translateY(105%);
+  animation: aura-letter 1.05s cubic-bezier(0.2, 0.75, 0.15, 1) forwards;
+}
+@keyframes aura-letter {
+  to { transform: none; }
+}
+.aura-shine {
+  background: linear-gradient(100deg, #ffffff 0%, #ffffff 40%, #bae6fd 48%, #ffffff 56%, #ffffff 100%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: aura-shine 2.2s ease-in-out 0.9s forwards;
+}
+@keyframes aura-shine {
+  to { background-position: 0% 0; }
+}
+.aura-fade {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: aura-fade 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+@keyframes aura-fade {
+  to { opacity: 1; transform: none; }
+}
+.aura-rule {
+  height: 1px;
+  width: min(300px, 60vw);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  transform: scaleX(0);
+  animation: ny27-draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.75s forwards;
+}
+.aura-ring {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 40vmax;
+  height: 40vmax;
+  margin: -20vmax 0 0 -20vmax;
+  border-radius: 999px;
+  border: 1px solid rgba(186, 230, 253, 0.7);
+  box-shadow: 0 0 40px rgba(125, 211, 252, 0.45), inset 0 0 40px rgba(125, 211, 252, 0.25);
+  transform: scale(0);
+  opacity: 0;
+  pointer-events: none;
+}
+.aura-intro.is-leaving .aura-ring {
+  animation: aura-ring 1.15s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+}
+@keyframes aura-ring {
+  0% { transform: scale(0.05); opacity: 1; }
+  100% { transform: scale(3.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aura-orb, .aura-bokeh { animation: none; }
+}
+
+/* ---------- Event hero ---------- */
+.noel-spin {
+  animation: noel-spin 46s linear infinite;
+  transform-origin: 50% 50%;
+}
+@keyframes noel-spin {
+  to { transform: rotate(360deg); }
+}
+.noel-float {
+  animation: noel-float 5.5s ease-in-out infinite;
+}
+@keyframes noel-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+.noel-outline-text {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.13);
+}
+@media (prefers-reduced-motion: reduce) {
+  .noel-spin, .noel-float { animation: none; }
+}
+
+/* =====================================================================
+   SITE-WIDE EVENT THEME  (html.ny27-site, set by <SeasonalSite/>)
+   Everything below disappears with SEASONAL_DESIGN_ENABLED = false.
+   ===================================================================== */
+
+/* ---------- Premium header: deep cardinal glass, white type, sky accents ---------- */
+.ny27-site header[data-ny-header] {
+  background: #6e0a1e !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+/* soft snow resting along the bottom edge of the menu bar */
+.ny27-site header[data-ny-header]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -15px;
+  height: 18px;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-size: 360px 20px;
+  background-position: 0 0;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 20'><path fill='%23b7d2e8' transform='translate(0 2.6)' d='M0,0 H360 V8 C348,8 343,12.5 330,12.5 C317,12.5 313,6.5 299,6.5 C286,6.5 281,14 266,14 C252,14 249,9 236,9 C224,9 219,11.5 206,11.5 C192,11.5 188,5.5 173,5.5 C159,5.5 154,13 139,13 C125,13 121,8 108,8 C96,8 91,11 78,11 C64,11 60,6 46,6 C33,6 28,10 16,10 C8,10 4,8 0,8 Z'/><path fill='%23ffffff' d='M0,0 H360 V8 C348,8 343,12.5 330,12.5 C317,12.5 313,6.5 299,6.5 C286,6.5 281,14 266,14 C252,14 249,9 236,9 C224,9 219,11.5 206,11.5 C192,11.5 188,5.5 173,5.5 C159,5.5 154,13 139,13 C125,13 121,8 108,8 C96,8 91,11 78,11 C64,11 60,6 46,6 C33,6 28,10 16,10 C8,10 4,8 0,8 Z'/><path fill='%23ffffff' fill-opacity='.65' d='M0,0 H360 V3 H0 Z'/></svg>");
+  filter: drop-shadow(0 4px 5px rgba(40, 0, 10, 0.22));
+  transition: opacity 0.2s ease;
+}
+/* nav links: a thin sky line grows under the hovered item */
+.ny27-site [data-ny-bar] nav button {
+  background-image: linear-gradient(#7dd3fc, #7dd3fc);
+  background-repeat: no-repeat;
+  background-position: 50% 100%;
+  background-size: 0% 1.5px;
+  transition: background-size 0.35s ease, color 0.2s ease;
+}
+.ny27-site [data-ny-bar] nav button:hover {
+  background-size: 100% 1.5px;
+}
+.ny27-site header[data-ny-header].-translate-y-full {
+  box-shadow: none !important;
+}
+.ny27-site header[data-ny-header].-translate-y-full::after {
+  opacity: 0;
+}
+.ny27-site [data-ny-bar] :is(a, button):not([role='listbox'] *) {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+.ny27-site [data-ny-bar] :is(a, button):not([role='listbox'] *) svg {
+  color: currentColor !important;
+}
+.ny27-site [data-ny-bar] :is(a, button):not([role='listbox'] *):hover {
+  color: #ffffff !important;
+}
+.ny27-site [data-ny-bar] nav button {
+  font-weight: 800;
+}
+.ny27-site [data-ny-bar] nav button[class*='border-[#0ea5e9]'] {
+  color: #bae6fd !important;
+  border-color: #7dd3fc !important;
+}
+.ny27-site [data-ny-bar] [style*='mask'] {
+  background-color: #ffffff !important;
+}
+.ny27-site [data-ny-bar] a:hover [style*='mask'] {
+  background-color: #bae6fd !important;
+}
+.ny27-site [data-ny-bar] a[href$='/scent-match'] {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+}
+.ny27-site [data-ny-bar] a[href$='/scent-match']:hover {
+  background: #ffffff !important;
+  color: #b5122f !important;
+}
+.ny27-site [data-ny-bar] .border-l {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+.ny27-site [data-ny-bar] .hover\:bg-slate-100:hover {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+}
+/* the countdown bar inside the header pushes the page down by its height */
+html.ny27-site body:has(header[data-ny-header] [data-ny-strip]) {
+  padding-top: 32px;
+}
+
+/* ---------- Big-sale accents across the pages ---------- */
+.ny27-site :is(a, button).bg-\[\#111827\]:not(header *):not(footer *):not([data-ny-keep]) {
+  background-color: #b5122f !important;
+  border-color: #b5122f !important;
+}
+.ny27-site :is(a, button).bg-\[\#111827\]:not(header *):not(footer *):not([data-ny-keep]):hover {
+  background-color: #8f0d25 !important;
+}
+.ny27-site .min-h-screen:is(.bg-\[\#FAF9F5\], .bg-\[\#fafaf7\], .bg-\[\#FAF9F6\], .bg-\[\#f8f7f3\], .bg-white) {
+  background-color: #eef3f8 !important;
+}
+
+/* ---------- Catalogue page titles become red big-sale banners ---------- */
+.ny27-site section[data-ny-pagehero] {
+  background:
+    radial-gradient(60% 80% at 0% 0%, rgba(255, 255, 255, 0.14) 0%, transparent 60%),
+    radial-gradient(50% 70% at 100% 100%, rgba(80, 0, 15, 0.45) 0%, transparent 65%),
+    #b5122f !important;
+  color: #ffffff;
+  overflow: hidden;
+  border-bottom: 6px solid #ffffff;
+  box-shadow: 0 6px 0 #e9eff5;
+  margin-bottom: 12px;
+}
+.ny27-site section[data-ny-pagehero] > .absolute:not(:has(h1, h2, p, a)) {
+  display: none;
+}
+.ny27-site section[data-ny-pagehero] :is(h1, h2, h3, p, span, li, label) {
+  color: #ffffff !important;
+}
+.ny27-site section[data-ny-pagehero] :is(.liquid-glace-text, [class*='bg-clip-text'], [class*='text-transparent']) {
+  background: none !important;
+  -webkit-text-fill-color: currentColor;
+  animation: none !important;
+}
+.ny27-site section[data-ny-pagehero] h1 {
+  text-transform: uppercase;
+  font-weight: 800 !important;
+  letter-spacing: -0.035em;
+}
+.ny27-site section[data-ny-pagehero] h1 :is(.italic, .font-serif, [class*='font-light']) {
+  font-style: normal;
+  font-family: inherit;
+  font-weight: 800 !important;
+  color: #bae6fd !important;
+}
+.ny27-site section[data-ny-pagehero] :is([class*='text-[#0ea5e9]'], [class*='text-[#0284c7]'], [class*='text-sky']) {
+  color: #bae6fd !important;
+}
+.ny27-site section[data-ny-pagehero] svg {
+  color: #7dd3fc !important;
+}
+.ny27-site section[data-ny-pagehero] p :is(span, strong, b) {
+  color: #ffffff !important;
+}
+.ny27-site section[data-ny-pagehero] a.bg-white,
+.ny27-site section[data-ny-pagehero] a.bg-white * {
+  color: #ffffff !important;
+}
+.ny27-site section[data-ny-pagehero] a.bg-white {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+}
+.ny27-site section[data-ny-pagehero] a.bg-white:hover {
+  background: #ffffff !important;
+}
+.ny27-site section[data-ny-pagehero] a.bg-white:hover,
+.ny27-site section[data-ny-pagehero] a.bg-white:hover * {
+  color: #b5122f !important;
+}
+
+/* ---------- Homepage event hero: velvet stage and snow globe ---------- */
+.noel-velvet-stage {
+  background:
+    radial-gradient(70% 85% at 72% 46%, #c8173c 0%, #a6102d 34%, #7a0a21 68%, #520616 100%);
+}
+.noel-stage-light {
+  background:
+    radial-gradient(38% 50% at 72% 44%, rgba(255, 255, 255, 0.16) 0%, transparent 70%),
+    radial-gradient(50% 40% at 18% 0%, rgba(255, 255, 255, 0.09) 0%, transparent 70%),
+    linear-gradient(112deg, transparent 38%, rgba(255, 255, 255, 0.045) 47%, transparent 56%);
+}
+.noel-grain {
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+.noel-vignette {
+  background: radial-gradient(120% 95% at 55% 45%, transparent 55%, rgba(30, 0, 8, 0.5) 100%);
+}
+.noel-globe {
+  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #fbfdff 38%, #eef5fb 64%, #d6e7f4 88%, #c3dbee 100%);
+  box-shadow:
+    0 60px 100px -40px rgba(30, 0, 8, 0.85),
+    0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 0 0 8px rgba(255, 255, 255, 0.06);
+}
+.noel-globe-snowbed {
+  background:
+    radial-gradient(75% 100% at 50% 100%, #ffffff 0%, #f7fbfe 52%, rgba(247, 251, 254, 0) 74%),
+    radial-gradient(40% 60% at 30% 100%, rgba(186, 230, 253, 0.35) 0%, transparent 70%);
+}
+.noel-globe-glass {
+  background:
+    radial-gradient(38% 22% at 34% 16%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(14% 8% at 74% 82%, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.8),
+    inset 0 -28px 60px rgba(14, 116, 180, 0.13),
+    inset 0 22px 50px rgba(255, 255, 255, 0.6),
+    inset -18px 0 40px rgba(14, 116, 180, 0.06);
+  mix-blend-mode: normal;
+}
+.noel-spin-slow {
+  animation: noel-spin 140s linear infinite;
+  transform-origin: 50% 50%;
+}
+.noel-spin-rev {
+  animation: noel-spin 220s linear infinite reverse;
+  transform-origin: 100px 100px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .noel-spin-slow, .noel-spin-rev { animation: none; }
+}
+.noel-orbit {
+  animation: noel-spin 18s linear infinite;
+}
+.noel-orbit-rev {
+  animation: noel-spin 30s linear infinite reverse;
+}
+@media (prefers-reduced-motion: reduce) {
+  .noel-orbit, .noel-orbit-rev { animation: none; }
+}
+
+/* ---------- Homepage split poster: white half ---------- */
+.noel-ice-half {
+  background:
+    radial-gradient(60% 55% at 50% 48%, #ffffff 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, #f6f9fc 0%, #eaf2f9 100%);
+}
+.noel-podium {
+  background: radial-gradient(50% 50% at 50% 50%, rgba(15, 50, 90, 0.16) 0%, rgba(15, 50, 90, 0.06) 55%, rgba(15, 50, 90, 0) 75%);
+  filter: blur(2px);
+}
+.noel-progress-fill {
+  width: 0;
+  animation: noel-progress-fill linear forwards;
+}
+@keyframes noel-progress-fill {
+  to { width: 100%; }
+}
+/* countdown number: slides down into place each time it changes */
+.noel-tick {
+  animation: noel-tick 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes noel-tick {
+  from { transform: translateY(-70%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .noel-tick { animation: none; }
+}
+
+/* =====================================================================
+   SNOW BUTTONS  (add to cart, buy now, checkout: [data-ny-snowbtn])
+   ===================================================================== */
+.ny27-site [data-ny-snowbtn] {
+  position: relative;
+  overflow: visible;
+}
+/* icicles hanging under the button; round buttons get a frost ring instead */
+.ny27-site [data-ny-snowbtn]:not(.rounded-full)::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: calc(100% - 1px);
+  height: 11px;
+  z-index: 2;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-size: 66px 11px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 66 11'><defs><linearGradient id='i' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23ffffff'/><stop offset='1' stop-color='%23bae6fd'/></linearGradient></defs><g fill='url(%23i)' stroke='%237dc4ec' stroke-width='0.7' stroke-linejoin='round'><path d='M2,0 L5,9.5 L8,0 Z'/><path d='M12,0 L14,5 L16,0 Z'/><path d='M21,0 L23.5,7.5 L26,0 Z'/><path d='M31,0 L32.5,3.8 L34,0 Z'/><path d='M38,0 L41,10.5 L44,0 Z'/><path d='M49,0 L51,5.5 L53,0 Z'/><path d='M57,0 L59.5,8 L62,0 Z'/></g><path d='M0,0.6 H66' stroke='%23ffffff' stroke-width='1.2'/></svg>");
+  filter: drop-shadow(0 1px 1px rgba(14, 90, 150, 0.25));
+  transform-origin: top;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ny27-site [data-ny-snowbtn]:not(.rounded-full):hover::before {
+  transform: scaleY(1.25);
+}
+.ny27-site [data-ny-snowbtn].rounded-full {
+  box-shadow: 0 0 0 3px rgba(186, 230, 253, 0.45), 0 0 18px -2px rgba(125, 211, 252, 0.55);
+}
+/* a cold sheen sweeps across on hover */
+.ny27-site [data-ny-snowbtn]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.42) 48%, rgba(224, 242, 254, 0.25) 54%, transparent 68%);
+  background-size: 260% 100%;
+  background-position: 130% 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.ny27-site [data-ny-snowbtn]:hover::after {
+  opacity: 1;
+  animation: ny-sheen 1.1s ease forwards;
+}
+@keyframes ny-sheen {
+  from { background-position: 130% 0; }
+  to { background-position: -30% 0; }
+}
+
+/* click: frost spreads from the click point, then melts */
+.ny-frost {
+  position: fixed;
+  z-index: 9998;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='46' height='46' viewBox='0 0 46 46'><g fill='none' stroke='%23ffffff' stroke-width='1' stroke-linecap='round' opacity='0.85'><path d='M23 8v30M10 15.5l26 15M10 30.5l26-15'/><path d='M23 12l-3-3M23 12l3-3M23 34l-3 3M23 34l3 3'/></g></svg>") center / 46px 46px,
+    radial-gradient(circle at var(--x) var(--y), rgba(255, 255, 255, 0.92) 0%, rgba(224, 242, 254, 0.78) 35%, rgba(186, 230, 253, 0.55) 75%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.95), inset 0 0 22px rgba(56, 189, 248, 0.55);
+  clip-path: circle(0px at var(--x) var(--y));
+  animation: ny-freeze 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes ny-freeze {
+  0% { clip-path: circle(0px at var(--x) var(--y)); opacity: 1; }
+  38% { clip-path: circle(160% at var(--x) var(--y)); opacity: 1; }
+  100% { clip-path: circle(160% at var(--x) var(--y)); opacity: 0; }
+}
+.ny-snow-ring {
+  position: fixed;
+  z-index: 9999;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  pointer-events: none;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 12px rgba(125, 211, 252, 0.9), inset 0 0 8px rgba(125, 211, 252, 0.7);
+  animation: ny-ring 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes ny-ring {
+  from { transform: scale(0.4); opacity: 1; }
+  to { transform: scale(9); opacity: 0; border-width: 0.5px; }
+}
+.ny-snow-bit {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.9);
+  will-change: transform, opacity;
+}
+.ny-snow-bit--crystal {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #ffffff;
+  filter: drop-shadow(0 0 2px rgba(14, 165, 233, 0.95)) drop-shadow(0 0 1px rgba(14, 116, 180, 0.8));
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-frost { animation-duration: 0.6s; }
+}
+
+/* ---------- Homepage deals board tiles ---------- */
+.noel-deal-stage {
+  background: radial-gradient(70% 70% at 50% 45%, #ffffff 0%, #f3f8fc 70%, #e8f1f8 100%);
+}
+
+
+/* ---------- Homepage hero: top bar, light garland, ornaments ---------- */
+.noel-navlink {
+  background-image: linear-gradient(#7dd3fc, #7dd3fc);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0 1.5px;
+  padding-bottom: 4px;
+  transition: background-size 0.3s ease, color 0.2s ease;
+}
+.noel-navlink:hover { background-size: 100% 1.5px; }
+
+.noel-bulb {
+  filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px currentColor);
+  animation: noel-bulb 2.6s ease-in-out infinite alternate;
+}
+@keyframes noel-bulb {
+  0% { opacity: 1; }
+  60% { opacity: 0.92; }
+  100% { opacity: 0.38; }
+}
+
+.noel-ornament {
+  transform-origin: 50% 0;
+  translate: -50% 0;
+  animation: noel-sway 5.5s ease-in-out infinite alternate;
+}
+[dir='rtl'] .noel-ornament { translate: 50% 0; }
+@keyframes noel-sway {
+  from { rotate: -3.5deg; }
+  to { rotate: 3.5deg; }
+}
+.noel-bauble {
+  position: relative;
+  display: block;
+  margin-top: -1px;
+  border-radius: 50%;
+  box-shadow: 0 14px 24px -10px rgba(30, 0, 8, 0.7), inset 0 -4px 10px rgba(0, 40, 80, 0.25);
+}
+.noel-bauble::after {
+  content: '';
+  position: absolute;
+  left: 20%;
+  top: 14%;
+  width: 30%;
+  height: 22%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+  transform: rotate(-30deg);
+}
+.noel-bauble--sky {
+  background: radial-gradient(circle at 34% 30%, #e0f2fe 0%, #7dd3fc 34%, #0284c7 72%, #075985 100%);
+}
+.noel-bauble--frost {
+  background: radial-gradient(circle at 34% 30%, #ffffff 0%, #e0f2fe 40%, #a5cde6 80%, #7aa7c4 100%);
+}
+.noel-bauble--white {
+  background: radial-gradient(circle at 34% 30%, #ffffff 0%, #f1f5f9 45%, #c9d6e2 85%, #9fb2c3 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noel-bulb, .noel-ornament { animation: none; }
+}
+
+/* =====================================================================
+   NEW YEAR HERO: spotlight, giant year, shining headline, marquee
+   ===================================================================== */
+
+.noel-year {
+  font-size: clamp(180px, 30vw, 520px);
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.13);
+}
+
+
+.noel-marquee-track { animation: noel-marquee 90s linear infinite; }
+.noel-marquee:hover .noel-marquee-track { animation-play-state: paused; }
+[dir='rtl'] .noel-marquee-track { animation-name: noel-marquee-rtl; }
+@keyframes noel-marquee-rtl {
+  from { transform: translateX(0); }
+  to { transform: translateX(50%); }
+}
+@keyframes noel-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .noel-marquee-track { animation: none; }
+}
+
+/* ---------- Hero header band ---------- */
+.noel-topband {
+  background:
+    radial-gradient(60% 140% at 50% 0%, rgba(255, 255, 255, 0.07), transparent 70%),
+    linear-gradient(180deg, #600819 0%, #560616 100%);
+  box-shadow: 0 18px 40px -24px rgba(20, 0, 6, 0.9);
+}
+/* hairline that glows ice-blue under the logo */
+.noel-topband::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0%, rgba(186, 230, 253, 0.55) 50%, rgba(255, 255, 255, 0.06) 100%);
+}
+/* a small diamond sitting on the hairline, under the wordmark */
+.noel-topband::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -3.5px;
+  width: 7px;
+  height: 7px;
+  translate: -50% 0;
+  rotate: 45deg;
+  background: #bae6fd;
+  box-shadow: 0 0 0 3px #5c0718, 0 0 12px rgba(125, 211, 252, 0.8);
+  z-index: 1;
+}
+
+
+/* =====================================================================
+   HERO BUTTONS + NEW YEAR'S EVE TICKET CARDS
+   ===================================================================== */
+/* primary button: the red circle at the end floods the whole pill on hover */
+.noel-cta { isolation: isolate; }
+.noel-cta::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #a50f2b;
+  clip-path: circle(22px at calc(100% - 30px) 50%);
+  transition: clip-path 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 0;
+}
+[dir='rtl'] .noel-cta::before { clip-path: circle(22px at 30px 50%); }
+.noel-cta:hover::before,
+.noel-cta:focus-visible::before { clip-path: circle(150% at calc(100% - 30px) 50%); }
+[dir='rtl'] .noel-cta:hover::before,
+[dir='rtl'] .noel-cta:focus-visible::before { clip-path: circle(150% at 30px 50%); }
+
+/* ticket: notched where the face meets the stub, one soft shadow for the whole shape */
+.noel-ticket { filter: drop-shadow(0 22px 26px rgba(40, 0, 10, 0.35)); }
+.noel-ticket-face {
+  -webkit-mask:
+    radial-gradient(circle 9px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 9px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle 9px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 9px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+.noel-ticket-stub {
+  -webkit-mask:
+    radial-gradient(circle 9px at 0 0, #0000 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 9px at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle 9px at 0 0, #0000 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 9px at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+/* round discount stamp, slightly tilted like a real one */
+.noel-stamp {
+  rotate: -12deg;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px dashed rgba(165, 15, 43, 0.75);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85);
+  transition: rotate 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.noel-ticket:hover .noel-stamp { rotate: 0deg; }
+
+/* add button: the white bag circle rolls a little on hover */
+.noel-addbtn { transition: background-color 0.3s ease, box-shadow 0.3s ease; }
+.noel-addbtn:hover:not(:disabled) { background-color: #860b22; }
+.noel-addbtn-icon { transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.noel-addbtn:hover .noel-addbtn-icon { transform: rotate(-14deg) scale(1.06); }
+
+/* news ticker: items fade out at both ends */
+.noel-news {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.noel-news .noel-marquee-track { animation-duration: 120s; }
+
+/* =====================================================================
+   LA ROUE DES FÊTES
+   ===================================================================== */
+.noel-wheel-backdrop {
+  background: rgba(14, 1, 5, 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: noel-wheel-fade 0.35s ease both;
+}
+.noel-wheel-panel { animation: noel-wheel-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes noel-wheel-fade { from { opacity: 0; } }
+@keyframes noel-wheel-rise { from { opacity: 0; transform: translateY(28px) scale(0.98); } }
+
+/* deep red velvet stage with the faint snowflake print of the gift paper, lit from above */
+.noel-wheel-stage {
+  background:
+    radial-gradient(55% 50% at 50% 46%, rgba(225, 29, 72, 0.3), transparent 72%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 140 140'><g fill='none' stroke='%23ffffff' stroke-opacity='.05' stroke-width='1.1' stroke-linecap='round'><path d='M35 20v30M22 27.5l26 15M22 42.5l26-15M35 24l-3-3M35 24l3-3M35 46l-3 3M35 46l3 3'/><path d='M105 90v30M92 97.5l26 15M92 112.5l26-15M105 94l-3-3M105 94l3-3M105 116l-3 3M105 116l3 3'/></g></svg>") 0 0 / 120px 120px,
+    radial-gradient(120% 95% at 50% 0%, #7a0c22 0%, #4a0614 55%, #22020a 100%);
+}
+.noel-wheel-light {
+  background: radial-gradient(40% 32% at 50% 6%, rgba(255, 255, 255, 0.16), transparent 72%);
+}
+/* floor shadow and a soft red glow behind the dial */
+.noel-wheel-shadow {
+  box-shadow:
+    0 44px 70px -22px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 0 110px rgba(225, 29, 72, 0.32);
+}
+/* white lacquer centre in a fine red ring and a white collar */
+.noel-wheel-hub {
+  background: radial-gradient(circle at 35% 28%, #ffffff 0%, #fbf9f6 55%, #ece5dd 100%);
+  box-shadow:
+    0 0 0 2.5px #a50f2b,
+    0 0 0 6px #ffffff,
+    0 0 0 7px rgba(58, 2, 12, 0.18),
+    0 14px 28px -6px rgba(20, 0, 6, 0.7),
+    inset 0 -6px 12px rgba(120, 80, 70, 0.16);
+}
+.noel-wheel-win { animation: noel-wheel-fade 0.6s ease both; }
+
+/* win effects */
+.noel-wheel-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 420px;
+  height: 420px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 40px rgba(255, 255, 255, 0.55), inset 0 0 40px rgba(255, 255, 255, 0.3);
+}
+.noel-wheel-flake {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+}
+.noel-wheel-flake--crystal {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'><g stroke='white' stroke-width='1.6' stroke-linecap='round'><path d='M0-9V9M-7.8-4.5L7.8 4.5M-7.8 4.5L7.8-4.5'/><path d='M-2-7L0-5L2-7M-2 7L0 5L2 7'/></g></svg>");
+  background-size: contain;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9));
+}
+.noel-wheel-result { animation: noel-wheel-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* prizes to win, as small red-on-blush chips */
+.noel-wheel-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #fff5f7;
+  box-shadow: inset 0 0 0 1px rgba(165, 15, 43, 0.18);
+  color: #a50f2b;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* the code, printed like a coupon */
+.noel-wheel-code {
+  background: #fff5f7;
+  border: 1.5px dashed rgba(165, 15, 43, 0.35);
+}
+
+/* main button: deep red with a fine light edge */
+.noel-wheel-cta {
+  background: linear-gradient(180deg, #c8143a 0%, #a50f2b 55%, #8a0b22 100%);
+  box-shadow:
+    0 18px 34px -16px rgba(165, 15, 43, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+}
+.noel-wheel-cta:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 22px 40px -16px rgba(165, 15, 43, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* launcher: a small wheel that turns slowly in a red pill */
+.noel-wheel-launcher {
+  background: linear-gradient(180deg, #b3122f, #7d0a20);
+  box-shadow:
+    0 18px 34px -14px rgba(80, 0, 16, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 0 1px rgba(255, 255, 255, 0.14);
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+.noel-wheel-launcher:hover { transform: translateY(-2px); filter: brightness(1.07); }
+.noel-wheel-launcher-disc {
+  background: linear-gradient(135deg, #ffffff, #efe8e1);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+}
+.noel-wheel-launcher-icon { animation: noel-wheel-idle 14s linear infinite; }
+.noel-wheel-launcher:hover .noel-wheel-launcher-icon { animation-duration: 3s; }
+@keyframes noel-wheel-idle { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .noel-wheel-launcher-icon,
+  .noel-wheel-panel,
+  .noel-wheel-result,
+  .noel-wheel-backdrop { animation: none; }
+}
+
+/* news bar: red countdown block, white ticker, dark offers button */
+.noel-newsbar { box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.08); }
+.noel-news-clock {
+  background: linear-gradient(180deg, #b3122f 0%, #8a0b22 100%);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.12);
+}
+.noel-news-icon {
+  background: #fdecef;
+  color: #a50f2b;
+  box-shadow: inset 0 0 0 1px rgba(165, 15, 43, 0.12);
+}
+.noel-news .noel-marquee-track { animation-duration: 150s; }
+.noel-news-cta {
+  background: linear-gradient(180deg, #b3122f 0%, #8a0b22 100%);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.12);
+  transition: filter 0.25s ease;
+}
+.noel-news-cta:hover { filter: brightness(1.12); }
+
+/* =====================================================================
+   PRODUCT CARDS DURING LES FÊTES NAY  ([data-ny-card], html.ny27-on)
+   A frosted showcase for the bottle, a light that follows the cursor,
+   a lit edge under the cursor and a gentle 3D tilt (set by SeasonalSite).
+   ===================================================================== */
+.ny27-on [data-ny-card] {
+  --mx: 50%;
+  --my: 30%;
+  --rx: 0deg;
+  --ry: 0deg;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ny27-on [data-ny-card] .product-card {
+  border-color: rgba(165, 15, 43, 0.1);
+  border-radius: 20px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 22px 44px -32px rgba(60, 0, 15, 0.4);
+  transition: box-shadow 0.45s ease, border-color 0.45s ease;
+}
+.ny27-on [data-ny-card] .product-card:hover {
+  border-color: rgba(165, 15, 43, 0.2);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 40px 60px -34px rgba(120, 8, 28, 0.5);
+}
+/* the bottle on a frosted showcase with an ice-blue floor */
+.ny27-on [data-ny-card] [data-card-stage] {
+  background:
+    radial-gradient(62% 26% at 50% 90%, rgba(125, 196, 236, 0.28), transparent 72%),
+    radial-gradient(90% 70% at 50% 0%, #ffffff 0%, #f6fafd 55%, #e9f2f9 100%);
+}
+.ny27-on [data-ny-card] [data-card-stage]::after {
+  content: '';
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  bottom: 9%;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(40, 20, 30, 0.22), transparent);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+  pointer-events: none;
+}
+.ny27-on [data-ny-card] [data-card-stage] img {
+  transition: translate 0.6s cubic-bezier(0.22, 1, 0.36, 1), scale 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* touched: the bottle lifts off its floor and the shadow tightens */
+.ny27-on [data-ny-card]:hover [data-card-stage] img {
+  translate: 0 -8px;
+}
+.ny27-on [data-ny-card]:hover [data-card-stage]::after {
+  transform: scale(0.78);
+  opacity: 0.6;
+}
+/* light that follows the cursor across the card */
+.ny27-on [data-ny-card] .product-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(240px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.75), rgba(224, 242, 254, 0.25) 40%, transparent 70%);
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+/* edge lit in red and ice under the cursor */
+.ny27-on [data-ny-card]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  border-radius: 20px;
+  padding: 1.5px;
+  pointer-events: none;
+  background: radial-gradient(180px circle at var(--mx) var(--my), #e11d48, rgba(125, 196, 236, 0.9) 45%, transparent 75%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ny27-on [data-ny-card]:hover {
+    transform: perspective(1100px) rotateX(var(--ry)) rotateY(var(--rx)) translateY(-6px);
+  }
+  .ny27-on [data-ny-card]:hover .product-card::after,
+  .ny27-on [data-ny-card]:hover::before {
+    opacity: 1;
+  }
+}
+/* text: brand red accents */
+.ny27-on [data-ny-card] .product-card:hover h3 {
+  color: #a50f2b;
+}
+.ny27-on [data-ny-card] .product-card > div:last-child {
+  border-top-color: rgba(165, 15, 43, 0.07);
+}
+/* the percentage lives on the ribbon; the price row shows the saving */
+.ny27-on [data-noel-deal] [data-card-pct],
+.ny27-on.ny27-preview [data-ny-card] [data-card-pct] {
+  display: none;
+}
+/* phones: two cards per row leave no room, the price row keeps only the prices */
+@media (min-width: 640px) {
+.ny27-on [data-noel-deal] [data-card-save],
+.ny27-on.ny27-preview [data-ny-card] [data-card-save] {
+  display: inline-flex;
+}
+}
+.ny27-on [data-noel-deal] [data-card-save],
+.ny27-on.ny27-preview [data-ny-card] [data-card-save] {
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: #fdecef;
+  color: #a50f2b;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 640px) {
+  .ny27-on [data-noel-deal] [data-card-save],
+  .ny27-on.ny27-preview [data-ny-card] [data-card-save] {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny27-on [data-ny-card]:hover {
+    transform: none;
+  }
+  .ny27-on [data-ny-card]:hover [data-card-stage] img {
+    translate: none;
+  }
+}
+
+/* =====================================================================
+   SITE-WIDE PIECES DURING LES FÊTES NAY
+   ===================================================================== */
+
+/* ---------- Strip under the menu bar (every page but the homepage) ---------- */
+.noel-strip {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0) 40%),
+    linear-gradient(90deg, #6e0a1d 0%, #8f0d25 50%, #6e0a1d 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.noel-strip-pill {
+  display: inline-block;
+  padding: 3px 7px 2px;
+  border-radius: 6px;
+  background: #fff;
+  color: #a50f2b;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+.noel-strip-tile {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  min-width: 30px;
+  justify-content: center;
+  padding: 3px 5px 2px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+.noel-strip-tile small {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.6);
+  text-transform: lowercase;
+}
+
+/* ---------- Footer: a winter night in wine, snow resting on its top edge ---------- */
+.ny27-site footer[data-ny-footer] {
+  background:
+    radial-gradient(70% 60% at 85% 0%, rgba(181, 18, 47, 0.35), transparent 70%),
+    radial-gradient(60% 50% at 0% 100%, rgba(125, 196, 236, 0.08), transparent 70%),
+    linear-gradient(180deg, #3d0510 0%, #2a030a 100%) !important;
+  border-top: 0 !important;
+  color: #fff !important;
+  overflow: visible !important;
+  margin-top: 26px;
+}
+.ny27-site footer[data-ny-footer]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -16px;
+  height: 20px;
+  z-index: 2;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-size: 420px 20px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 20'><path fill='%23ffffff' d='M0,20 V12 C14,12 18,6 34,6 C50,6 54,11 70,11 C86,11 92,4 110,4 C128,4 132,10 150,10 C166,10 170,7 186,7 C204,7 208,2 228,2 C246,2 250,9 268,9 C284,9 290,5 306,5 C322,5 326,11 344,11 C360,11 366,6 382,6 C398,6 404,12 420,12 V20 Z'/><path fill='%23dbe8f3' d='M0,20 V17 H420 V20 Z'/></svg>");
+  filter: drop-shadow(0 -2px 3px rgba(40, 0, 10, 0.12));
+}
+.ny27-site footer[data-ny-footer] > div > div {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+.ny27-site footer[data-ny-footer] :is(h4, h5, [class*='text-[#111827]']) {
+  color: #fff !important;
+}
+.ny27-site footer[data-ny-footer] :is([class*='text-[#4B5563]'], [class*='text-[#6B7280]'], [class*='text-[#9CA3AF]']) {
+  color: rgba(255, 255, 255, 0.62) !important;
+}
+.ny27-site footer[data-ny-footer] a:is([class*='hover:text-[#111827]'], [class*='hover:text-[#0284c7]']):hover {
+  color: #fff !important;
+}
+.ny27-site footer[data-ny-footer] [class*='text-[#D1D5DB]'] {
+  color: rgba(255, 255, 255, 0.25) !important;
+}
+/* glass cards: trust tiles, contact links, newsletter box */
+.ny27-site footer[data-ny-footer] :is(.bg-white, [class*='bg-white/80']) {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none !important;
+}
+.ny27-site footer[data-ny-footer] :is(.bg-white, [class*='bg-white/80']):is(a, button):hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+.ny27-site footer[data-ny-footer] [class*='bg-[#0284c7]/10'] {
+  background: rgba(244, 163, 177, 0.12) !important;
+  color: #f4a3b1 !important;
+}
+.ny27-site footer[data-ny-footer] [class*='rounded-full bg-[#0284c7]'] {
+  background: #e04a64 !important;
+}
+.ny27-site footer[data-ny-footer] a[class*='text-[#0284c7]'] {
+  color: #f4a3b1 !important;
+}
+.ny27-site footer[data-ny-footer] .bg-amber-400\/10 {
+  display: none;
+}
+/* logo turns white */
+.ny27-site footer[data-ny-footer] a .bg-\[\#111827\] {
+  background-color: #fff !important;
+}
+/* WhatsApp tile on dark */
+.ny27-site footer[data-ny-footer] [class*='text-emerald-800'],
+.ny27-site footer[data-ny-footer] [class*='text-emerald-700'] {
+  color: #6ee7b7 !important;
+}
+/* newsletter field and button */
+.ny27-site footer[data-ny-footer] input {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #fff !important;
+}
+.ny27-site footer[data-ny-footer] input::placeholder {
+  color: rgba(255, 255, 255, 0.45) !important;
+}
+.ny27-site footer[data-ny-footer] input:focus {
+  border-color: #f4a3b1 !important;
+}
+.ny27-site footer[data-ny-footer] button[type='submit'] {
+  background: #fff !important;
+  color: #a50f2b !important;
+}
+.ny27-site footer[data-ny-footer] button[type='submit']:hover {
+  background: #fdecef !important;
+}
+/* social circles */
+.ny27-site footer[data-ny-footer] a.rounded-full.bg-white {
+  color: #fff !important;
+}
+.ny27-site footer[data-ny-footer] [class*='bg-black/5'] {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* ---------- Phone bottom bar: frosted, snow on its top edge, red cart button ---------- */
+.ny27-site [data-ny-taskbar] {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(244, 248, 252, 0.97)) !important;
+  border-top-color: transparent !important;
+  box-shadow: 0 -10px 30px -12px rgba(90, 10, 25, 0.25) !important;
+}
+.ny27-site [data-ny-taskbar]::before {
+  content: '';
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: -9px;
+  height: 14px;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-size: 200px 14px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14'><path fill='%23ffffff' d='M0,14 V9 C10,9 14,4 26,4 C38,4 42,8 54,8 C66,8 70,3 84,3 C98,3 102,7 114,7 C126,7 132,2 146,2 C160,2 164,8 176,8 C188,8 192,9 200,9 V14 Z'/></svg>");
+  filter: drop-shadow(0 -1px 1.5px rgba(60, 90, 130, 0.25));
+}
+.ny27-site #mobile-cart-icon {
+  background: linear-gradient(160deg, #d3183f 0%, #a50f2b 55%, #7a0a1f 100%) !important;
+  box-shadow: 0 10px 22px -6px rgba(165, 15, 43, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+.ny27-site #mobile-cart-icon .absolute {
+  background: #fff !important;
+  color: #a50f2b !important;
+  --tw-ring-color: #a50f2b !important;
+}
+.ny27-site [data-ny-taskbar] [class*='text-[#111827]'] {
+  color: #a50f2b !important;
+}
+
+/* ---------- Product page ---------- */
+/* gallery: the same frosted showcase as the cards, snow on its top edge */
+.ny27-site [data-ny-gallery] {
+  background:
+    radial-gradient(55% 22% at 50% 92%, rgba(125, 196, 236, 0.3), transparent 72%),
+    radial-gradient(90% 70% at 50% 0%, #ffffff 0%, #f6fafd 55%, #e8f1f8 100%) !important;
+  border-color: rgba(165, 15, 43, 0.1) !important;
+  border-radius: 24px !important;
+  box-shadow: 0 30px 60px -40px rgba(90, 10, 25, 0.45) !important;
+}
+.ny27-site [data-ny-gallery] > div.bg-white {
+  background: transparent !important;
+}
+/* information accordions on an ice stage */
+.ny27-site #accordions-section {
+  background:
+    radial-gradient(60% 80% at 0% 0%, rgba(255, 255, 255, 0.9), transparent 60%),
+    linear-gradient(180deg, #edf3f8 0%, #e5edf4 100%) !important;
+  border-color: transparent !important;
+}
+.ny27-site #accordions-section > div > div {
+  background: #fff !important;
+  border-color: rgba(165, 15, 43, 0.08) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 14px 30px -24px rgba(60, 20, 40, 0.35);
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.ny27-site #accordions-section > div > div:hover {
+  border-color: rgba(165, 15, 43, 0.2) !important;
+}
+.ny27-site #accordions-section > div > div:has(> button[aria-expanded='true']) {
+  border-color: rgba(165, 15, 43, 0.25) !important;
+  box-shadow: inset 3px 0 0 #b5122f, 0 18px 36px -24px rgba(120, 8, 28, 0.4);
+}
+.ny27-site #accordions-section > div > div > button[aria-expanded='true'] {
+  background: linear-gradient(90deg, #fdf1f3, #fff 60%) !important;
+}
+.ny27-site #accordions-section > div > div > button[aria-expanded='true'] h2 {
+  color: #a50f2b !important;
+}
+/* reviews */
+.ny27-site #reviews .rounded-2xl.bg-white {
+  border-color: rgba(165, 15, 43, 0.08) !important;
+  box-shadow: 0 14px 30px -26px rgba(60, 20, 40, 0.4) !important;
+}
+.ny27-site #reviews .rounded-2xl.bg-white h4::before {
+  content: '“';
+  margin-inline-end: 4px;
+  color: #b5122f;
+  font-weight: 800;
+}
+
+/* ---------- Checkout: the tunnel header in event red, snow on its edge ---------- */
+.ny27-site header[data-ny-tunnel] {
+  background:
+    radial-gradient(60% 140% at 50% 0%, rgba(255, 255, 255, 0.08), transparent 60%),
+    linear-gradient(180deg, #a50f2b 0%, #8a0b22 100%) !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+.ny27-site header[data-ny-tunnel]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -12px;
+  height: 14px;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-size: 360px 14px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 14'><path fill='%23ffffff' d='M0,0 H360 V6 C348,6 343,10 330,10 C317,10 313,5 299,5 C286,5 281,11 266,11 C252,11 249,7 236,7 C224,7 219,9 206,9 C192,9 188,4 173,4 C159,4 154,10 139,10 C125,10 121,6 108,6 C96,6 91,9 78,9 C64,9 60,5 46,5 C33,5 28,8 16,8 C8,8 4,6 0,6 Z'/></svg>");
+  filter: drop-shadow(0 3px 4px rgba(40, 0, 10, 0.2));
+}
+.ny27-site header[data-ny-tunnel] [style*='mask'] {
+  background-color: #fff !important;
+}
+.ny27-site header[data-ny-tunnel] a:first-child {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #fff !important;
+}
+.ny27-site header[data-ny-tunnel] a:first-child:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+.ny27-site header[data-ny-tunnel] > div > div:last-child {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #fff !important;
+}
+.ny27-site header[data-ny-tunnel] > div > div:last-child svg {
+  color: #86efac !important;
+}
+/* reassurance ticker under it: wine, no pulsing */
+.ny27-site [data-ny-ticker] {
+  background: #4c0612 !important;
+  padding-top: 14px !important;
+}
+.ny27-site [data-ny-ticker] .animate-pulse {
+  animation: none !important;
+}
+
+/* ---------- Dark pages (gift boxes) become a wine winter night ---------- */
+.ny27-site [data-ny-night] {
+  background:
+    radial-gradient(60% 40% at 80% 30%, rgba(181, 18, 47, 0.25), transparent 70%),
+    linear-gradient(180deg, #3d0510 0%, #2a030a 60%, #1f0208 100%) !important;
+}
+.ny27-site [data-ny-night] section[data-ny-pagehero] {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 150px 0 56px !important;
+}
+@media (min-width: 1024px) {
+  .ny27-site [data-ny-night] section[data-ny-pagehero] {
+    padding: 190px 0 72px !important;
+  }
+}
+.ny27-site [data-ny-night] [class*='text-[#9E1B1B]'] {
+  color: #f4a3b1 !important;
+}
+.ny27-site [data-ny-night] [class*='bg-[#9E1B1B]'] {
+  background-color: #f4a3b1 !important;
+}
+
+/* ---------- Event headlines stay in the site's extra-bold sans (no serif italics) ---------- */
+.ny27-site :is(h1, h2):not([data-ny-own] *) :is(.font-serif, .italic, em, i) {
+  font-family: inherit !important;
+  font-style: normal !important;
+  font-weight: 800 !important;
+}
+
+/* =====================================================================
+   ADD TO CART / BUY: frozen buttons  ([data-ny-btn='ice'] main, [data-ny-btn='frost'] second)
+   ===================================================================== */
+@property --ny-sheen {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: -40%;
+}
+.ny27-site [data-ny-btn] {
+  --ny-fern: auto 62%;
+  transition: --ny-sheen 0.9s cubic-bezier(0.22, 1, 0.36, 1), background-size 0.6s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease !important;
+}
+.ny27-site [data-ny-btn]:hover {
+  --ny-sheen: 140%;
+}
+/* main button: red ice lacquer, frost ferns growing from the corners */
+.ny27-site [data-ny-btn='ice'] {
+  background:
+    linear-gradient(115deg, transparent calc(var(--ny-sheen) - 16%), rgba(255, 255, 255, 0.32) var(--ny-sheen), rgba(224, 242, 254, 0.18) calc(var(--ny-sheen) + 4%), transparent calc(var(--ny-sheen) + 18%)),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 44'><g fill='none' stroke='%23ffffff' stroke-opacity='.5' stroke-width='.9' stroke-linecap='round'><path d='M90 44 L58 24 M74 34 L72 24 M74 34 L64 38 M58 24 L44 22 M58 24 L54 12 M66 29 L62 20 M66 29 L58 32 M44 22 L36 26 M44 22 L40 14 M54 12 L50 6 M54 12 L60 8 M84 40 L86 30 M84 40 L76 43 M36 26 L30 24 M40 14 L36 10'/></g></svg>") right bottom / auto 62% no-repeat,
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 44'><g transform='translate(90 0) scale(-1 1)' fill='none' stroke='%23ffffff' stroke-opacity='.35' stroke-width='.9' stroke-linecap='round'><path d='M90 44 L58 24 M74 34 L72 24 M74 34 L64 38 M58 24 L44 22 M58 24 L54 12 M66 29 L62 20 M66 29 L58 32 M44 22 L36 26 M44 22 L40 14 M54 12 L50 6 M54 12 L60 8 M84 40 L86 30 M84 40 L76 43 M36 26 L30 24 M40 14 L36 10'/></g></svg>") left bottom / auto 48% no-repeat,
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(160deg, #d3183f 0%, #a50f2b 58%, #7e0a20 100%) !important;
+  border: 0 !important;
+  color: #fff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -2px 0 rgba(60, 0, 12, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 12px 22px -12px rgba(165, 15, 43, 0.75) !important;
+}
+.ny27-site [data-ny-btn='ice']:hover {
+  background-size: 100% 100%, auto 100%, auto 80%, 100% 100%, 100% 100% !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 0 rgba(60, 0, 12, 0.28),
+    0 0 0 3px rgba(186, 230, 253, 0.35),
+    0 16px 28px -12px rgba(165, 15, 43, 0.8) !important;
+}
+.ny27-site [data-ny-btn='ice'] :is(svg, span) {
+  color: #fff !important;
+}
+/* second button: frosted glass */
+.ny27-site [data-ny-btn='frost'] {
+  background:
+    linear-gradient(115deg, transparent calc(var(--ny-sheen) - 16%), rgba(255, 255, 255, 0.9) var(--ny-sheen), transparent calc(var(--ny-sheen) + 16%)),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 44'><g fill='none' stroke='%236fa8d4' stroke-opacity='.55' stroke-width='.9' stroke-linecap='round'><path d='M90 44 L58 24 M74 34 L72 24 M74 34 L64 38 M58 24 L44 22 M58 24 L54 12 M66 29 L62 20 M66 29 L58 32 M44 22 L36 26 M44 22 L40 14 M54 12 L50 6 M54 12 L60 8 M84 40 L86 30 M84 40 L76 43 M36 26 L30 24 M40 14 L36 10'/></g></svg>") right bottom / auto 62% no-repeat,
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 44'><g transform='translate(90 0) scale(-1 1)' fill='none' stroke='%236fa8d4' stroke-opacity='.4' stroke-width='.9' stroke-linecap='round'><path d='M90 44 L58 24 M74 34 L72 24 M74 34 L64 38 M58 24 L44 22 M58 24 L54 12 M66 29 L62 20 M66 29 L58 32 M44 22 L36 26 M44 22 L40 14 M54 12 L50 6 M54 12 L60 8 M84 40 L86 30 M84 40 L76 43 M36 26 L30 24 M40 14 L36 10'/></g></svg>") left bottom / auto 48% no-repeat,
+    linear-gradient(180deg, #ffffff 0%, #edf4fa 100%) !important;
+  border: 1px solid #cfe0ee !important;
+  color: #7e0a20 !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 0 rgba(120, 160, 200, 0.25),
+    0 8px 18px -12px rgba(40, 80, 130, 0.45) !important;
+}
+.ny27-site [data-ny-btn='frost']:hover {
+  background-size: 100% 100%, auto 100%, auto 80%, 100% 100% !important;
+  border-color: rgba(165, 15, 43, 0.4) !important;
+  color: #a50f2b !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 0 0 3px rgba(186, 230, 253, 0.45),
+    0 10px 20px -12px rgba(40, 80, 130, 0.5) !important;
+}
+.ny27-site [data-ny-btn='frost'] :is(svg, span) {
+  color: inherit !important;
+}
+/* snow resting on top of both buttons */
+.ny27-site [data-ny-snowbtn][data-ny-btn]::before {
+  content: '';
+  display: block;
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  top: -7px;
+  height: 10px;
+  z-index: 2;
+  pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'><path fill='%23d5e4f1' d='M0,12 C8,12 10,8.5 18,8 C30,7.5 34,10 44,9 C56,8 60,4.5 74,4.5 C88,4.5 92,8 104,8 C118,8 122,5 136,5 C150,5 154,8.5 166,8.5 C178,8.5 184,10 190,11 C194,11.6 197,12 200,12 Z'/><path fill='%23ffffff' d='M0,11 C6,11 8,6 16,5.5 C26,5 30,7.5 40,6.8 C52,6 56,2 70,2 C84,2 88,5.6 100,5.6 C114,5.6 118,2.6 132,2.6 C146,2.6 150,6.4 162,6.4 C174,6.4 180,8.5 186,9.4 C192,10.2 196,11 200,11 Z'/></svg>") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(40, 70, 110, 0.25));
+  transform: none;
+}
+.ny27-site [data-ny-snowbtn][data-ny-btn]:hover::before {
+  transform: none;
+}
+/* clear icicles under the main button; the second button stays clean */
+.ny27-site [data-ny-snowbtn][data-ny-btn]::after,
+.ny27-site [data-ny-snowbtn][data-ny-btn]:hover::after {
+  content: none;
+  animation: none;
+}
+.ny27-site [data-ny-snowbtn][data-ny-btn='ice']::after,
+.ny27-site [data-ny-snowbtn][data-ny-btn='ice']:hover::after {
+  content: '';
+  position: absolute;
+  inset: auto 16px auto 16px;
+  top: calc(100% - 1px);
+  height: 9px;
+  border-radius: 0;
+  opacity: 1;
+  z-index: 2;
+  pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 9'><defs><linearGradient id='c' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23ffffff' stop-opacity='.95'/><stop offset='1' stop-color='%23cfe6f6' stop-opacity='.8'/></linearGradient></defs><g fill='url(%23c)' stroke='%2390bfe0' stroke-width='.5' stroke-linejoin='round'><path d='M3,0 L5,6.5 L7,0 Z'/><path d='M14,0 L15.2,3.6 L16.4,0 Z'/><path d='M25,0 L27.2,8.6 L29.4,0 Z'/><path d='M39,0 L40,3 L41,0 Z'/><path d='M49,0 L51,6 L53,0 Z'/><path d='M61,0 L62.3,4.2 L63.6,0 Z'/></g></svg>") 0 0 / 72px 9px repeat-x;
+  filter: drop-shadow(0 1px 1px rgba(14, 90, 150, 0.2));
+  transform-origin: top;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ny27-site [data-ny-snowbtn][data-ny-btn='ice']:hover::after {
+  transform: scaleY(1.25);
+}
+.ny27-site [data-ny-btn]:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny27-site [data-ny-btn] {
+    transition: none !important;
+  }
+}
+
+/* =====================================================================
+   OPENING OF THE WEBSITE: a red lacquered gift box tied with white satin
+   (CinematicIntro.tsx). Doors slide open onto the homepage.
+   ===================================================================== */
+.gift-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  cursor: pointer;
+  overflow: hidden;
+  --rw: clamp(38px, 4.6vw, 62px);
+  animation: gift-in 0.45s ease both;
+}
+@keyframes gift-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.gift-door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.1%;
+  overflow: hidden;
+  transition: transform 1.25s cubic-bezier(0.77, 0, 0.18, 1) 0.35s;
+  --pattern: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'><g fill='none' stroke='%23ffffff' stroke-opacity='.05' stroke-width='1.1' stroke-linecap='round'><path d='M35 20v30M22 27.5l26 15M22 42.5l26-15M35 24l-3-3M35 24l3-3M35 46l-3 3M35 46l3 3'/><path d='M105 90v30M92 97.5l26 15M92 112.5l26-15M105 94l-3-3M105 94l3-3M105 116l-3 3M105 116l3 3'/></g></svg>");
+}
+.gift-door--l {
+  left: 0;
+  background:
+    radial-gradient(90% 70% at 100% 45%, rgba(255, 255, 255, 0.13), transparent 60%),
+    var(--pattern) 0 0 / 140px 140px,
+    linear-gradient(160deg, #c5153b 0%, #9e0e29 48%, #6a0a1c 100%);
+  box-shadow: inset -22px 0 34px -22px rgba(0, 0, 0, 0.55);
+}
+.gift-door--r {
+  right: 0;
+  background:
+    radial-gradient(90% 70% at 0% 45%, rgba(255, 255, 255, 0.1), transparent 60%),
+    var(--pattern) 70px 70px / 140px 140px,
+    linear-gradient(200deg, #c5153b 0%, #9e0e29 48%, #6a0a1c 100%);
+  box-shadow: inset 22px 0 34px -22px rgba(0, 0, 0, 0.55);
+}
+.gift-intro.is-open .gift-door--l { transform: translateX(-101%); }
+.gift-intro.is-open .gift-door--r { transform: translateX(101%); }
+
+/* white satin band across the box (no bow); each door carries its half */
+.gift-ribbon-h {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: var(--rw);
+  margin-top: calc(var(--rw) / -2);
+  background: linear-gradient(180deg, #dedede 0%, #ffffff 24%, #ffffff 56%, #f2f2f2 80%, #d6d6d6 100%);
+  box-shadow: 0 8px 16px -8px rgba(40, 0, 10, 0.55), 0 -6px 14px -8px rgba(40, 0, 10, 0.35);
+  transform: scaleX(0);
+  animation: gift-ribbon 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+}
+.gift-ribbon-h::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 5px;
+  bottom: 5px;
+  border-top: 1px dashed rgba(110, 110, 110, 0.3);
+  border-bottom: 1px dashed rgba(110, 110, 110, 0.3);
+}
+.gift-door--l .gift-ribbon-h { transform-origin: left center; }
+.gift-door--r .gift-ribbon-h { transform-origin: right center; }
+@keyframes gift-ribbon {
+  to { transform: scaleX(1); }
+}
+
+/* snow and a light passing over the lacquer */
+.gift-snow {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+.gift-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.13) 50%, transparent 58%) 0 0 / 260% 100% no-repeat;
+  animation: gift-sheen 2.2s cubic-bezier(0.4, 0, 0.2, 1) 1.1s both;
+}
+@keyframes gift-sheen {
+  from { background-position: 120% 0; }
+  to { background-position: -20% 0; }
+}
+.gift-intro.is-open :is(.gift-snow, .gift-sheen) {
+  opacity: 0;
+}
+
+/* logo above the ribbon; event and offer below it */
+.gift-copy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 24px;
+  text-align: center;
+  color: #fff;
+  transition: opacity 0.3s ease, transform 0.4s ease;
+}
+.gift-copy--top { bottom: calc(50% + var(--rw) / 2 + clamp(26px, 3.4vw, 48px)); }
+.gift-copy--bottom { top: calc(50% + var(--rw) / 2 + clamp(26px, 3.4vw, 48px)); }
+.gift-logo {
+  width: clamp(170px, 18vw, 260px);
+  aspect-ratio: 2 / 1;
+  background: #fff;
+  -webkit-mask: url('/images/nay/Artboard%202.png') center / contain no-repeat;
+  mask: url('/images/nay/Artboard%202.png') center / contain no-repeat;
+  animation: gift-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both;
+}
+.gift-house {
+  margin-top: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+  animation: gift-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both;
+}
+.gift-event {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.38em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
+  animation: gift-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.95s both;
+}
+.gift-offer {
+  margin-top: 10px;
+  font-size: clamp(36px, 5.2vw, 74px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-shadow: 0 10px 30px rgba(40, 0, 10, 0.35);
+  animation: gift-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) 1.05s both;
+}
+.gift-line {
+  margin-top: 16px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  animation: gift-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) 1.2s both;
+}
+.gift-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 28px;
+  z-index: 3;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  animation: gift-up 0.8s ease 1.6s both;
+  transition: opacity 0.3s ease;
+}
+@keyframes gift-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.gift-intro.is-open :is(.gift-copy, .gift-hint) {
+  opacity: 0 !important;
+}
+@media (max-width: 640px) {
+  .gift-event { letter-spacing: 0.3em; }
+  .gift-line { letter-spacing: 0.12em; font-size: 9.5px; }
+}
+/* Arabic: no wide letter-spacing on Arabic letters */
+[dir='rtl'] :is(.gift-house, .gift-event, .gift-line, .gift-hint) {
+  letter-spacing: 0;
+  font-size: 12px;
+}
+
+/* =====================================================================
+   EVENT PAGE (/noel): the hero is wrapped like a gift. Lacquered paper with a faint
+   snowflake print, a white satin ribbon down the left side, a second one across
+   under the event name and dates.
+   ===================================================================== */
+[data-ny-giftbox] {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'><g fill='none' stroke='%23ffffff' stroke-opacity='.06' stroke-width='1.1' stroke-linecap='round'><path d='M35 20v30M22 27.5l26 15M22 42.5l26-15M35 24l-3-3M35 24l3-3M35 46l-3 3M35 46l3 3'/><path d='M105 90v30M92 97.5l26 15M92 112.5l26-15M105 94l-3-3M105 94l3-3M105 116l-3 3M105 116l3 3'/></g></svg>");
+  background-size: 140px 140px;
+}
+
+/* ribbon across, edge to edge (the hero clips it) */
+.gift-h-ribbon {
+  position: relative;
+  height: 24px;
+  margin-top: 24px;
+}
+.gift-h-ribbon-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -100vw;
+  right: -100vw;
+  background: linear-gradient(180deg, #dedede 0%, #ffffff 24%, #ffffff 56%, #f2f2f2 80%, #d6d6d6 100%);
+  box-shadow: 0 8px 16px -8px rgba(60, 0, 15, 0.55), 0 -6px 14px -8px rgba(60, 0, 15, 0.35);
+  transform-origin: left center;
+  animation: gift-ribbon-x 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+[dir='rtl'] .gift-h-ribbon-band {
+  transform-origin: right center;
+}
+.gift-h-ribbon-band::before,
+.gift-v-ribbon::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.gift-h-ribbon-band::before {
+  inset: 4px 0;
+  border-top: 1px dashed rgba(110, 110, 110, 0.28);
+  border-bottom: 1px dashed rgba(110, 110, 110, 0.28);
+}
+
+@keyframes gift-ribbon-x {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+@keyframes gift-ribbon-down {
+  from { transform: scaleY(0); }
+  to { transform: none; }
+}
+@media (min-width: 640px) {
+  .gift-h-ribbon {
+    height: 28px;
+    margin-top: 28px;
+  }
+}
+
+/* ribbon down the left side: wide screens, where the content has room beside it */
+.gift-v-ribbon {
+  display: none;
+}
+@media (min-width: 1280px) {
+  .gift-h-ribbon {
+    height: 32px;
+    margin-top: 30px;
+  }
+  .gift-v-ribbon {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    inset-inline-start: 44px;
+    width: 32px;
+    pointer-events: none;
+    background: linear-gradient(90deg, #dedede 0%, #ffffff 24%, #ffffff 56%, #f2f2f2 80%, #d6d6d6 100%);
+    box-shadow: 8px 0 16px -8px rgba(60, 0, 15, 0.55), -8px 0 16px -8px rgba(60, 0, 15, 0.55);
+    transform-origin: top center;
+    animation: gift-ribbon-down 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+  }
+  .gift-v-ribbon::before {
+    inset: 0 4px;
+    border-left: 1px dashed rgba(110, 110, 110, 0.28);
+    border-right: 1px dashed rgba(110, 110, 110, 0.28);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gift-h-ribbon-band,
+  .gift-v-ribbon {
+    animation: none;
+  }
+}
+
+/* =====================================================================
+   LA ROUE DES FÊTES: its own page (/roue-des-fetes)
+   ===================================================================== */
+.wheel-card {
+  box-shadow: 0 40px 80px -30px rgba(20, 0, 6, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+/* status of a spin in the list */
+.wheel-status {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.wheel-status--active {
+  background: #ecfdf5;
+  color: #047857;
+}
+.wheel-status--used {
+  background: #fff1f3;
+  color: #a50f2b;
+}
+.wheel-status--expired {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+
+/* =====================================================================
+   LA ROUE DES FÊTES: the conditions of every prize, and the levels
+   ===================================================================== */
+.wheel-ladder-card {
+  border-radius: 24px;
+  background: #fff;
+  border: 1px solid #efe7e1;
+  padding: 22px;
+  box-shadow: 0 24px 60px -42px rgba(181, 18, 47, 0.55);
+}
+@media (min-width: 640px) {
+  .wheel-ladder-card {
+    padding: 30px;
+  }
+}
+.wheel-ladder-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: #b5122f;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transition: background-color 0.2s ease;
+}
+.wheel-ladder-cta:hover {
+  background: #8a0b22;
+}
+
+/* the levels: a vertical track on phones, a horizontal one from lg */
+.wheel-ladder {
+  display: grid;
+  gap: 0;
+}
+.wheel-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+  padding-bottom: 18px;
+}
+.wheel-step::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 26px;
+  bottom: 0;
+  width: 2px;
+  background: #f1ebe5;
+}
+.wheel-step:last-child::before {
+  display: none;
+}
+.wheel-step--ok::before {
+  background: #b5122f;
+}
+.wheel-step-dot {
+  position: relative;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 2px solid #e5ddd5;
+  color: #fff;
+}
+.wheel-step--ok .wheel-step-dot {
+  background: #b5122f;
+  border-color: #b5122f;
+}
+.wheel-step--next .wheel-step-dot {
+  border-color: #b5122f;
+  box-shadow: 0 0 0 4px rgba(181, 18, 47, 0.12);
+}
+.wheel-step-min {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.35;
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+}
+.wheel-step-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: #f6f1ec;
+  color: #6b6058;
+}
+.wheel-step--ok .wheel-step-chip {
+  background: #fff1f3;
+  color: #a50f2b;
+}
+.wheel-step-state {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+.wheel-step--ok .wheel-step-state {
+  color: #15803d;
+}
+.wheel-step--next .wheel-step-state {
+  color: #b5122f;
+}
+@media (min-width: 1024px) {
+  .wheel-ladder {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .wheel-step {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding-bottom: 0;
+    padding-inline-end: 10px;
+  }
+  .wheel-step::before {
+    inset-inline-start: 26px;
+    inset-inline-end: 0;
+    top: 12px;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+  }
+  .wheel-step-chip {
+    white-space: normal;
+  }
+}
+
+/* segmented filters */
+.wheel-seg {
+  display: inline-flex;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #efe7df;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.wheel-seg::-webkit-scrollbar {
+  display: none;
+}
+.wheel-seg button {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: #64748b;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.wheel-seg button:hover {
+  color: #111827;
+}
+.wheel-seg button[aria-pressed='true'] {
+  background: #a50f2b;
+  color: #fff;
+}
+
+/* one row per prize */
+.wheel-rule {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 18px;
+  padding: 14px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #efe7df;
+  transition: box-shadow 0.25s ease;
+}
+@media (min-width: 640px) {
+  .wheel-rule {
+    grid-template-columns: 88px minmax(0, 1fr) 190px;
+    padding: 14px 20px 14px 14px;
+  }
+  [dir='rtl'] .wheel-rule {
+    padding: 14px 14px 14px 20px;
+  }
+}
+.wheel-rule--ok {
+  box-shadow: inset 0 0 0 1.5px rgba(4, 120, 87, 0.35);
+}
+.wheel-rule-value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 76px;
+  border-radius: 16px;
+  background: #fff1f3;
+  color: #a50f2b;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-align: center;
+}
+@media (min-width: 640px) {
+  .wheel-rule-value {
+    height: 80px;
+    font-size: 25px;
+  }
+}
+.wheel-rule-value small {
+  margin-top: 4px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+.wheel-rule-value--text {
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.wheel-rule--ok .wheel-rule-value {
+  background: linear-gradient(160deg, #d3183f, #a50f2b 60%, #7e0a20);
+  color: #fff;
+}
+.wheel-rule-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: #f1ebe5;
+  overflow: hidden;
+}
+.wheel-rule-bar > span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d3183f, #a50f2b);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wheel-rule--ok .wheel-rule-bar > span,
+.wheel-rule-bar--ok > span {
+  background: #059669;
+}
+.wheel-rule-side {
+  grid-column: 2;
+}
+@media (min-width: 640px) {
+  .wheel-rule-side {
+    grid-column: auto;
+    text-align: end;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wheel-rule-bar > span {
+    transition: none;
+  }
+}
+
+/* =====================================================================
+   HOMEPAGE OFFERS: a sale coupon in the snow
+   (snow on the top edge, a frosted window, the bottle standing in a snow
+   drift, a paper sale tag on a string, a torn perforation)
+   ===================================================================== */
+.noel-coupon {
+  filter: drop-shadow(0 22px 26px rgba(40, 0, 10, 0.38)) drop-shadow(0 2px 3px rgba(40, 0, 10, 0.18));
+}
+/* snow resting on the top edge */
+.noel-coupon-snow {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: -10px;
+  height: 18px;
+  z-index: 3;
+  pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 18' preserveAspectRatio='none'><path fill='%23d7e6f2' d='M0,18 V11 C10,11 14,6 26,6 C40,6 44,10 58,10 C72,10 78,3 96,3 C114,3 118,9 134,9 C150,9 156,5 172,5 C190,5 194,1.5 214,1.5 C232,1.5 238,8 254,8 C270,8 276,5 288,5 C294,5 298,7 300,9 V18 Z'/><path fill='%23ffffff' d='M0,16 V10 C10,10 14,4.6 26,4.6 C40,4.6 44,8.6 58,8.6 C72,8.6 78,1.6 96,1.6 C114,1.6 118,7.6 134,7.6 C150,7.6 156,3.6 172,3.6 C190,3.6 194,0.4 214,0.4 C232,0.4 238,6.6 254,6.6 C270,6.6 276,3.6 288,3.6 C294,3.6 298,5.6 300,7.6 V16 C292,16 290,17.4 284,17.4 C278,17.4 276,15.6 268,15.6 L60,15.6 C52,15.6 50,17.6 44,17.6 C38,17.6 36,15.6 28,15.6 Z'/></svg>") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 2px rgba(60, 90, 130, 0.22));
+}
+/* frosted window: cold light, frost gathering in the corners */
+.noel-coupon-stage {
+  background:
+    radial-gradient(60% 55% at 0% 0%, rgba(255, 255, 255, 0.95), transparent 70%),
+    radial-gradient(60% 55% at 100% 0%, rgba(255, 255, 255, 0.9), transparent 70%),
+    radial-gradient(75% 70% at 50% 42%, #ffffff 0%, #f1f7fc 62%, #dfeaf4 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), inset 0 -26px 36px -30px rgba(70, 120, 170, 0.35);
+}
+/* the snow drift the bottle stands in */
+.noel-coupon-drift {
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  bottom: -1px;
+  height: 24%;
+  pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 60' preserveAspectRatio='none'><path fill='%23e3eef7' d='M0,60 V30 C30,22 52,14 84,16 C112,18 126,30 152,29 C182,28 196,12 228,12 C256,12 276,22 300,26 V60 Z'/><path fill='%23ffffff' d='M0,60 V38 C34,30 60,24 92,26 C122,28 134,38 158,37 C186,36 204,22 234,22 C260,22 280,32 300,35 V60 Z'/></svg>") center bottom / 100% 100% no-repeat;
+}
+/* paper sale tag on a string, hanging from the snow */
+.noel-pricetag {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 12px;
+  z-index: 2;
+  pointer-events: none;
+  transform: rotate(-7deg);
+  transform-origin: 9px 0;
+  filter: drop-shadow(0 4px 5px rgba(80, 0, 20, 0.35));
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.noel-pricetag::before {
+  /* the string, from the snow down to the punched hole */
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: -14px;
+  width: 1.5px;
+  height: 27px;
+  background: linear-gradient(#ffffff, #e9d9c4);
+  border-radius: 1px;
+}
+.noel-pricetag-paper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 27px;
+  padding: 0 10px 0 21px;
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 45%),
+    linear-gradient(180deg, #cc1a3e, #9e0f28);
+  clip-path: polygon(11px 0, 100% 0, 100% 100%, 11px 100%, 0 50%);
+}
+.noel-pricetag-paper::before {
+  /* punched hole with a white eyelet */
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: #f4f8fb;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.55);
+}
+.noel-coupon:hover .noel-pricetag {
+  transform: rotate(3deg);
+}
+[dir='rtl'] .noel-pricetag {
+  transform: rotate(7deg);
+  transform-origin: calc(100% - 9px) 0;
+}
+[dir='rtl'] .noel-pricetag::before {
+  left: auto;
+  right: 9px;
+}
+[dir='rtl'] .noel-pricetag-paper {
+  padding: 0 21px 0 10px;
+  clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 0 100%);
+}
+[dir='rtl'] .noel-pricetag-paper::before {
+  left: auto;
+  right: 7px;
+}
+[dir='rtl'] .noel-coupon:hover .noel-pricetag {
+  transform: rotate(-3deg);
+}
+/* torn perforation between window and stub */
+.noel-coupon-perf {
+  position: absolute;
+  top: -1px;
+  left: 14px;
+  right: 14px;
+  height: 2px;
+  background: radial-gradient(circle, #dbe3ea 1.1px, transparent 1.6px) 0 50% / 7px 2px repeat-x;
+}
+@media (prefers-reduced-motion: reduce) {
+  .noel-pricetag {
+    transition: none;
+  }
+}
+
+/* =====================================================================
+   GIFT BUTTONS (add to bag during the event): wrapped like a present,
+   a satin ribbon across one end, snow resting on top
+   ===================================================================== */
+.ny27-site .ny-gift {
+  /* the ribbon sits at the end of the button: right in French and English, left in Arabic */
+  --gift-side: right;
+  --gift-paper: linear-gradient(180deg, #cf1c40 0%, #a50f2b 58%, #8a0b22 100%);
+  position: relative;
+  overflow: visible;
+  color: #fff !important;
+  border: 0 !important;
+  background-color: #a50f2b !important;
+  background-image:
+    repeating-linear-gradient(180deg, rgba(110, 110, 110, 0.42) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(180deg, rgba(110, 110, 110, 0.42) 0 2px, transparent 2px 4px),
+    linear-gradient(90deg, #dedede 0%, #ffffff 24%, #ffffff 56%, #f2f2f2 80%, #d6d6d6 100%),
+    linear-gradient(90deg, transparent, rgba(60, 0, 15, 0.5) 30%, rgba(60, 0, 15, 0.5) 70%, transparent),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 48%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><g fill='none' stroke='%23ffffff' stroke-opacity='.13' stroke-width='1' stroke-linecap='round'><path d='M14 7v12M8.8 10l10.4 6M8.8 16l10.4-6'/><path d='M42 37v12M36.8 40l10.4 6M36.8 46l10.4-6'/></g></svg>"),
+    var(--gift-paper) !important;
+  background-size: 1px 100%, 1px 100%, 14px 100%, 24px 100%, 100% 100%, 56px 56px, 100% 100% !important;
+  background-position:
+    var(--gift-side) 15px center,
+    var(--gift-side) 22px center,
+    var(--gift-side) 12px center,
+    var(--gift-side) 7px center,
+    0 0,
+    0 0,
+    0 0 !important;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat, no-repeat !important;
+  box-shadow: inset 0 -1px 0 rgba(60, 0, 15, 0.35), 0 10px 20px -12px rgba(120, 8, 30, 0.9) !important;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, filter 0.25s ease;
+}
+.ny27-site[dir='rtl'] .ny-gift {
+  --gift-side: left;
+}
+/* full-width card buttons: keep the label clear of the ribbon */
+.ny27-site .ny-gift:not(.noel-addbtn) {
+  padding-inline-end: 30px !important;
+}
+.ny27-site .ny-gift:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: inset 0 -1px 0 rgba(60, 0, 15, 0.35), 0 14px 24px -12px rgba(120, 8, 30, 0.95) !important;
+}
+.ny27-site .ny-gift:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+/* snow on top (replaces the icicles and the frost ring of the other event buttons) */
+.ny27-site [data-ny-snowbtn].ny-gift::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: -6px;
+  height: 9px;
+  z-index: 2;
+  pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'><path fill='%23d5e4f1' d='M0,12 C8,12 10,8.5 18,8 C30,7.5 34,10 44,9 C56,8 60,4.5 74,4.5 C88,4.5 92,8 104,8 C118,8 122,5 136,5 C150,5 154,8.5 166,8.5 C178,8.5 184,10 190,11 C194,11.6 197,12 200,12 Z'/><path fill='%23ffffff' d='M0,11 C6,11 8,6 16,5.5 C26,5 30,7.5 40,6.8 C52,6 56,2 70,2 C84,2 88,5.6 100,5.6 C114,5.6 118,2.6 132,2.6 C146,2.6 150,6.4 162,6.4 C174,6.4 180,8.5 186,9.4 C192,10.2 196,11 200,11 Z'/></svg>") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(40, 70, 110, 0.25));
+  transform: none;
+}
+.ny27-site [data-ny-snowbtn].ny-gift:hover::before {
+  transform: none;
+}
+.ny27-site [data-ny-snowbtn].ny-gift.rounded-full {
+  box-shadow: inset 0 -1px 0 rgba(60, 0, 15, 0.35), 0 10px 20px -12px rgba(120, 8, 30, 0.9) !important;
+}
+.ny27-site .ny-gift .noel-addbtn-icon,
+.ny27-site .ny-gift svg {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ny27-site .ny-gift:hover .noel-addbtn-icon,
+.ny27-site .ny-gift:hover > svg {
+  transform: rotate(-12deg) scale(1.08);
+}
+/* added: the present turns green, ribbon stays */
+.ny27-site .ny-gift[data-ny-gift='added'] {
+  --gift-paper: linear-gradient(180deg, #16a34a, #047857);
+  background-color: #047857 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny27-site .ny-gift,
+  .ny27-site .ny-gift svg,
+  .ny27-site .ny-gift .noel-addbtn-icon {
+    transition: none;
+  }
+}
+
+/* =====================================================================
+   FOOTER: the holiday coupon at the top of the footer (FooterFetes.tsx)
+   ===================================================================== */
+.ny-footcoupon {
+  position: relative;
+  filter: drop-shadow(0 28px 40px rgba(10, 0, 3, 0.5));
+}
+.ny-footcoupon-snow {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: -12px;
+  height: 22px;
+  z-index: 2;
+  pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 22' preserveAspectRatio='none'><path fill='%23d7e6f2' d='M0,22 V13 C20,13 26,7 48,7 C72,7 80,12 104,12 C130,12 140,4 170,4 C200,4 206,11 232,11 C258,11 268,6 294,6 C324,6 330,2 362,2 C392,2 402,10 428,10 C454,10 462,6 488,6 C516,6 522,11 548,11 C572,11 582,8 600,9 V22 Z'/><path fill='%23ffffff' d='M0,21 V12 C20,12 26,5.6 48,5.6 C72,5.6 80,10.6 104,10.6 C130,10.6 140,2.6 170,2.6 C200,2.6 206,9.6 232,9.6 C258,9.6 268,4.6 294,4.6 C324,4.6 330,0.6 362,0.6 C392,0.6 402,8.6 428,8.6 C454,8.6 462,4.6 488,4.6 C516,4.6 522,9.6 548,9.6 C572,9.6 582,6.6 600,7.6 V21 Z'/></svg>") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 2px rgba(60, 90, 130, 0.2));
+}
+.ny-footcoupon-body {
+  border-radius: 26px;
+  overflow: hidden;
+}
+.ny-footcoupon-main {
+  position: relative;
+  background:
+    radial-gradient(70% 90% at 100% 0%, #f4f8fc, transparent 70%),
+    #ffffff;
+}
+.ny-footcoupon-stub {
+  position: relative;
+  color: #fff;
+  background:
+    radial-gradient(90% 80% at 100% 0%, rgba(255, 255, 255, 0.14), transparent 60%),
+    linear-gradient(160deg, #c8173c 0%, #a50f2b 50%, #6d0819 100%);
+}
+/* phones: the perforation runs across, notched at both ends */
+.ny-footcoupon-main {
+  -webkit-mask: radial-gradient(circle 12px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 12px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 12px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 12px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+.ny-footcoupon-stub {
+  -webkit-mask: radial-gradient(circle 12px at 0 0, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 12px at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 12px at 0 0, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 12px at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+.ny-footcoupon-stub::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 2px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 1.2px, transparent 1.7px) 0 50% / 9px 2px repeat-x;
+}
+/* desktop: the perforation runs down, notched top and bottom */
+@media (min-width: 1024px) {
+  .ny-footcoupon-main {
+    -webkit-mask: radial-gradient(circle 14px at 100% 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 14px at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+    mask: radial-gradient(circle 14px at 100% 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 14px at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  }
+  .ny-footcoupon-stub {
+    -webkit-mask: radial-gradient(circle 14px at 0 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 14px at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+    mask: radial-gradient(circle 14px at 0 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 14px at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  }
+  .ny-footcoupon-stub::before {
+    top: 20px;
+    bottom: 20px;
+    left: 0;
+    right: auto;
+    width: 2px;
+    height: auto;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 1.2px, transparent 1.7px) 50% 0 / 2px 9px repeat-y;
+  }
+  [dir='rtl'] .ny-footcoupon-main {
+    -webkit-mask: radial-gradient(circle 14px at 0 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 14px at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+    mask: radial-gradient(circle 14px at 0 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 14px at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  }
+  [dir='rtl'] .ny-footcoupon-stub {
+    -webkit-mask: radial-gradient(circle 14px at 100% 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 14px at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+    mask: radial-gradient(circle 14px at 100% 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 14px at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  }
+  [dir='rtl'] .ny-footcoupon-stub::before {
+    left: auto;
+    right: 0;
+  }
+}
+.ny-footcoupon-cell {
+  min-width: 58px;
+  padding: 10px 8px 9px;
+  border-radius: 14px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+@media (min-width: 640px) {
+  .ny-footcoupon-cell {
+    min-width: 70px;
+  }
+}
+
+/* footer trust tiles in season: white icon discs, a touch of frost on top */
+.ny27-site footer[data-ny-footer] [class*='bg-[#0284c7]/10'] {
+  background: #ffffff !important;
+  color: #a50f2b !important;
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.6);
+}
+.ny27-site footer[data-ny-footer] [class*='bg-white/80'] {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* =====================================================================
+   ORDER CONFIRMED during the event (OrderGiftReveal.tsx): a gift falls into the
+   snow, its satin ribbons untie, the lid flies off and the ticket rises out.
+   The stage is 320 x 560; everything below is measured from its bottom edge,
+   the opening of the box is 190px up.
+   ===================================================================== */
+.ny-reveal {
+  background:
+    radial-gradient(60% 50% at 50% 42%, rgba(207, 28, 64, 0.85) 0%, transparent 70%),
+    radial-gradient(120% 90% at 50% 40%, #8a0b22 0%, #4a0612 55%, #22020a 100%);
+}
+.ny-reveal-stage {
+  width: 320px;
+  height: 560px;
+}
+@media (max-height: 640px) {
+  .ny-reveal-stage { transform: scale(0.86); }
+}
+@media (max-height: 560px) {
+  .ny-reveal-stage { transform: scale(0.74); }
+}
+/* the snow the box lands in, running to the bottom of the screen */
+.ny-reveal-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(50% - 280px + 64px);
+  min-height: 70px;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 40' preserveAspectRatio='none'><path fill='%23dbe8f3' d='M0,40 V18 C40,10 80,6 130,9 C180,12 200,22 250,21 C310,20 330,6 390,6 C450,6 480,16 530,17 C560,18 585,14 600,12 V40 Z'/><path fill='%23ffffff' d='M0,40 V24 C40,16 84,12 134,15 C184,18 204,27 254,26 C314,25 334,12 394,12 C454,12 484,22 534,23 C564,24 586,20 600,18 V40 Z'/></svg>") top / 100% 40px no-repeat,
+    linear-gradient(180deg, #ffffff, #e6eff7) 0 39px / 100% 100% no-repeat;
+}
+@media (max-height: 640px) {
+  .ny-reveal-ground { height: calc(50% - 241px + 56px); }
+}
+@media (max-height: 560px) {
+  .ny-reveal-ground { height: calc(50% - 207px + 48px); }
+}
+.ny-reveal-glow {
+  position: absolute;
+  left: 50%;
+  bottom: 190px;
+  width: 380px;
+  height: 380px;
+  margin-left: -190px;
+  margin-bottom: -190px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 236, 240, 0.55) 28%, rgba(255, 255, 255, 0) 66%);
+}
+/* the box: lid 46px on a 150px body, 210px wide, standing 40px up */
+.ny-reveal-box {
+  position: absolute;
+  left: 50%;
+  bottom: 40px;
+  width: 210px;
+  height: 196px;
+  margin-left: -105px;
+  z-index: 2;
+}
+.ny-reveal-body,
+.ny-reveal-lid {
+  position: absolute;
+  overflow: hidden;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='70' height='70' viewBox='0 0 70 70'><g fill='none' stroke='%23ffffff' stroke-opacity='.12' stroke-width='1.1' stroke-linecap='round'><path d='M17 9v16M10 13l14 8M10 21l14-8'/><path d='M52 44v16M45 48l14 8M45 56l14-8'/></g></svg>") 0 0 / 70px 70px,
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 40%),
+    linear-gradient(160deg, #d21d43 0%, #b5122f 50%, #8a0b22 100%);
+}
+.ny-reveal-body {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 150px;
+  border-radius: 6px 6px 10px 10px;
+  box-shadow: inset 0 -14px 24px -14px rgba(40, 0, 10, 0.6), 0 26px 40px -20px rgba(20, 0, 6, 0.8);
+}
+.ny-reveal-lid {
+  left: -9px;
+  right: -9px;
+  top: 0;
+  height: 48px;
+  z-index: 2;
+  border-radius: 8px;
+  box-shadow: 0 10px 14px -8px rgba(40, 0, 10, 0.7), inset 0 2px 0 rgba(255, 255, 255, 0.18);
+}
+/* white satin ribbons with stitched edges, as on the event page */
+.ny-reveal-rib {
+  position: absolute;
+  display: block;
+}
+.ny-reveal-rib::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.ny-reveal-rib--v {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 30px;
+  margin-left: -15px;
+  z-index: 2;
+  background: linear-gradient(90deg, #dedede 0%, #ffffff 24%, #ffffff 56%, #f2f2f2 80%, #d6d6d6 100%);
+  box-shadow: 6px 0 12px -6px rgba(60, 0, 15, 0.6), -6px 0 12px -6px rgba(60, 0, 15, 0.6);
+}
+.ny-reveal-rib--v::before {
+  inset: 0 4px;
+  border-left: 1px dashed rgba(110, 110, 110, 0.3);
+  border-right: 1px dashed rgba(110, 110, 110, 0.3);
+}
+.ny-reveal-rib--h {
+  top: 50%;
+  height: 26px;
+  margin-top: -13px;
+  z-index: 1;
+  background: linear-gradient(180deg, #dedede 0%, #ffffff 24%, #ffffff 56%, #f2f2f2 80%, #d6d6d6 100%);
+  box-shadow: 0 6px 12px -6px rgba(60, 0, 15, 0.6), 0 -6px 12px -6px rgba(60, 0, 15, 0.45);
+}
+.ny-reveal-rib--hl { left: 0; right: 50%; }
+.ny-reveal-rib--hr { left: 50%; right: 0; }
+.ny-reveal-rib--h::before {
+  inset: 4px 0;
+  border-top: 1px dashed rgba(110, 110, 110, 0.3);
+  border-bottom: 1px dashed rgba(110, 110, 110, 0.3);
+}
+/* snow kicked up where the box lands */
+.ny-reveal-puff {
+  position: absolute;
+  left: -40px;
+  right: -40px;
+  bottom: -18px;
+  height: 44px;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+}
+/* snow bursting out of the opening */
+.ny-reveal-burst {
+  position: absolute;
+  left: 50%;
+  bottom: 196px;
+  width: 0;
+  height: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.ny-reveal-flake {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+}
+.ny-reveal-flake--crystal {
+  background: none;
+  box-shadow: none;
+  color: #ffffff;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.6));
+}
+/* the ticket rises out of the opening: hidden below it until it comes out */
+.ny-reveal-slot {
+  position: absolute;
+  left: -60px;
+  right: -60px;
+  top: -260px;
+  bottom: 190px;
+  z-index: 3;
+  overflow: hidden;
+}
+.ny-reveal-slot.is-free {
+  overflow: visible;
+}
+.ny-reveal-card {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 296px;
+  margin-left: -148px;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 30px 40px rgba(10, 0, 3, 0.55));
+}
+.ny-reveal-top {
+  position: relative;
+  border-radius: 22px 22px 0 0;
+  background:
+    radial-gradient(80% 60% at 50% 0%, #f2f7fc, transparent 70%),
+    #ffffff;
+  -webkit-mask: radial-gradient(circle 12px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 12px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 12px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 12px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+.ny-reveal-stub {
+  position: relative;
+  border-radius: 0 0 22px 22px;
+  background:
+    radial-gradient(90% 80% at 100% 0%, rgba(255, 255, 255, 0.14), transparent 60%),
+    linear-gradient(160deg, #c8173c 0%, #a50f2b 50%, #6d0819 100%);
+  -webkit-mask: radial-gradient(circle 12px at 0 0, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 12px at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 12px at 0 0, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 12px at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+.ny-reveal-stub::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 2px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 1.2px, transparent 1.7px) 0 50% / 9px 2px repeat-x;
+}
+
+/* =====================================================================
+   LA ROUE DES FÊTES: prizes to win, event tracker, prize board,
+   account pitch, perfumes to use the code on, FAQ
+   ===================================================================== */
+/* a coupon edge: two half-circle notches cut in the sides */
+.wheel-jackpot {
+  -webkit-mask:
+    radial-gradient(circle at 0 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle at 0 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
+}
+.wheel-jackpot {
+  --notch: 5px;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #ffffff, #f6efe9);
+  color: #a50f2b;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* where the event stands: one bar per day */
+.wheel-track {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+}
+.wheel-track-seg {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.wheel-track-seg.is-past { background: #ffffff; }
+.wheel-track-seg.is-today { background: #7dd3fc; box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.25); }
+
+/* light outline buttons on the red stage */
+.wheel-ghost {
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.34);
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+.wheel-ghost:hover { background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6); }
+.wheel-ghost:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+/* account pitch: red velvet side, white list */
+.wheel-why { box-shadow: 0 30px 60px -36px rgba(74, 6, 20, 0.55), 0 0 0 1px #efe7df; }
+.wheel-why-side {
+  background:
+    radial-gradient(80% 90% at 0% 0%, rgba(255, 255, 255, 0.12), transparent 60%),
+    radial-gradient(120% 95% at 50% 0%, #8a0b22 0%, #5c0617 60%, #2a030c 100%);
+}
+
+/* perfumes: a swipe row on phones */
+.wheel-picks { scrollbar-width: none; }
+.wheel-picks::-webkit-scrollbar { display: none; }
+.wheel-pick { transition: box-shadow 0.3s ease, transform 0.3s ease; }
+.wheel-pick:hover { box-shadow: 0 24px 40px -28px rgba(17, 24, 39, 0.35); transform: translateY(-2px); }
+
+/* FAQ */
+.wheel-faq summary::-webkit-details-marker { display: none; }
+.wheel-faq[open] { box-shadow: 0 16px 30px -24px rgba(17, 24, 39, 0.3); }
+.wheel-faq summary:focus-visible { outline: 2px solid #a50f2b; outline-offset: 2px; border-radius: 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-pick,
+  .wheel-pick:hover { transition: none; transform: none; }
+}
+
+/* =====================================================================
+   LA ROUE DES FÊTES: prize tickets, totals dashboard, advent calendar
+   ===================================================================== */
+/* prize ticket: value on the left, a stub with a mini wheel on the right,
+   cut by a perforation with a notch at each end */
+.wheel-ticket {
+  --stub: 68px;
+  --cut: calc(100% - var(--stub));
+  --dial-on: #a50f2b;
+  --dial-off: #f6dde3;
+  --dial-ring: rgba(165, 15, 43, 0.18);
+  --perf: rgba(165, 15, 43, 0.3);
+  position: relative;
+  display: flex;
+  min-height: 150px;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #111827;
+  box-shadow: inset 0 0 0 1px #efe7df;
+  -webkit-mask:
+    radial-gradient(circle at var(--cut) 0, #0000 10px, #000 10.5px),
+    radial-gradient(circle at var(--cut) 100%, #0000 10px, #000 10.5px);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle at var(--cut) 0, #0000 10px, #000 10.5px),
+    radial-gradient(circle at var(--cut) 100%, #0000 10px, #000 10.5px);
+  mask-composite: intersect;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[dir='rtl'] .wheel-ticket { --cut: var(--stub); }
+.wheel-ticket:hover { transform: translateY(-3px); }
+.wheel-ticket-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+}
+.wheel-ticket-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #94a3b8;
+}
+.wheel-ticket-value {
+  font-size: clamp(32px, 3vw, 42px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  color: #a50f2b;
+}
+.wheel-ticket-value.is-words { font-size: clamp(24px, 2.2vw, 30px); line-height: 1; }
+.wheel-ticket-stub {
+  position: relative;
+  flex-shrink: 0;
+  width: var(--stub);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff5f7;
+}
+/* the perforation: a column of small dots */
+.wheel-ticket-stub::before {
+  content: '';
+  position: absolute;
+  inset-block: 14px;
+  inset-inline-start: -1px;
+  width: 2px;
+  background: radial-gradient(circle, var(--perf) 1px, transparent 1.4px) 0 0 / 2px 8px repeat-y;
+}
+.wheel-ticket--fixed .wheel-ticket-stub { background: #eef7fd; }
+/* the mini wheel: 11 slices, the prize's own one lit */
+.wheel-ticket-dial {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 4px var(--dial-ring), 0 8px 14px -8px rgba(74, 6, 20, 0.5);
+}
+.wheel-ticket-dial::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.9) 0 0.9deg, transparent 0.9deg 32.7273deg);
+}
+.wheel-ticket-dial::after {
+  content: '';
+  position: absolute;
+  inset: 36%;
+  border-radius: inherit;
+  background: #ffffff;
+  box-shadow: 0 0 0 1.5px var(--dial-on);
+}
+/* the three biggest prizes: red velvet */
+.wheel-ticket--top {
+  --dial-on: #ffffff;
+  --dial-off: rgba(255, 255, 255, 0.22);
+  --dial-ring: rgba(255, 255, 255, 0.3);
+  --perf: rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+  box-shadow: none;
+  background:
+    radial-gradient(90% 120% at 0% 0%, rgba(255, 255, 255, 0.14), transparent 60%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 140 140'><g fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='1.1' stroke-linecap='round'><path d='M35 20v30M22 27.5l26 15M22 42.5l26-15M35 24l-3-3M35 24l3-3M35 46l-3 3M35 46l3 3'/><path d='M105 90v30M92 97.5l26 15M92 112.5l26-15M105 94l-3-3M105 94l3-3M105 116l-3 3M105 116l3 3'/></g></svg>") 0 0 / 120px 120px,
+    linear-gradient(160deg, #b3122f 0%, #8a0b22 55%, #5c0617 100%);
+}
+.wheel-ticket--top .wheel-ticket-kind { color: rgba(255, 255, 255, 0.72); }
+.wheel-ticket--top .wheel-ticket-value { color: #ffffff; }
+.wheel-ticket--top .wheel-ticket-stub { background: rgba(20, 0, 6, 0.22); }
+.wheel-ticket--top .wheel-ticket-dial { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.95), 0 0 0 4px var(--dial-ring), 0 10px 18px -8px rgba(0, 0, 0, 0.6); }
+.wheel-ticket--top .wheel-ticket-dial::after { background: #8a0b22; }
+.wheel-ticket--hero { --stub: 116px; min-height: 196px; }
+.wheel-ticket--hero .wheel-ticket-main { padding: 24px 28px; }
+.wheel-ticket--hero .wheel-ticket-value { font-size: clamp(56px, 6.4vw, 92px); }
+.wheel-ticket--hero .wheel-ticket-dial { width: 68px; height: 68px; }
+@media (max-width: 519px) {
+  .wheel-ticket { --stub: 72px; min-height: 128px; }
+  .wheel-ticket--hero { --stub: 96px; min-height: 170px; }
+}
+
+/* totals: one red velvet dashboard */
+.wheel-dash {
+  background:
+    radial-gradient(70% 120% at 0% 0%, rgba(255, 255, 255, 0.12), transparent 60%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 140 140'><g fill='none' stroke='%23ffffff' stroke-opacity='.06' stroke-width='1.1' stroke-linecap='round'><path d='M35 20v30M22 27.5l26 15M22 42.5l26-15M35 24l-3-3M35 24l3-3M35 46l-3 3M35 46l3 3'/><path d='M105 90v30M92 97.5l26 15M92 112.5l26-15M105 94l-3-3M105 94l3-3M105 116l-3 3M105 116l3 3'/></g></svg>") 0 0 / 120px 120px,
+    radial-gradient(120% 140% at 50% 0%, #8a0b22 0%, #5c0617 60%, #2a030c 100%);
+  box-shadow: 0 34px 60px -38px rgba(74, 6, 20, 0.8);
+}
+.wheel-dash-stats { border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.wheel-dash-stats > div + div { border-inline-start: 1px solid rgba(255, 255, 255, 0.14); }
+.wheel-dash-stats > div:last-child { background: rgba(255, 255, 255, 0.07); }
+@media (min-width: 768px) {
+  .wheel-dash-stats { border-top: 0; border-inline-start: 1px solid rgba(255, 255, 255, 0.14); }
+}
+.wheel-ring {
+  width: 108px;
+  height: 108px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(#ffffff var(--p, 0%), rgba(255, 255, 255, 0.16) 0);
+}
+.wheel-ring-inner {
+  width: 92px;
+  height: 92px;
+  border-radius: 9999px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 35% 30%, #7a0a1f, #4a0614);
+}
+
+/* advent calendar: one tile per day */
+.wheel-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 116px;
+  padding: 12px 14px 13px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px #efe7df;
+  text-align: start;
+}
+.wheel-day-head { display: flex; flex-direction: column; }
+.wheel-day-week {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+.wheel-day-num {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #111827;
+}
+.wheel-day-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+.wheel-day-prize {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+/* a closed day: cream with the faint snowflake print */
+.wheel-day--soon {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 140 140'><g fill='none' stroke='%23a50f2b' stroke-opacity='.07' stroke-width='1.3' stroke-linecap='round'><path d='M35 20v30M22 27.5l26 15M22 42.5l26-15M35 24l-3-3M35 24l3-3M35 46l-3 3M35 46l3 3'/><path d='M105 90v30M92 97.5l26 15M92 112.5l26-15M105 94l-3-3M105 94l3-3M105 116l-3 3M105 116l3 3'/></g></svg>") 0 0 / 90px 90px,
+    #fbf8f5;
+}
+/* today: white, red frame, red band on top */
+.wheel-day--today {
+  box-shadow: inset 0 0 0 2px #a50f2b, 0 18px 30px -20px rgba(165, 15, 43, 0.6);
+}
+.wheel-day--today::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 5px;
+  background: #a50f2b;
+}
+.wheel-day--today :is(.wheel-day-num, .wheel-day-label) { color: #a50f2b; }
+/* played: red velvet, the prize is the hero */
+.wheel-day--spun {
+  background:
+    radial-gradient(90% 90% at 100% 0%, rgba(255, 255, 255, 0.16), transparent 60%),
+    linear-gradient(160deg, #c8143a 0%, #a50f2b 55%, #7e0a20 100%);
+  box-shadow: 0 16px 28px -18px rgba(165, 15, 43, 0.85);
+}
+.wheel-day--spun .wheel-day-week { color: rgba(255, 255, 255, 0.7); }
+.wheel-day--spun .wheel-day-num { color: #ffffff; }
+/* missed: soft hatch */
+.wheel-day--missed {
+  background: repeating-linear-gradient(135deg, #f4efeb 0 7px, #efe8e2 7px 14px);
+  box-shadow: none;
+}
+.wheel-day--missed :is(.wheel-day-num, .wheel-day-label) { color: #b9b1aa; }
+
+/* calendar legend */
+.wheel-legend { width: 12px; height: 12px; border-radius: 4px; }
+.wheel-legend--spun { background: #a50f2b; }
+.wheel-legend--today { background: #ffffff; box-shadow: inset 0 0 0 2px #a50f2b; }
+.wheel-legend--soon { background: #fbf8f5; box-shadow: inset 0 0 0 1px #e5dcd3; }
+.wheel-legend--missed { background: repeating-linear-gradient(135deg, #f1ebe6 0 3px, #e3dbd4 3px 6px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-ticket,
+  .wheel-ticket:hover { transition: none; transform: none; }
+}
+
+/* event page, before the offers: shop by category, red velvet tiles */
+.noel-shopcat {
+  background:
+    radial-gradient(90% 110% at 100% 0%, rgba(255, 255, 255, 0.16), transparent 60%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 140 140'><g fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='1.1' stroke-linecap='round'><path d='M35 20v30M22 27.5l26 15M22 42.5l26-15M35 24l-3-3M35 24l3-3M35 46l-3 3M35 46l3 3'/><path d='M105 90v30M92 97.5l26 15M92 112.5l26-15M105 94l-3-3M105 94l3-3M105 116l-3 3M105 116l3 3'/></g></svg>") 0 0 / 120px 120px,
+    linear-gradient(160deg, #c8143a 0%, #a50f2b 55%, #7e0a20 100%);
+  box-shadow: 0 22px 40px -28px rgba(165, 15, 43, 0.9);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+.noel-shopcat:hover { transform: translateY(-3px); box-shadow: 0 28px 48px -28px rgba(165, 15, 43, 1); }
+.noel-shopcat:focus-visible { outline: 3px solid #0ea5e9; outline-offset: 3px; }
+.noel-shopcat:nth-child(2n) {
+  background:
+    radial-gradient(90% 110% at 100% 0%, rgba(255, 255, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #7e0a20 0%, #5c0617 60%, #2a030c 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .noel-shopcat, .noel-shopcat:hover { transition: none; transform: none; }
+}

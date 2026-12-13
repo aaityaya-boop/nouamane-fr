@@ -339,6 +339,7 @@ export default function AdminHeader() {
     if (path.startsWith('/admin/ads')) return 'Meta Ads & Dépenses';
     if (path.startsWith('/admin/marketing')) return 'Marketing & Rétention';
     if (path.startsWith('/admin/landing-pages')) return 'Landing Pages';
+    if (path.startsWith('/admin/fetes')) return 'Les Fêtes NAY';
     if (path.startsWith('/admin/promos')) return 'Codes Promo & Offres';
     if (path.startsWith('/admin/affiliates')) return 'Ambassadeurs & Affiliés';
     if (path.startsWith('/admin/seo')) return 'Référencement SEO';

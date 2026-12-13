@@ -10,7 +10,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { X, Plus, Minus, Trash2, ArrowRight, ShieldCheck, ShoppingBag, Tag, Lock } from 'lucide-react';
+import { X, Plus, Minus, Trash2, ArrowRight, ShieldCheck, ShoppingBag, Tag, Lock, Gift, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCart, calculatePromoDiscount } from '@/context/CartContext';
 import Image from 'next/image';
@@ -28,6 +28,9 @@ export default function CartDrawer() {
     updateQuantity,
     getSubtotal,
     shippingFee,
+    freeShippingThreshold,
+    promoCancelsFreeShipping,
+    campaign,
     appliedPromo,
     appliedDeal,
     dealDiscount,
@@ -77,7 +80,14 @@ export default function CartDrawer() {
   const viewFullCartText =
     (dict.cartDrawer as Record<string, string>).viewFullCart || 'Voir le panier détaillé';
 
-  const isFreeShippingUnlocked = subtotal >= 800;
+  const isFreeShippingUnlocked = cart.length > 0 && shippingFee === 0;
+  // a code in force replaces the free-shipping threshold (see CartContext)
+  const promoShipping = promoCancelsFreeShipping && !isFreeShippingUnlocked;
+  const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
+  const freeShippingPct = Math.min(Math.round((subtotal / freeShippingThreshold) * 100), 100);
+  const isEn = locale === 'en';
+  const nyTier = totalItemsCount >= 3 ? 3 : totalItemsCount >= 2 || isFreeShippingUnlocked ? 2 : 1;
+  const nyProgressPct = totalItemsCount >= 3 ? 100 : totalItemsCount >= 2 ? 68 : Math.min(48, Math.max(22, Math.round((subtotal / freeShippingThreshold) * 52)));
 
   return (
     <AnimatePresence>
@@ -150,36 +160,161 @@ export default function CartDrawer() {
               </div>
             ) : (
               <>
-                {/* Free Shipping Progress Indicator */}
-                <div className="px-5 sm:px-6 py-3.5 border-b border-[#EFECE4] bg-[#fafaf7] shrink-0">
-                  <div className="flex justify-between items-center gap-2 mb-2 text-[12px]">
-                    <span
-                      className={`font-semibold leading-snug truncate ${
-                        isFreeShippingUnlocked ? 'text-emerald-700' : 'text-[#111827]'
-                      }`}
-                    >
-                      {isFreeShippingUnlocked
-                        ? dict.cartDrawer.freeShippingUnlocked
-                        : dict.cartDrawer.freeShippingRemaining.replace(
-                            '{amount}',
-                            formatMAD(800 - subtotal)
-                          )}
-                    </span>
-                    <span className="text-[11px] text-[#0284c7] font-bold tabular-nums shrink-0 whitespace-nowrap">
-                      {Math.min(Math.round((subtotal / 800) * 100), 100)}%
-                    </span>
+                {/* Privilege & Free Shipping Progress Indicator */}
+                {campaign.enabled ? (
+                  <div className="px-5 sm:px-6 py-3.5 border-b border-[#EAE4D8] bg-[#FAF9F6] shrink-0 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                      <span className="font-bold text-[#070B14] flex items-center gap-1.5 truncate">
+                        <Gift size={13} className="text-[#0EA5E9] shrink-0" />
+                        <span className="truncate">
+                          {totalItemsCount >= 3
+                            ? isRTL
+                              ? `تم فتح امتياز الثلاثي (−${campaign.trioDiscountPercent}% + علبة فاخرة)`
+                              : isEn
+                              ? `Trio Privilege unlocked (−${campaign.trioDiscountPercent}% + Prestige Box)`
+                              : `Privilège Trio débloqué (−${campaign.trioDiscountPercent}% + Coffret Prestige)`
+                            : totalItemsCount >= 2
+                            ? isRTL
+                              ? `تم فتح الثنائي (−${campaign.duoDiscountPercent}% + توصيل مجاني + 5 مل)`
+                              : isEn
+                              ? `Duo unlocked (−${campaign.duoDiscountPercent}% + Free Shipping + 5ml)`
+                              : `Duo débloqué (−${campaign.duoDiscountPercent}% + Livraison offerte + 5ml)`
+                            : isRTL
+                            ? `أضف عطراً واحداً لفتح −${campaign.duoDiscountPercent}% والتوصيل المجاني`
+                            : isEn
+                            ? `Add 1 bottle for −${campaign.duoDiscountPercent}%, Free Shipping & 5ml gift`
+                            : `Ajoutez 1 flacon pour −${campaign.duoDiscountPercent}%, livraison offerte & 5ml`}
+                        </span>
+                      </span>
+                      <span className="text-[10.5px] font-bold text-[#0284C7] tabular-nums shrink-0 whitespace-nowrap">
+                        {totalItemsCount >= 3 ? '3/3' : totalItemsCount >= 2 ? '2/3' : '1/3'}
+                      </span>
+                    </div>
+
+                    {/* 3-Tier Bar */}
+                    <div className="w-full bg-[#E6E0D5] h-1.5 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full transition-all duration-500 ease-out rounded-full ${
+                          totalItemsCount >= 2
+                            ? 'bg-gradient-to-r from-[#0EA5E9] to-[#0284C7]'
+                            : 'bg-gradient-to-r from-[#C9B79C] to-[#0EA5E9]'
+                        }`}
+                        style={{ width: `${nyProgressPct}%` }}
+                      />
+                    </div>
+
+                    {/* 3 Milestones Row */}
+                    <div className="grid grid-cols-3 gap-1.5 pt-0.5 text-[10px]">
+                      <div className="flex items-center gap-1 font-semibold text-[#070B14]">
+                        <span className="w-3.5 h-3.5 rounded-full bg-[#070B14] text-white inline-flex items-center justify-center shrink-0">
+                          <Check size={9} strokeWidth={3} />
+                        </span>
+                        <span className="truncate">
+                          {isRTL ? 'كيس هدية' : isEn ? 'Gift Pouch' : 'Pochette'}
+                        </span>
+                      </div>
+                      <div
+                        className={`flex items-center gap-1 font-semibold ${
+                          nyTier >= 2 ? 'text-[#0284C7]' : 'text-[#64748B]'
+                        }`}
+                      >
+                        <span
+                          className={`w-3.5 h-3.5 rounded-full inline-flex items-center justify-center shrink-0 ${
+                            nyTier >= 2
+                              ? 'bg-[#0EA5E9] text-white'
+                              : 'border border-[#CBD5E1] bg-white text-transparent'
+                          }`}
+                        >
+                          <Check size={9} strokeWidth={3} />
+                        </span>
+                        <span className="truncate">
+                          {isRTL
+                            ? `−${campaign.duoDiscountPercent}% + 0 د.م`
+                            : isEn
+                            ? `−${campaign.duoDiscountPercent}% + Free`
+                            : `−${campaign.duoDiscountPercent}% + 0 DH`}
+                        </span>
+                      </div>
+                      <div
+                        className={`flex items-center gap-1 font-semibold ${
+                          nyTier >= 3 ? 'text-[#0284C7]' : 'text-[#64748B]'
+                        }`}
+                      >
+                        <span
+                          className={`w-3.5 h-3.5 rounded-full inline-flex items-center justify-center shrink-0 ${
+                            nyTier >= 3
+                              ? 'bg-[#0EA5E9] text-white'
+                              : 'border border-[#CBD5E1] bg-white text-transparent'
+                          }`}
+                        >
+                          <Check size={9} strokeWidth={3} />
+                        </span>
+                        <span className="truncate">
+                          {isRTL
+                            ? `−${campaign.trioDiscountPercent}% + علبة`
+                            : isEn
+                            ? `−${campaign.trioDiscountPercent}% + Box`
+                            : `−${campaign.trioDiscountPercent}% + Coffret`}
+                        </span>
+                      </div>
+                    </div>
+
+                    {totalItemsCount === 1 && (
+                      <Link
+                        href={`/${locale}#duo-builder`}
+                        onClick={() => setIsOpen(false)}
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#070B14] text-white text-[11px] font-semibold hover:bg-[#0F172A] transition-colors"
+                      >
+                        <span className="truncate">
+                          {isRTL
+                            ? 'أكمل ثنائي رأس السنة ووفر 35 د.م توصيل'
+                            : isEn
+                            ? 'Complete your New Year Duo (save 35 MAD shipping)'
+                            : 'Compléter un Duo Réveillon (−35 MAD livraison)'}
+                        </span>
+                        <ArrowRight size={13} className="text-[#38BDF8] shrink-0 rtl:rotate-180" />
+                      </Link>
+                    )}
                   </div>
-                  <div className="w-full bg-[#E8E5DC] h-1.5 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full transition-all duration-500 ease-out rounded-full ${
-                        isFreeShippingUnlocked
-                          ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
-                          : 'bg-gradient-to-r from-[#38bdf8] to-[#0284c7]'
-                      }`}
-                      style={{ width: `${Math.min((subtotal / 800) * 100, 100)}%` }}
-                    />
+                ) : (
+                  <div className="px-5 sm:px-6 py-3.5 border-b border-[#EFECE4] bg-[#fafaf7] shrink-0">
+                    <div className="flex justify-between items-center gap-2 mb-2 text-[12px]">
+                      <span
+                        className={`font-semibold leading-snug truncate ${
+                          isFreeShippingUnlocked ? 'text-emerald-700' : 'text-[#111827]'
+                        }`}
+                      >
+                        {promoShipping
+                          ? isRTL
+                            ? `رمز ترويجي مطبّق: التوصيل ${formatMAD(shippingFee)}`
+                            : isEn
+                            ? `Promo code applied: shipping ${formatMAD(shippingFee)}`
+                            : `Code promo appliqué : livraison ${formatMAD(shippingFee)}`
+                          : isFreeShippingUnlocked
+                          ? dict.cartDrawer.freeShippingUnlocked
+                          : dict.cartDrawer.freeShippingRemaining.replace(
+                              '{amount}',
+                              formatMAD(remainingForFreeShipping)
+                            )}
+                      </span>
+                      {!promoShipping && (
+                        <span className="text-[11px] text-[#0284c7] font-bold tabular-nums shrink-0 whitespace-nowrap">
+                          {freeShippingPct}%
+                        </span>
+                      )}
+                    </div>
+                    <div className={`w-full bg-[#E8E5DC] h-1.5 rounded-full overflow-hidden ${promoShipping ? 'hidden' : ''}`}>
+                      <div
+                        className={`h-full transition-all duration-500 ease-out rounded-full ${
+                          isFreeShippingUnlocked
+                            ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
+                            : 'bg-gradient-to-r from-[#38bdf8] to-[#0284c7]'
+                        }`}
+                        style={{ width: `${freeShippingPct}%` }}
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Items List */}
                 <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-3 divide-y divide-[#F0ECE3]">
@@ -350,6 +485,7 @@ export default function CartDrawer() {
                   <Link
                     href={`/${locale}/checkout`}
                     onClick={() => setIsOpen(false)}
+                    data-ny-snowbtn
                     className="w-full h-12 px-4 bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] hover:from-[#0284c7] hover:to-[#0369a1] text-white text-[13.5px] font-bold rounded-xl inline-flex items-center justify-center gap-2 shadow-lg shadow-sky-500/20 active:scale-[0.99] transition whitespace-nowrap"
                   >
                     <Lock size={14} className="shrink-0 opacity-90" />

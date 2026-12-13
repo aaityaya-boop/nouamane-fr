@@ -64,6 +64,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/testeurs/women', freq: 'daily', priority: 0.9 },
     { path: '/testeurs/unisex', freq: 'daily', priority: 0.9 },
     { path: '/coffrets', freq: 'weekly', priority: 0.85 },
+    { path: '/noel', freq: 'daily', priority: 0.9 },
     { path: '/decouverte', freq: 'weekly', priority: 0.85 },
     { path: '/blog', freq: 'daily', priority: 0.9 },
     { path: '/scent-match', freq: 'weekly', priority: 0.9 },

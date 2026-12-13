@@ -2,6 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { useSeason } from './new-year/seasonalStore';
+import FooterFetes from './new-year/FooterFetes';
 import { usePathname } from 'next/navigation';
 import { useDictionary } from '@/context/DictionaryContext';
 import { 
@@ -18,8 +21,11 @@ import {
   Lock
 } from 'lucide-react';
 
+const WinterAmbience = dynamic(() => import('./new-year/WinterAmbience'), { ssr: false });
+
 export default function Footer() {
   const dict = useDictionary();
+  const season = useSeason();
   const pathname = usePathname();
   const locale = pathname?.split('/')[1] || 'fr';
   const isAr = locale === 'ar';
@@ -49,8 +55,12 @@ export default function Footer() {
   const whatsappUrl = config.whatsappUrl || 'https://api.whatsapp.com/send?phone=212663380011';
 
   return (
-    <footer className="bg-gradient-to-b from-[#FCFBF9] via-[#FAF8F5] to-[#F4F0E8] border-t border-[#E8E2D5] text-[#111827] overflow-hidden pb-28 sm:pb-32 lg:pb-16 pt-10 sm:pt-16">
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10">
+    <footer data-ny-footer className="relative bg-gradient-to-b from-[#FCFBF9] via-[#FAF8F5] to-[#F4F0E8] border-t border-[#E8E2D5] text-[#111827] overflow-hidden pb-28 sm:pb-32 lg:pb-16 pt-10 sm:pt-16">
+      {/* Les Fêtes NAY: snow falling in the footer (the winter-night colours are in newyear.css) */}
+      {season.active && <WinterAmbience mode="contained" tone="dark" density={0.7} layer="back" />}
+      <div className="relative z-[1] max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10">
+        {/* Les Fêtes NAY: the holiday coupon (only during the event) */}
+        <FooterFetes locale={locale} />
 
         {/* ========================================================
             1. TOP REASSURANCE STRIP (4 TRUST PILLARS)

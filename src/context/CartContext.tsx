@@ -10,7 +10,13 @@ import React, {
 import Cookies from 'js-cookie';
 import { isProductInStock } from '@/lib/products';
 import { getTrueProductCapacity } from '@/lib/perfumeCapacity';
+import { EVENT_CODE_BLOCKED_MESSAGE } from '@/lib/noelEventTypes';
 import { trackTikTokAddToCart } from '@/lib/tiktok-pixel';
+import { evaluateDeals } from '@/lib/dealEngine';
+import {
+  DEFAULT_NEW_YEAR_CAMPAIGN,
+  type NewYearCampaignConfig,
+} from '@/lib/campaignTypes';
 
 export type CartItem = {
   id: number;
@@ -35,6 +41,14 @@ export type AppliedPromo = {
   description?: string | null;
 };
 
+/** How much (MAD) the cart still needs to reach the code's minimum; 0 when it qualifies. */
+export function promoMissingAmount(cart: CartItem[], appliedPromo: AppliedPromo | null): number {
+  const min = Number(appliedPromo?.minOrderAmount || 0);
+  if (!min) return 0;
+  const sub = (cart || []).reduce((sum, item) => sum + item.price * item.quantity, 0);
+  return sub >= min ? 0 : Math.ceil(min - sub);
+}
+
 export function calculatePromoDiscount(cart: CartItem[], appliedPromo: AppliedPromo | null): number {
   if (!appliedPromo || !cart || cart.length === 0) return 0;
 
@@ -43,6 +57,8 @@ export function calculatePromoDiscount(cart: CartItem[], appliedPromo: AppliedPr
   if (appliedPromo.minQuantity && appliedPromo.minQuantity > 0 && totalQuantity < appliedPromo.minQuantity) {
     return 0;
   }
+  // Minimum cart amount (e.g. a wheel prize valid from 300 MAD): no discount below it.
+  if (promoMissingAmount(cart, appliedPromo) > 0) return 0;
 
   let eligibleSubtotal = 0;
   if (
@@ -112,95 +128,9 @@ export function evaluateActiveDeals(
   cart: CartItem[],
   deals: ActiveDeal[]
 ): { bestDeal: ActiveDeal | null; dealDiscount: number; freeShippingUnlocked: boolean; freeGift?: string | null } {
-  if (!cart || cart.length === 0 || !deals || deals.length === 0) {
-    return { bestDeal: null, dealDiscount: 0, freeShippingUnlocked: false, freeGift: null };
-  }
-
-  let highestDiscount = 0;
-  let chosenDeal: ActiveDeal | null = null;
-  let freeShipping = false;
-  let gift: string | null = null;
-
-  for (const deal of deals) {
-    // Only automatic deals apply automatically without the client entering a promo code
-    if (!deal.isAutomatic) continue;
-
-    // Flatten qualifying units
-    const units: { id: number; price: number }[] = [];
-    cart.forEach((item) => {
-      const isEligible =
-        deal.applicableScope === 'ALL' ||
-        (deal.applicableScope === 'SPECIFIC_PRODUCTS' &&
-          Array.isArray(deal.productIds) &&
-          deal.productIds.includes(Number(item.id))) ||
-        (deal.applicableScope === 'CATEGORIES' &&
-          Array.isArray(deal.productIds) &&
-          deal.productIds.includes(Number(item.id)));
-
-      if (isEligible) {
-        for (let i = 0; i < item.quantity; i++) {
-          units.push({ id: item.id, price: item.price });
-        }
-      }
-    });
-
-    if (units.length === 0) continue;
-
-    // Sort cheapest first
-    units.sort((a, b) => a.price - b.price);
-
-    let currentDiscount = 0;
-
-    if (deal.dealType === 'BUY_X_GET_Y_FREE') {
-      const groupSize = deal.buyQuantity + deal.getQuantity;
-      if (groupSize > 0 && deal.getQuantity > 0) {
-        const freeUnitsCount = Math.floor(units.length / groupSize) * deal.getQuantity;
-        if (freeUnitsCount > 0) {
-          const freeUnits = units.slice(0, freeUnitsCount);
-          currentDiscount = freeUnits.reduce((sum, u) => sum + u.price * (deal.discountPercent / 100), 0);
-        }
-      } else if (deal.getQuantity === 0 && units.length >= deal.buyQuantity) {
-        // Gift-only deal (e.g. buy 2 get free gift)
-        if (deal.freeGiftName) gift = deal.freeGiftName;
-      }
-    } else if (deal.dealType === 'SECOND_AT_DISCOUNT') {
-      const pairsCount = Math.floor(units.length / 2);
-      if (pairsCount > 0) {
-        const discountedUnits = units.slice(0, pairsCount);
-        currentDiscount = discountedUnits.reduce((sum, u) => sum + u.price * (deal.discountPercent / 100), 0);
-      }
-    } else if (deal.dealType === 'BUNDLE_FIXED_PRICE' && deal.bundlePrice) {
-      const bundlesCount = Math.floor(units.length / deal.buyQuantity);
-      if (bundlesCount > 0) {
-        const bundleUnitsCount = bundlesCount * deal.buyQuantity;
-        const bundleUnits = units.slice(units.length - bundleUnitsCount);
-        const originalBundleSum = bundleUnits.reduce((sum, u) => sum + u.price, 0);
-        const targetBundleSum = deal.bundlePrice * bundlesCount;
-        if (originalBundleSum > targetBundleSum) {
-          currentDiscount = originalBundleSum - targetBundleSum;
-        }
-      }
-    } else if (deal.dealType === 'PERCENTAGE_DISCOUNT' || deal.dealType === 'TIERED_QUANTITY') {
-      if (units.length >= deal.buyQuantity) {
-        const totalEligibleSum = units.reduce((sum, u) => sum + u.price, 0);
-        currentDiscount = totalEligibleSum * (deal.discountPercent / 100);
-      }
-    }
-
-    if (currentDiscount > highestDiscount || (!chosenDeal && (deal.freeGiftName || deal.freeShipping))) {
-      highestDiscount = currentDiscount;
-      chosenDeal = deal;
-      if (deal.freeShipping) freeShipping = true;
-      if (deal.freeGiftName) gift = deal.freeGiftName;
-    }
-  }
-
-  return {
-    bestDeal: chosenDeal,
-    dealDiscount: Math.round(highestDiscount * 100) / 100,
-    freeShippingUnlocked: freeShipping,
-    freeGift: gift,
-  };
+  // Delegates to the shared engine (same rules as the server in /api/orders):
+  // no discount, free shipping or gift unless the CURRENT cart meets the deal minimum.
+  return evaluateDeals(cart, deals);
 }
 
 type AddInput = {
@@ -226,7 +156,20 @@ type CartContextType = {
   getSubtotal: () => number;
   getItemCount: () => number;
   shippingFee: number;
+  freeShippingThreshold: number;
+  /** A code is in force: the free-shipping threshold no longer applies (the code replaces it). */
+  promoCancelsFreeShipping: boolean;
+  campaign: NewYearCampaignConfig;
+  /** The code in force. Null while a product at its Fêtes price is in the cart (codes do not combine). */
   appliedPromo: AppliedPromo | null;
+  /** A code the customer applied that is on hold because of a Fêtes-price product in the cart. */
+  heldPromo: AppliedPromo | null;
+  /** Why the code is on hold (empty when none). */
+  heldPromoReason: string;
+  /** Is this product sold at its Fêtes price right now? */
+  isEventPromoProduct: (id: number) => boolean;
+  /** At least one product at its Fêtes price is in the cart. */
+  cartHasEventPromo: boolean;
   applyPromo: (promo: AppliedPromo) => void;
   removePromo: () => void;
   activeDeals: ActiveDeal[];
@@ -252,8 +195,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [shippingFee, setShippingFee] = useState(35);
   const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
+  const [eventPromoIds, setEventPromoIds] = useState<number[]>([]);
   const [activeDeals, setActiveDeals] = useState<ActiveDeal[]>([]);
   const [selectedFreeGift, setSelectedFreeGift] = useState<FreeGiftSelection | null>(null);
+  const [campaign, setCampaign] = useState<NewYearCampaignConfig>(DEFAULT_NEW_YEAR_CAMPAIGN);
 
   useEffect(() => {
     // Migration: Read from localStorage first, then fallback to Cookies.
@@ -311,6 +256,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     
     setIsLoaded(true);
 
+    // Products at their Fêtes price (they do not combine with promo codes). Empty outside the event.
+    fetch('/api/noel-event/promo-products')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.ids)) setEventPromoIds(data.ids.map(Number));
+      })
+      .catch(() => {});
+
     // Fetch shipping fee
     fetch('/api/settings')
       .then(res => res.json())
@@ -320,6 +273,51 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }
       })
       .catch(console.error);
+
+    // Refresh saved cart prices from the server (prices can change, e.g. Fêtes NAY 20 → 31 Dec),
+    // so the cart always shows what the order will actually charge. Landing-page offers keep their price.
+    try {
+      const stored = JSON.parse(saved || '[]');
+      const refreshable = Array.isArray(stored) ? stored.filter((i: CartItem) => !String(i?.sku || '').startsWith('LP-')) : [];
+      if (refreshable.length) {
+        fetch('/api/cart/prices', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items: refreshable.map((i: CartItem) => ({ id: i.id, size: getTrueProductCapacity(i.name, i.slug, i.size) })) }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            const list: Array<{ id: number; size: string; price: number }> = data?.prices || [];
+            if (!list.length) return;
+            const key = (id: number, size: string) => `${id}::${size}`;
+            const fresh = new Map(list.map((p) => [key(p.id, p.size), p.price]));
+            setCart((prev) => {
+              let changed = false;
+              const next = prev.map((item) => {
+                if (String(item.sku || '').startsWith('LP-')) return item;
+                const price = fresh.get(key(item.id, item.size));
+                if (typeof price === 'number' && price > 0 && price !== item.price) {
+                  changed = true;
+                  return { ...item, price };
+                }
+                return item;
+              });
+              return changed ? next : prev;
+            });
+          })
+          .catch(() => {});
+      }
+    } catch {}
+
+    // Fetch campaign config
+    fetch('/api/campaign')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.enabled === 'boolean') {
+          setCampaign({ ...DEFAULT_NEW_YEAR_CAMPAIGN, ...data });
+        }
+      })
+      .catch(() => {});
 
     // Fetch active deals
     fetch('/api/deals/active')
@@ -520,13 +518,50 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   // Evaluate automatic deals for the current cart
   // 🔒 When a promo code is active, DO NOT cumulate deals or free offers: give ONLY the promo code bonus!
-  const hasPromo = Boolean(appliedPromo);
+  // 🔒 Rule of the Maison: a product at its Fêtes price does not combine with any code (wheel codes
+  // included). The code stays saved but is put on hold while such a product is in the cart.
+  const isEventPromoProduct = (id: number) => eventPromoIds.includes(Number(id));
+  const cartHasEventPromo = cart.some((item) => eventPromoIds.includes(Number(item.id)));
+  const activePromo = cartHasEventPromo ? null : appliedPromo;
+  const heldPromo = cartHasEventPromo ? appliedPromo : null;
+
+  const hasPromo = Boolean(activePromo);
   const { bestDeal, dealDiscount, freeShippingUnlocked, freeGift } = hasPromo
     ? { bestDeal: null, dealDiscount: 0, freeShippingUnlocked: false, freeGift: null }
     : evaluateActiveDeals(cart, activeDeals);
 
   // Available tester gifts from active deal
   const availableTesterGifts = hasPromo ? [] : (bestDeal?.availableGifts || []);
+
+  const freeShippingThreshold = campaign.enabled ? campaign.freeShippingThreshold : 800;
+  const currentSubtotal = getSubtotal();
+  // A "livraison offerte" code (e.g. won on La roue des Fêtes) removes the shipping fee.
+  // A code in force replaces the free-shipping threshold: with a code the customer pays the
+  // shipping fee, unless the code itself is a "livraison offerte" one (same rule as /api/orders).
+  const promoQty = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const promoInForce =
+    Boolean(activePromo) &&
+    promoMissingAmount(cart, activePromo) === 0 &&
+    !(activePromo?.minQuantity && activePromo.minQuantity > 0 && promoQty < activePromo.minQuantity);
+  const promoFreeShipping = promoInForce && activePromo?.type === 'free_shipping';
+  const promoCancelsFreeShipping = promoInForce && !promoFreeShipping;
+  const effectiveShippingFee =
+    cart.length > 0 &&
+    (freeShippingUnlocked || promoFreeShipping || (!promoCancelsFreeShipping && currentSubtotal >= freeShippingThreshold))
+      ? 0
+      : shippingFee;
+
+  // 🔒 Anti-abuse: when the cart no longer qualifies for a gift (e.g. items removed),
+  // drop the stored gift selection immediately so it can never reach checkout.
+  const giftStillQualifies = !hasPromo && Boolean(freeGift);
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!giftStillQualifies && selectedFreeGift) {
+      setSelectedFreeGift(null);
+      Cookies.remove('nouamaneFreeGift', { path: '/' });
+      Cookies.remove('nouamaneFreeGift');
+    }
+  }, [giftStillQualifies, selectedFreeGift, isLoaded]);
 
   return (
     <CartContext.Provider
@@ -538,8 +573,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
         clearCart,
         getSubtotal,
         getItemCount,
-        shippingFee: (freeShippingUnlocked || getSubtotal() >= 800) ? 0 : shippingFee,
-        appliedPromo,
+        shippingFee: effectiveShippingFee,
+        freeShippingThreshold,
+        promoCancelsFreeShipping,
+        campaign,
+        appliedPromo: activePromo,
+        heldPromo,
+        heldPromoReason: heldPromo ? EVENT_CODE_BLOCKED_MESSAGE : '',
+        isEventPromoProduct,
+        cartHasEventPromo,
         applyPromo,
         removePromo,
         activeDeals,

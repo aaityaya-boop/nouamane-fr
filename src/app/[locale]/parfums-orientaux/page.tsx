@@ -185,7 +185,7 @@ export default async function ParfumsOrientauxPage({
 
       <Header />
 
-      <section className="relative pt-32 pb-12 lg:pt-48 lg:pb-16">
+      <section data-ny-pagehero className="relative pt-32 pb-12 lg:pt-48 lg:pb-16">
         <div className="max-w-[1400px] mx-auto px-6 lg:px-10 text-center relative z-10 flex flex-col items-center">
           <span className="text-[10px] font-bold tracking-[0.4em] uppercase text-[#0ea5e9] mb-4 flex items-center gap-1.5">
             <Award size={14} /> Collection Haute Parfumerie Orientale

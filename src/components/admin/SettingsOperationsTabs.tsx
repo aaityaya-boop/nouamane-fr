@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   RefreshCw,
@@ -23,7 +23,14 @@ import {
   ArrowUpRight,
   SearchCheck,
   Loader2,
+  Gift,
+  Power,
+  Save,
 } from 'lucide-react';
+import {
+  DEFAULT_NEW_YEAR_CAMPAIGN,
+  type NewYearCampaignConfig,
+} from '@/lib/campaignTypes';
 
 export interface SettingsOperationalTelemetry {
   totalProducts: number;
@@ -64,6 +71,54 @@ export function OperationsToolsTab({ telemetry: initialTelemetry, onNotify }: Op
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
   const [lastPurgeMessage, setLastPurgeMessage] = useState<string | null>(null);
+  const [campaignConfig, setCampaignConfig] = useState<NewYearCampaignConfig>(DEFAULT_NEW_YEAR_CAMPAIGN);
+  const [campaignLoaded, setCampaignLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/admin/campaign', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.config) {
+          setCampaignConfig(data.config);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setCampaignLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSaveCampaign = async (nextConfig: NewYearCampaignConfig, toastMsg?: string) => {
+    setBusyAction('campaign');
+    try {
+      const res = await fetch('/api/admin/campaign', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(nextConfig),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.config) {
+        setCampaignConfig(data.config);
+        onNotify(
+          'success',
+          toastMsg ||
+            (data.config.enabled
+              ? 'Édition Nouvel An activée et synchronisée (offres Duo/Trio + code NAY2027).'
+              : 'Édition Nouvel An désactivée — retour au thème classique.')
+        );
+      } else {
+        onNotify('error', data.error || 'Impossible de mettre à jour la campagne.');
+      }
+    } catch {
+      onNotify('error', 'Erreur réseau lors de la sauvegarde de la campagne.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
   const seoCoveragePct =
     telemetry.totalProducts > 0
@@ -185,6 +240,173 @@ export function OperationsToolsTab({ telemetry: initialTelemetry, onNotify }: Op
 
   return (
     <div className="space-y-5">
+      {/* 1-Click Seasonal Campaign Controller: New Year Edition (Minuit & Cristal) */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-white/10">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 text-[#0ea5e9] flex items-center justify-center shrink-0">
+              <Gift size={18} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Campagne Saisonnière — Édition Nouvel An (Minuit &amp; Cristal)
+                </h3>
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                    campaignConfig.enabled
+                      ? 'bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border-sky-500/30'
+                      : 'bg-slate-100 dark:bg-white/5 text-slate-500 border-slate-200 dark:border-white/10'
+                  }`}
+                >
+                  {campaignConfig.enabled ? 'Active en vitrine' : 'Désactivée'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Active ou désactive en 1 clic le thème Nouvel An, le Constructeur de Duo, les paliers automatiques (Duo/Trio) et le code VIP <strong className="text-slate-700 dark:text-slate-200">NAY2027</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href="/fr"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] hover:border-[#0ea5e9] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+            >
+              <span>Voir la vitrine</span>
+              <ExternalLink size={12} className="text-[#0ea5e9]" />
+            </a>
+            <button
+              type="button"
+              disabled={!campaignLoaded || busyAction === 'campaign'}
+              onClick={() =>
+                handleSaveCampaign({
+                  ...campaignConfig,
+                  enabled: !campaignConfig.enabled,
+                })
+              }
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-60 ${
+                campaignConfig.enabled
+                  ? 'bg-[#0ea5e9] hover:bg-[#0284c7] text-white shadow-sm shadow-sky-500/20'
+                  : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-[#0ea5e9] dark:hover:bg-[#0ea5e9] dark:hover:text-white'
+              }`}
+            >
+              {busyAction === 'campaign' ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <Power size={13} />
+              )}
+              <span>{campaignConfig.enabled ? 'Désactiver' : 'Activer en 1 clic'}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <label className="space-y-1.5 block">
+            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block">
+              Livraison offerte dès (MAD)
+            </span>
+            <input
+              type="number"
+              min={200}
+              max={2000}
+              step={50}
+              value={campaignConfig.freeShippingThreshold}
+              onChange={(e) =>
+                setCampaignConfig((prev) => ({
+                  ...prev,
+                  freeShippingThreshold: Number(e.target.value) || 550,
+                }))
+              }
+              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:border-[#0ea5e9]"
+            />
+          </label>
+
+          <label className="space-y-1.5 block">
+            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block">
+              Remise Duo — 2 flacons (%)
+            </span>
+            <input
+              type="number"
+              min={5}
+              max={35}
+              value={campaignConfig.duoDiscountPercent}
+              onChange={(e) =>
+                setCampaignConfig((prev) => ({
+                  ...prev,
+                  duoDiscountPercent: Number(e.target.value) || 10,
+                }))
+              }
+              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:border-[#0ea5e9]"
+            />
+          </label>
+
+          <label className="space-y-1.5 block">
+            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block">
+              Remise Trio — 3+ flacons (%)
+            </span>
+            <input
+              type="number"
+              min={10}
+              max={45}
+              value={campaignConfig.trioDiscountPercent}
+              onChange={(e) =>
+                setCampaignConfig((prev) => ({
+                  ...prev,
+                  trioDiscountPercent: Number(e.target.value) || 15,
+                }))
+              }
+              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:border-[#0ea5e9]"
+            />
+          </label>
+
+          <label className="space-y-1.5 block">
+            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block">
+              Heure limite départ jour-J (h)
+            </span>
+            <input
+              type="number"
+              min={10}
+              max={21}
+              value={campaignConfig.cutoffHour}
+              onChange={(e) =>
+                setCampaignConfig((prev) => ({
+                  ...prev,
+                  cutoffHour: Number(e.target.value) || 16,
+                }))
+              }
+              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:border-[#0ea5e9]"
+            />
+          </label>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-white/10">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Synchronisation automatique : met à jour le seuil panier/checkout, les offres Duo/Trio en base et le bandeau d&apos;expédition Casablanca.
+          </p>
+          <button
+            type="button"
+            disabled={!campaignLoaded || busyAction === 'campaign'}
+            onClick={() =>
+              handleSaveCampaign(
+                campaignConfig,
+                'Paramètres de la campagne Nouvel An enregistrés et synchronisés.'
+              )
+            }
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-sky-500/30 bg-sky-500/10 hover:bg-[#0ea5e9] text-[#0284c7] dark:text-[#38bdf8] hover:text-white text-xs font-bold transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+          >
+            {busyAction === 'campaign' ? (
+              <Loader2 size={13} className="animate-spin" />
+            ) : (
+              <Save size={13} />
+            )}
+            <span>Enregistrer les paliers</span>
+          </button>
+        </div>
+      </div>
+
       {/* Live Operational Telemetry */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 rounded-2xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-white/10">

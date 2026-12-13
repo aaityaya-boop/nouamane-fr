@@ -1,16 +1,20 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { withoutOutOfWindowCampaignDeals } from '@/lib/newYearCampaign';
 
 export const revalidate = 60; // cache for 1 minute
 
 export async function GET() {
   try {
-    const deals = await prisma.specialDeal.findMany({
-      where: { isActive: true },
-      orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }]
-    });
+    const deals = await withoutOutOfWindowCampaignDeals(
+      await prisma.specialDeal.findMany({
+        where: { isActive: true },
+        orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }]
+      })
+    );
 
     const allProducts = await prisma.product.findMany({
+      where: { published: true },
       select: { id: true, name: true, slug: true, brandLabel: true, gender: true, subcategory: true, subcategoryLabel: true, images: true, inStock: true, stock: true, price: true }
     });
 
@@ -70,11 +74,13 @@ export async function GET() {
         }).map(p => p.id);
       }
 
-      // Filter available tester gifts if custom selection specified, else all in-stock testers
-      let availableGifts = inStockTesters;
+      // Only attach selectable gifts when the deal allows client product choice
+      let availableGifts: typeof inStockTesters = [];
       if (d.freeGiftType === 'CLIENT_CHOICE_CUSTOM' && parsedGiftProductIds.length > 0) {
         const giftSet = new Set(parsedGiftProductIds);
         availableGifts = inStockTesters.filter(p => giftSet.has(p.id));
+      } else if (d.freeGiftType === 'CLIENT_CHOICE_ALL') {
+        availableGifts = inStockTesters;
       }
 
       return {

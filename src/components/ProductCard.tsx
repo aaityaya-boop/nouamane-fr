@@ -42,6 +42,8 @@ export default function ProductCard({ product, showRating = true, onQuickView }:
   const isBestseller = product.tags.includes('bestseller');
   const isNew = product.tags.includes('new-arrival') && product.subcategory !== 'coffrets';
   const isDiscounted = !!product.originalPrice && product.originalPrice > product.price;
+  // Product priced by the Fêtes NAY event (20 → 31 Dec). Visual marks only appear in season (html.ny27-on).
+  const isNoelDeal = isDiscounted && (product.tags as string[]).includes('fetes-2026');
 
   const genderLabel = product.gender === 'women'
     ? (dict.productCard?.women || 'Femme')
@@ -95,10 +97,12 @@ export default function ProductCard({ product, showRating = true, onQuickView }:
   };
 
   const pImage = product.images?.[0] || '/placeholder.jpg';
+  const offPct = isDiscounted && product.originalPrice ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : 0;
+  const saved = isDiscounted && product.originalPrice ? product.originalPrice - product.price : 0;
 
   return (
     <>
-      <div className="h-full">
+      <div className="h-full" data-ny-snow="sm" data-ny-card data-noel-deal={isNoelDeal ? '' : undefined}>
         <Link
           href={`/${locale}/product/${product.slug}`}
           className="product-card group flex flex-col justify-between h-full bg-white border border-[#E5E0D6] rounded-[16px] sm:rounded-[21px] overflow-hidden hover:border-[#0284c7]/45 hover:shadow-[0_14px_34px_-10px_rgba(2,132,199,0.12)] transition-all duration-300 shadow-2xs relative"
@@ -106,7 +110,7 @@ export default function ProductCard({ product, showRating = true, onQuickView }:
           {/* ========================================================
               1. GOLDEN RATIO FLACON SHOWCASE (Clean Seamless Studio)
               ======================================================== */}
-          <div className="relative w-full aspect-[1/1] sm:aspect-[1/1.04] bg-white flex items-center justify-center p-2 sm:p-3 overflow-hidden">
+          <div data-card-stage className="relative w-full aspect-[1/1] sm:aspect-[1/1.04] bg-white flex items-center justify-center p-2 sm:p-3 overflow-hidden">
             
             {/* Flacon Image */}
             <Image
@@ -117,6 +121,14 @@ export default function ProductCard({ product, showRating = true, onQuickView }:
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className="object-contain p-1.5 sm:p-2 scale-105 group-hover:scale-112 transition-transform duration-300 mix-blend-multiply"
             />
+
+            {/* Fêtes NAY: satin ribbon hanging from the top edge (CSS shows it only in season) */}
+            {offPct > 0 && (
+              <span aria-hidden="true" className="noel-ribbon">
+                <b dir="ltr">−{offPct}%</b>
+                <span>{isAr ? 'الأعياد' : isEn ? 'Holiday' : 'Fêtes'}</span>
+              </span>
+            )}
 
             {/* Quick Zoom Lightbox Button */}
             <button
@@ -237,7 +249,7 @@ export default function ProductCard({ product, showRating = true, onQuickView }:
             <div className="mt-[13px] pt-[10px] sm:pt-[13px] border-t border-[#F0EBE1]">
               <div className="flex items-baseline justify-between gap-1.5 mb-[10px] sm:mb-[13px]">
                 <div className="flex items-baseline gap-1.5 min-w-0">
-                  <span className="text-[15px] sm:text-[18px] font-extrabold text-[#111827] whitespace-nowrap tabular-nums tracking-[-0.02em]" dir="ltr">
+                  <span data-card-price className="text-[15px] sm:text-[18px] font-extrabold text-[#111827] whitespace-nowrap tabular-nums tracking-[-0.02em]" dir="ltr">
                     {formatMAD(product.price)}
                   </span>
                   {isDiscounted && product.originalPrice && (
@@ -247,8 +259,14 @@ export default function ProductCard({ product, showRating = true, onQuickView }:
                   )}
                 </div>
                 {isDiscounted && product.originalPrice && (
-                  <span className="text-[8.5px] sm:text-[9px] font-extrabold text-rose-600 bg-rose-50 border border-rose-200/70 px-1.5 py-0.5 rounded-[6px] leading-none shrink-0 tabular-nums" dir="ltr">
-                    -{Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
+                  <span data-card-pct className="text-[8.5px] sm:text-[9px] font-extrabold text-rose-600 bg-rose-50 border border-rose-200/70 px-1.5 py-0.5 rounded-[6px] leading-none shrink-0 tabular-nums" dir="ltr">
+                    -{offPct}%
+                  </span>
+                )}
+                {/* Fêtes NAY: what the customer saves, in place of the percentage (CSS, in season) */}
+                {saved > 0 && (
+                  <span data-card-save className="hidden">
+                    {isAr ? 'وفّر' : isEn ? 'Save' : 'Économisez'} <span dir="ltr">{formatMAD(saved)}</span>
                   </span>
                 )}
               </div>
@@ -259,7 +277,10 @@ export default function ProductCard({ product, showRating = true, onQuickView }:
                   <button
                     type="button"
                     onClick={handleAddToCart}
-                    className={`flex-1 h-[38px] sm:h-[42px] rounded-[11px] sm:rounded-[13px] text-[11px] sm:text-[12px] font-bold tracking-[0.02em] flex items-center justify-center gap-1.5 transition-all duration-200 active:scale-[0.97] cursor-pointer shadow-2xs min-w-0 px-2.5 ${
+                    data-ny-snowbtn
+                    data-ny-keep
+                    data-ny-gift={isAdded ? 'added' : ''}
+                    className={`ny-gift flex-1 h-[38px] sm:h-[42px] rounded-[11px] sm:rounded-[13px] text-[11px] sm:text-[12px] font-bold tracking-[0.02em] flex items-center justify-center gap-1.5 transition-all duration-200 active:scale-[0.97] cursor-pointer shadow-2xs min-w-0 px-2.5 ${
                       isAdded
                         ? 'bg-emerald-600 text-white shadow-xs'
                         : 'bg-[#111827] hover:bg-[#0284c7] text-white'
@@ -287,6 +308,8 @@ export default function ProductCard({ product, showRating = true, onQuickView }:
                   <button
                     type="button"
                     onClick={handleQuickBuy}
+                    data-ny-snowbtn
+                    data-ny-btn="frost"
                     title={isAr ? 'شراء الدفع عند الاستلام' : isEn ? 'Buy now (Cash on Delivery)' : 'Commander (Paiement à la livraison)'}
                     aria-label={isAr ? `شراء ${product.name}` : isEn ? `Buy ${product.name} (COD)` : `Commander ${product.name} (COD)`}
                     className="w-[38px] sm:w-auto sm:px-3 h-[38px] sm:h-[42px] rounded-[11px] sm:rounded-[13px] bg-[#FAF9F5] hover:bg-[#111827] text-[#111827] hover:text-white border border-[#E0DDD4] hover:border-[#111827] flex items-center justify-center gap-1.5 text-[11px] font-bold transition-colors duration-200 active:scale-[0.96] shrink-0 cursor-pointer"

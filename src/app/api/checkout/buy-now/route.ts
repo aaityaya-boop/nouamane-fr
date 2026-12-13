@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { getNewYearCampaignConfig } from '@/lib/newYearCampaign';
+import { syncNoelEventPrices } from '@/lib/noelEvent';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -10,6 +12,7 @@ export const revalidate = 0;
  * Never trusts prices, totals, or stock from URL query parameters or client-side state.
  */
 export async function GET(request: Request) {
+  await syncNoelEventPrices();
   try {
     const { searchParams } = new URL(request.url);
     const slug = searchParams.get('slug');
@@ -126,8 +129,11 @@ export async function GET(request: Request) {
 
     // 7. Authoritative Pricing & Shipping Calculations
     const subtotal = Math.round(selectedPrice * validatedQty * 100) / 100;
-    // Standard rule: Orders >= 800 MAD qualify for Free Shipping; otherwise standard 35 MAD
-    const shipping = subtotal >= 800 ? 0 : 35;
+    // Single-item Buy Now: free shipping ONLY when the item value reaches the active threshold
+    // (800 MAD evergreen, campaign value when the seasonal edition is ON). Deals never apply to 1 unit.
+    const campaignCfg = await getNewYearCampaignConfig().catch(() => null);
+    const threshold = campaignCfg?.enabled ? campaignCfg.freeShippingThreshold : 800;
+    const shipping = subtotal >= threshold ? 0 : 35;
     const total = subtotal + shipping;
 
     const response = NextResponse.json({

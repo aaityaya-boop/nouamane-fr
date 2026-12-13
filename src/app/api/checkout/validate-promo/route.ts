@@ -2,6 +2,11 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
 import { verifyCustomerToken } from '@/lib/security/jwt';
+import { isWheelCode } from '@/lib/luckyWheelPrizes';
+import { checkWheelCode, wheelCustomerId } from '@/lib/luckyWheel.server';
+import { hasEventPromoItem } from '@/lib/noelEvent';
+import { EVENT_CODE_BLOCKED_MESSAGE } from '@/lib/noelEventTypes';
+import { PROMO_ALREADY_USED_MESSAGE, promoUsedBy } from '@/lib/promoUsage.server';
 
 export async function POST(request: Request) {
   try {
@@ -10,6 +15,32 @@ export async function POST(request: Request) {
 
     if (!code || typeof code !== 'string') {
       return NextResponse.json({ error: 'Code promo requis' }, { status: 400 });
+    }
+
+    // A product at its Fêtes price does not combine with any code (wheel codes included).
+    if (await hasEventPromoItem(Array.isArray(items) ? items : [])) {
+      return NextResponse.json({ error: EVENT_CODE_BLOCKED_MESSAGE, eventBlocked: true }, { status: 400 });
+    }
+
+    // Codes won on "La roue des Fêtes" are signed, not stored: check them on their own.
+    if (isWheelCode(code)) {
+      const wheel = await checkWheelCode(code, await wheelCustomerId(), typeof subtotal === 'number' ? subtotal : 0);
+      if (!wheel.ok) {
+        return NextResponse.json({ error: wheel.error, requiresAccount: wheel.needsAccount || undefined }, { status: wheel.needsAccount ? 403 : 400 });
+      }
+      return NextResponse.json({
+        success: true,
+        code: wheel.code,
+        type: wheel.prize.kind,
+        value: wheel.prize.value,
+        applicableScope: 'ALL',
+        categories: [],
+        productIds: [],
+        minOrderAmount: wheel.prize.minOrder || null,
+        minQuantity: 0,
+        description: 'La roue des Fêtes',
+        requiresAccount: true,
+      });
     }
 
     const cleanCode = code.trim().toUpperCase().replace(/\s+/g, '');
@@ -33,7 +64,7 @@ export async function POST(request: Request) {
       if (payload?.id) {
         authenticatedCustomer = await prisma.customer.findUnique({
           where: { id: payload.id },
-          select: { id: true, name: true, email: true }
+          select: { id: true, name: true, email: true, phone: true }
         });
       }
     }
@@ -60,6 +91,11 @@ export async function POST(request: Request) {
     // Check max uses
     if (promo.maxUses && promo.usageCount >= promo.maxUses) {
       return NextResponse.json({ error: 'Ce code promo a atteint sa limite d\'utilisation' }, { status: 400 });
+    }
+
+    // One use per customer: an order already placed with this code closes it for them.
+    if (authenticatedCustomer && (await promoUsedBy(promo.code, { customerId: authenticatedCustomer.id, phone: authenticatedCustomer.phone }))) {
+      return NextResponse.json({ error: PROMO_ALREADY_USED_MESSAGE, alreadyUsed: true }, { status: 400 });
     }
 
     // Parse product IDs & categories

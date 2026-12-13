@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/noel-event",
+      "schedule": "0 0 * * *"
+    }
+  ]
+}

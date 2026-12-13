@@ -34,6 +34,10 @@ interface MobileVersionBHomeProps {
   latestReviews?: any[];
   locale: string;
   dict?: any;
+  /** Optional seasonal block rendered right under the hero (e.g. New Year campaign). */
+  afterHero?: React.ReactNode;
+  /** Replaces the hero (e.g. the Les Fêtes NAY event hero). */
+  heroOverride?: React.ReactNode;
 }
 
 interface FlagshipFlacon {
@@ -110,6 +114,8 @@ export default function MobileVersionBHome({
   seasonalSubtitle,
   seasonQueryParam = 'Été,Automne',
   locale,
+  afterHero = null,
+  heroOverride = null,
 }: MobileVersionBHomeProps) {
   const isAr = locale === 'ar';
   const isEn = locale === 'en';
@@ -368,7 +374,11 @@ export default function MobileVersionBHome({
             <button
               type="button"
               onClick={() => handleAddToCart(p)}
-              className={`font-body-modern w-full mt-2 h-8.5 rounded-xl text-[10.5px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 active:scale-[0.96] cursor-pointer shadow-2xs ${
+              // during Les Fêtes NAY the button is wrapped like a present (newyear.css .ny-gift)
+              data-ny-snowbtn
+              data-ny-keep
+              data-ny-gift={isAdded ? 'added' : ''}
+              className={`ny-gift font-body-modern w-full mt-2 h-8.5 rounded-xl text-[10.5px] font-bold flex items-center justify-center gap-1.5 transition-all duration-200 active:scale-[0.96] cursor-pointer shadow-2xs ${
                 isAdded
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'bg-[#111827] hover:bg-black text-white'
@@ -398,6 +408,7 @@ export default function MobileVersionBHome({
       {/* ========================================================
           HERO: MODERN LUXURY ART DIRECTION & EFFORTLESS UX
           ======================================================== */}
+      {heroOverride ?? (
       <section 
         className="relative pt-[62px] pb-5 overflow-hidden bg-gradient-to-b from-[#F8F6F0] via-[#FAF9F6] to-[#F5F2EB]"
         onTouchStart={handleTouchStart}
@@ -445,7 +456,7 @@ export default function MobileVersionBHome({
           </div>
 
           {/* Grand Hero Stage Card */}
-          <div className="mx-3.5 rounded-[28px] bg-white border border-[#E5DFD3]/90 shadow-[0_10px_30px_rgba(17,24,39,0.06)] p-4 flex flex-col items-center relative">
+          <div data-ny-snow className="mx-3.5 rounded-[28px] bg-white border border-[#E5DFD3]/90 shadow-[0_10px_30px_rgba(17,24,39,0.06)] p-4 flex flex-col items-center relative">
             
             {/* Curation Badge */}
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF9F5] border border-[#E5DFD3] text-[8.5px] sm:text-[9px] font-bold tracking-[0.16em] uppercase text-[#111827] shadow-2xs mb-2">
@@ -479,6 +490,8 @@ export default function MobileVersionBHome({
                   />
                 </motion.div>
               </AnimatePresence>
+              {/* Noël: the flacon stands in a soft snowbank (shown only in season) */}
+              <div aria-hidden="true" className="ny27-snowbank ny27-snowbank-auto pointer-events-none absolute inset-x-0 bottom-0 h-[34px] z-[2]" />
             </Link>
 
             {/* Fragrance Details & Price */}
@@ -587,6 +600,9 @@ export default function MobileVersionBHome({
           </div>
         </div>
       </section>
+      )}
+
+      {afterHero}
 
       {/* ========================================================
           CATEGORY DISCOVERY: FRAGRANCE UNIVERSES
