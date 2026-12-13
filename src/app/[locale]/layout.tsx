@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Urbanist, Plus_Jakarta_Sans, Tajawal, DM_Serif_Display, IBM_Plex_Sans_Arabic } from 'next/font/google';
+import { Urbanist, Tajawal, DM_Serif_Display, IBM_Plex_Sans_Arabic } from 'next/font/google';
 import localFont from 'next/font/local';
 import "../globals.css";
 import AnalyticsTracker from '@/components/AnalyticsTracker';
@@ -32,9 +32,10 @@ const urbanist = Urbanist({
   preload: true,
 });
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+// Served from the project like Manrope: next/font/google failed on it in the Vercel build.
+const jakarta = localFont({
+  src: '../../fonts/jakarta-latin.woff2',
+  weight: '400 800',
   variable: '--font-sans',
   display: 'swap',
   preload: true,
