@@ -1,34 +1,27 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import {
-  Inter,
-  Playfair_Display,
-  JetBrains_Mono,
-  Plus_Jakarta_Sans,
-  DM_Sans,
-  Cormorant_Garamond,
-} from "next/font/google";
 import localFont from "next/font/local";
 import AdminLayoutShell from "@/components/AdminLayoutShell";
 import "../globals.css";
 import "@/styles/admin-dark.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800", "900"],
+// The admin fonts are served from the project (src/fonts, variable woff2, latin), not fetched
+// from Google Fonts at build time: the Vercel build failed on them.
+const inter = localFont({
+  src: "../../fonts/inter-latin.woff2",
+  weight: "300 900",
   variable: "--font-admin",
   display: "swap",
   preload: true,
 });
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+const jakarta = localFont({
+  src: "../../fonts/jakarta-latin.woff2",
+  weight: "400 800",
   variable: "--font-admin-jakarta",
   display: "swap",
 });
 
-// Manrope is served from the project: Google Fonts sends the Vercel build a file link next/font cannot read.
 const manrope = localFont({
   src: "../../fonts/manrope-latin.woff2",
   weight: "400 800",
@@ -36,33 +29,40 @@ const manrope = localFont({
   display: "swap",
 });
 
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const dmSans = localFont({
+  src: "../../fonts/dmsans-latin.woff2",
+  weight: "400 700",
   variable: "--font-admin-dm",
   display: "swap",
 });
 
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "800"],
+const playfair = localFont({
+  src: "../../fonts/playfair-latin.woff2",
+  weight: "400 800",
   variable: "--font-admin-serif",
   display: "swap",
+  fallback: ["Georgia", "serif"],
+  adjustFontFallback: "Times New Roman",
 });
 
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
+const cormorant = localFont({
+  src: "../../fonts/cormorant-latin.woff2",
+  weight: "400 700",
   variable: "--font-admin-cormorant",
   display: "swap",
+  fallback: ["Georgia", "serif"],
+  adjustFontFallback: "Times New Roman",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const jetbrainsMono = localFont({
+  src: "../../fonts/jetbrains-latin.woff2",
+  weight: "400 700",
   variable: "--font-admin-mono",
   display: "swap",
+  fallback: ["ui-monospace", "monospace"],
+  adjustFontFallback: false,
 });
+
 
 export const viewport: Viewport = {
   width: "device-width",
