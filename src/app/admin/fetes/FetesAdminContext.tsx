@@ -7,6 +7,7 @@ import {
   type NoelEventConfig,
   type NoelEventItem,
   type NoelEventPhase,
+  isNoelEventOn,
 } from '@/lib/noelEventTypes';
 
 /* Shared state of the "Événements" admin: one draft for every tab, saved in one go. */
@@ -55,7 +56,7 @@ export const fmtDay = (key: string, opts: Intl.DateTimeFormatOptions = { weekday
   new Date(`${key}T00:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'UTC', ...opts });
 
 export function phaseOf(c: NoelEventConfig): NoelEventPhase {
-  if (!c.enabled) return 'off';
+  if (!isNoelEventOn(c)) return 'off';
   const now = Date.now();
   if (now < Date.parse(c.startDate)) return 'upcoming';
   if (now > Date.parse(c.endDate)) return 'ended';

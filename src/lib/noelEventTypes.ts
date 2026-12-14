@@ -45,6 +45,11 @@ export type WheelSettings = { enabled: boolean; prizes: Record<string, WheelPriz
 export type NoelEventConfig = {
   /** Master switch. Off = nothing is shown and no price changes. */
   enabled: boolean;
+  /**
+   * Scheduled switch-on (ISO, set at 00:00 GMT in the admin): from this moment the event counts as
+   * enabled, exactly as if "Activer" had been saved. '' = nothing scheduled.
+   */
+  enableAt?: string;
   name: string;
   startDate: string;
   endDate: string;
@@ -115,8 +120,15 @@ export function publishedItems(config: NoelEventConfig, now: Date = new Date()):
   return config.items.filter((item) => itemDay(item, config) <= today);
 }
 
+/** Switched on in the admin, or its scheduled switch-on time has come. */
+export function isNoelEventOn(config: Pick<NoelEventConfig, 'enabled' | 'enableAt'>, now: Date = new Date()): boolean {
+  if (config.enabled) return true;
+  const at = config.enableAt ? Date.parse(config.enableAt) : NaN;
+  return Number.isFinite(at) && now.getTime() >= at;
+}
+
 export function getNoelEventPhase(config: NoelEventConfig, now: Date = new Date()): NoelEventPhase {
-  if (!config.enabled) return 'off';
+  if (!isNoelEventOn(config, now)) return 'off';
   const start = Date.parse(config.startDate);
   const end = Date.parse(config.endDate);
   const t = now.getTime();

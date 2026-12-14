@@ -64,6 +64,27 @@ function useNow(every = 15_000) {
 
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
+/** The coming midnights (00:00 GMT) up to the opening day, for the scheduled switch-on. */
+function nextMidnights(now: number, startDate: string): string[] {
+  const out: string[] = [];
+  const first = Math.floor(now / 86_400_000) * 86_400_000 + 86_400_000;
+  const start = Date.parse(startDate);
+  const last = Number.isFinite(start) && start >= first ? Math.floor(start / 86_400_000) * 86_400_000 : first + 6 * 86_400_000;
+  for (let t = first; t <= last && out.length < 14; t += 86_400_000) out.push(new Date(t).toISOString());
+  return out;
+}
+const gmtDay = (iso: string) =>
+  new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const moroccoTime = (iso: string) =>
+  new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Casablanca' });
+function untilText(ms: number): string {
+  if (ms <= 0) return 'maintenant';
+  const d = Math.floor(ms / 86_400_000);
+  const h = Math.floor((ms % 86_400_000) / 3_600_000);
+  const m = Math.floor((ms % 3_600_000) / 60_000);
+  return d ? `${d} j ${h} h` : h ? `${h} h ${m} min` : `${Math.max(1, m)} min`;
+}
+
 function remaining(ms: number) {
   const m = Math.max(0, Math.floor(ms / 60_000));
   const d = Math.floor(m / 1440);
@@ -111,6 +132,10 @@ function Shell({ children }: { children: React.ReactNode }) {
   const keyDays = days.filter((key) => keyDayOf(key));
   const keyDaysReady = keyDays.every((key) => (perDay.get(key) ?? 0) >= draft.dailyCount);
   const savedEnabled = !!data?.config.enabled;
+  const savedEnableAt = data?.config.enableAt || '';
+  const midnights = nextMidnights(now, draft.startDate);
+  const scheduleLabel = (iso: string) =>
+    `${cap(gmtDay(iso))} à 00:00 GMT (${moroccoTime(iso)} au Maroc)${iso === new Date(Date.parse(draft.startDate)).toISOString() ? ' · ouverture' : ''}`;
   // strongest discount planned (the default counts as soon as a product uses it, or while nothing is planned)
   const maxPct = Math.max(valid.length ? 0 : draft.defaultDiscountPercent, ...valid.map((x) => x.pct));
 
@@ -164,7 +189,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       ? { label: 'Clôture dans', value: remaining(end - now), sub: `Jour ${dayNumber} sur ${days.length}` }
       : phase === 'ended'
       ? { label: 'Événement terminé', value: fmtDate(draft.endDate), sub: 'Les prix sont revenus à la normale' }
-      : { label: 'Ouverture prévue', value: fmtDay(days[0] ?? '', { day: 'numeric', month: 'long' }), sub: 'Activez l’événement pour lancer le compte à rebours' };
+      : { label: 'Ouverture prévue', value: fmtDay(days[0] ?? '', { day: 'numeric', month: 'long' }), sub: savedEnableAt ? `Activation programmée : ${gmtDay(savedEnableAt)} à 00:00 GMT` : 'Activez l’événement pour lancer le compte à rebours' };
   const stepIndex = STEPS.findIndex((s) => s.phase === phase);
 
   const kpis = [
@@ -182,7 +207,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   ];
 
   const checks = [
-    { ok: savedEnabled, required: true, label: 'Événement activé', detail: savedEnabled ? 'Le site suit le calendrier' : 'Désactivé : rien ne démarrera', href: '/admin/fetes' },
+    { ok: savedEnabled || !!savedEnableAt, required: true, label: 'Événement activé', detail: savedEnabled ? 'Le site suit le calendrier' : savedEnableAt ? `Programmé : ${gmtDay(savedEnableAt)} à 00:00 GMT` : 'Désactivé : rien ne démarrera', href: '/admin/fetes' },
     { ok: datesOk, required: true, label: 'Dates valides', detail: datesOk ? `${days.length} jours, en GMT` : 'La clôture est avant l’ouverture', href: '/admin/fetes' },
     { ok: slots > 0 && filled >= slots, required: true, label: 'Calendrier complet', detail: `${filled} / ${slots} produits programmés`, href: '/admin/fetes/produits' },
     { ok: priced.length > 0 && invalid === 0, required: true, label: 'Remises valides', detail: invalid ? `${invalid} produit(s) sans vraie remise` : priced.length ? 'Chaque produit a un vrai prix réduit' : 'Aucun produit', href: '/admin/fetes/produits' },
@@ -281,30 +306,55 @@ function Shell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* the event is switched off on the live site */}
+      {/* the event is switched off on the live site: switch it on now, or at a coming midnight (GMT) */}
       {!savedEnabled && (
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
           <div className="flex gap-3">
             <span className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-              <Power size={17} />
+              {draft.enableAt && !draft.enabled ? <Clock size={17} /> : <Power size={17} />}
             </span>
             <div>
-              <p className="text-[14px] font-extrabold text-amber-900">{draft.enabled ? 'Activation prête : il reste à enregistrer' : 'L’événement est désactivé sur le site'}</p>
+              <p className="text-[14px] font-extrabold text-amber-900">
+                {draft.enabled
+                  ? 'Activation prête : il reste à enregistrer'
+                  : draft.enableAt
+                  ? draft.enableAt === savedEnableAt
+                    ? `Activation programmée dans ${untilText(Date.parse(draft.enableAt) - now)}`
+                    : 'Programmation prête : il reste à enregistrer'
+                  : 'L’événement est désactivé sur le site'}
+              </p>
               <p className="mt-0.5 text-[12.5px] leading-relaxed text-amber-800 max-w-[760px]">
                 {draft.enabled
                   ? 'Cliquez sur Enregistrer en bas de l’écran : le site passe aussitôt aux couleurs des Fêtes avec le compte à rebours, et les prix changeront tout seuls à l’ouverture.'
-                  : `Les clients ne voient ni les couleurs des Fêtes ni la page de l’événement, et le ${fmtDay(days[0] ?? '', { day: 'numeric', month: 'long' })} aucun prix ne changera. Activez-le dès que le calendrier est prêt.`}
+                  : draft.enableAt
+                  ? `${scheduleLabel(draft.enableAt)} : le site passe tout seul aux couleurs des Fêtes${Date.parse(draft.startDate) > Date.parse(draft.enableAt) ? ', avec le compte à rebours jusqu’à l’ouverture' : ''}, sans rien faire de plus. Les prix changent à l’ouverture, comme prévu dans le calendrier.`
+                  : `Les clients ne voient ni les couleurs des Fêtes ni la page de l’événement, et le ${fmtDay(days[0] ?? '', { day: 'numeric', month: 'long' })} aucun prix ne changera. Activez-le maintenant ou programmez l’activation à minuit (GMT).`}
               </p>
             </div>
           </div>
           {!draft.enabled && (
-            <button
-              type="button"
-              onClick={() => setDraft((d) => ({ ...d, enabled: true }))}
-              className="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-[#b5122f] hover:bg-[#9e0f28] text-white px-4 py-2.5 text-[12.5px] font-extrabold cursor-pointer"
-            >
-              <Power size={14} /> Activer l’événement
-            </button>
+            <div className="shrink-0 flex flex-col sm:flex-row gap-2">
+              <select
+                value={draft.enableAt || ''}
+                onChange={(e) => setDraft((d) => ({ ...d, enableAt: e.target.value }))}
+                aria-label="Programmer l’activation"
+                className="rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-[12.5px] font-bold text-slate-800 cursor-pointer w-full sm:w-[370px]"
+              >
+                <option value="">{draft.enableAt ? 'Annuler la programmation' : 'Programmer à 00:00 GMT…'}</option>
+                {[...new Set([...(draft.enableAt ? [draft.enableAt] : []), ...midnights])].sort().map((iso) => (
+                  <option key={iso} value={iso}>
+                    {scheduleLabel(iso)}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => setDraft((d) => ({ ...d, enabled: true, enableAt: '' }))}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#b5122f] hover:bg-[#9e0f28] text-white px-4 py-2.5 text-[12.5px] font-extrabold cursor-pointer whitespace-nowrap"
+              >
+                <Power size={14} /> Activer maintenant
+              </button>
+            </div>
           )}
         </div>
       )}
