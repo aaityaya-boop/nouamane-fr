@@ -135,13 +135,8 @@ function normalize(raw: Partial<NoelEventConfig> | null | undefined): NoelEventC
     }
     if (Object.keys(out).length) texts[lang] = out;
   }
-  // A scheduled switch-on whose time has come becomes a plain "enabled", so switching the event
-  // off later in the admin works as usual.
-  const enableAt = c.enableAt && Number.isFinite(Date.parse(c.enableAt)) ? new Date(c.enableAt).toISOString() : '';
-  const scheduledOn = !!enableAt && Date.now() >= Date.parse(enableAt);
   return {
-    enabled: Boolean(c.enabled) || scheduledOn,
-    enableAt: c.enabled || scheduledOn ? '' : enableAt,
+    enabled: Boolean(c.enabled),
     name: String(c.name || DEFAULT_NOEL_EVENT.name).slice(0, 60),
     startDate: Number.isFinite(Date.parse(c.startDate)) ? c.startDate : DEFAULT_NOEL_EVENT.startDate,
     endDate: Number.isFinite(Date.parse(c.endDate)) ? c.endDate : DEFAULT_NOEL_EVENT.endDate,
