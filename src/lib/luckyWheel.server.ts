@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
 import { verifyCustomerToken } from '@/lib/security/jwt';
 import { getNoelEventConfig } from '@/lib/noelEvent';
-import { getNoelEventPhase } from '@/lib/noelEventTypes';
+import { DEFAULT_WHEEL_RULES, getNoelEventPhase, type WheelRules } from '@/lib/noelEventTypes';
 import { WHEEL_CODE_PREFIX, WHEEL_PRIZES, type WheelPrize } from '@/lib/luckyWheelPrizes';
 
 /**
@@ -33,6 +33,8 @@ export type WheelSetup = {
   prizes: WheelPrize[];
   /** Draw weights, same order as the prizes (thousandths of a percent). */
   weights: number[];
+  /** Rules of the codes (validity, cap, free delivery), as set in the admin. */
+  rules: WheelRules;
 };
 
 /** The wheel as set in the admin, built-in values for anything not set. */
@@ -42,17 +44,26 @@ export async function wheelSetup(): Promise<WheelSetup> {
   const prizes = WHEEL_PRIZES.map((p) => (typeof set[p.id]?.minOrder === 'number' ? { ...p, minOrder: set[p.id].minOrder as number } : p));
   let weights = WHEEL_PRIZES.map((p) => (typeof set[p.id]?.odds === 'number' ? Math.round((set[p.id].odds as number) * 1000) : ODDS[p.id] ?? 0));
   if (weights.reduce((a, b) => a + b, 0) <= 0) weights = WHEEL_PRIZES.map((p) => ODDS[p.id] ?? 0);
-  return { enabled: c.wheel?.enabled !== false, prizes, weights };
+  return { enabled: c.wheel?.enabled !== false, prizes, weights, rules: c.wheel?.rules ?? DEFAULT_WHEEL_RULES };
 }
 
 /** What the pages may know: on or off, and each prize's minimum. Never the odds. */
-export async function wheelPublic(): Promise<{ enabled: boolean; minOrders: Record<string, number> }> {
+export async function wheelPublic(): Promise<{ enabled: boolean; minOrders: Record<string, number>; rules: WheelRules }> {
   const w = await wheelSetup();
-  return { enabled: w.enabled, minOrders: Object.fromEntries(w.prizes.map((p) => [p.id, p.minOrder])) };
+  return { enabled: w.enabled, minOrders: Object.fromEntries(w.prizes.map((p) => [p.id, p.minOrder])), rules: w.rules };
 }
 
-/** A code can be used on the day it was won and the day after. */
-const VALID_DAYS = 2;
+/** The discount a prize gives on a products total, with the cap set in the admin. */
+export function wheelDiscount(prize: WheelPrize, subtotal: number, rules: WheelRules): number {
+  if (prize.kind === 'percentage') {
+    const raw = Math.round(((subtotal * Math.min(100, prize.value)) / 100) * 100) / 100;
+    return rules.maxDiscount > 0 ? Math.min(raw, rules.maxDiscount) : raw;
+  }
+  if (prize.kind === 'fixed') return Math.min(prize.value, subtotal);
+  return 0;
+}
+
+/* How many days a code can be used is set in the admin (rules.validDays, 2 by default). */
 /** Days roll over at midnight, Morocco time (GMT+1). */
 const DAY_OFFSET_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -156,7 +167,7 @@ export async function wheelCodeAlreadyUsed(code: string): Promise<boolean> {
   return Boolean(used);
 }
 
-export type WheelCheck = { ok: true; prize: WheelPrize; code: string } | { ok: false; error: string; needsAccount?: boolean };
+export type WheelCheck = { ok: true; prize: WheelPrize; code: string; rules: WheelRules } | { ok: false; error: string; needsAccount?: boolean };
 
 /** Everything that must hold for a wheel code to be used on an order. */
 /** subtotal: products total of the cart or order (MAD). When given, the prize minimum is enforced. */
@@ -167,10 +178,14 @@ export async function checkWheelCode(code: string, customerId: string | null, su
   const read = readWheelCode(code, customerId);
   if (!read) return { ok: false, error: 'Ce code n’est pas valable pour ce compte.' };
   const today = wheelDay();
-  if (read.day > today || today - read.day >= VALID_DAYS) return { ok: false, error: 'Ce code a expiré.' };
+  const setup = await wheelSetup();
+  const { rules } = setup;
+  if (read.day > today || today - read.day >= rules.validDays) return { ok: false, error: 'Ce code a expiré.' };
   const w = await wheelWindow();
-  if (!w.open) return { ok: false, error: "Ce code n'est valable que pendant Les Fêtes NAY." };
-  const prize = (await wheelSetup()).prizes[read.index] ?? read.prize;
+  // after the closing, codes still valid are accepted only if the admin allows it
+  const ended = !w.open && setup.enabled && Date.now() > Date.parse(w.endDate);
+  if (!w.open && !(rules.afterClose && ended)) return { ok: false, error: "Ce code n'est valable que pendant Les Fêtes NAY." };
+  const prize = setup.prizes[read.index] ?? read.prize;
   if (typeof subtotal === 'number' && prize.minOrder > 0 && subtotal < prize.minOrder) {
     return {
       ok: false,
@@ -178,7 +193,7 @@ export async function checkWheelCode(code: string, customerId: string | null, su
     };
   }
   if (await wheelCodeAlreadyUsed(read.code)) return { ok: false, error: 'Ce code a déjà été utilisé.' };
-  return { ok: true, prize, code: read.code };
+  return { ok: true, prize, code: read.code, rules };
 }
 
 /* ---------------------------------------------------------------------------------------
@@ -191,8 +206,8 @@ export async function checkWheelCode(code: string, customerId: string | null, su
 export function wheelDayStart(day: number): string {
   return new Date(day * DAY_MS - DAY_OFFSET_MS).toISOString();
 }
-export function wheelCodeExpiresAt(day: number): string {
-  return new Date((day + VALID_DAYS) * DAY_MS - DAY_OFFSET_MS).toISOString();
+export function wheelCodeExpiresAt(day: number, validDays: number = DEFAULT_WHEEL_RULES.validDays): string {
+  return new Date((day + validDays) * DAY_MS - DAY_OFFSET_MS).toISOString();
 }
 
 export function spunCookieName(customerId: string): string {
@@ -268,7 +283,7 @@ export type WheelHistoryItem = {
  */
 export async function wheelHistory(customerId: string, spunDays: number[]): Promise<WheelHistoryItem[]> {
   const today = wheelDay();
-  const { weights } = await wheelSetup();
+  const { weights, rules } = await wheelSetup();
   let rows: Array<{ day: number; prizeIndex: number }> = [];
   try {
     rows = await prisma.wheelSpin.findMany({ where: { customerId }, select: { day: true, prizeIndex: true } });
@@ -310,7 +325,7 @@ export async function wheelHistory(customerId: string, spunDays: number[]): Prom
       const index = indexOf(day);
       const code = makeWheelCode(customerId, day, index);
       const o = byCode.get(code) ?? null;
-      const expiresAt = wheelCodeExpiresAt(day);
+      const expiresAt = wheelCodeExpiresAt(day, rules.validDays);
       return {
         day,
         date: wheelDayStart(day),

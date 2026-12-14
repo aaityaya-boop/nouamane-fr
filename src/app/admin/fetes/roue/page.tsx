@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Info, RotateCcw } from 'lucide-react';
-import type { WheelPrizeSetting } from '@/lib/noelEventTypes';
+import { Info, Lock, RotateCcw } from 'lucide-react';
+import { DEFAULT_WHEEL_RULES, type WheelPrizeSetting, type WheelRules } from '@/lib/noelEventTypes';
 import { Card, Toggle, useFetes } from '../FetesAdminContext';
 
 /*
@@ -50,6 +50,8 @@ export default function FetesWheelPage() {
           </span>
         </div>
       </Card>
+
+      <CodeRules />
 
       <Card
         title="Les gains"
@@ -141,5 +143,146 @@ export default function FetesWheelPage() {
         </ul>
       </Card>
     </div>
+  );
+}
+
+const VALIDITY = [1, 2, 3, 5, 7];
+const CAPS = [100, 200, 300, 500];
+
+/** Rules of the codes won on the wheel: how long they last, the cap, what they combine with. */
+function CodeRules() {
+  const { draft, setDraft, data } = useFetes();
+  const rules: WheelRules = draft.wheel.rules ?? DEFAULT_WHEEL_RULES;
+  const set = (change: Partial<WheelRules>) => setDraft((d) => ({ ...d, wheel: { ...d.wheel, rules: { ...(d.wheel.rules ?? DEFAULT_WHEEL_RULES), ...change } } }));
+  const changed = JSON.stringify(rules) !== JSON.stringify(DEFAULT_WHEEL_RULES);
+  const hours = rules.validDays * 24;
+  // the biggest % prize, to show what the cap means on a real cart
+  const bigPct = Math.max(0, ...(data?.wheel.prizes ?? []).filter((p) => p.kind === 'percentage').map((p) => Number(/(\d+)/.exec(p.label)?.[1] ?? 0)));
+  const example = 2000;
+
+  const row = (title: string, hint: React.ReactNode, control: React.ReactNode) => (
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
+      <div className="min-w-0">
+        <p className="text-[13px] font-bold text-slate-800">{title}</p>
+        <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-500 max-w-[560px]">{hint}</p>
+      </div>
+      <div className="shrink-0">{control}</div>
+    </div>
+  );
+  const chip = (on: boolean, label: string, onClick: () => void) => (
+    <button
+      key={label}
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`px-3 py-1.5 rounded-lg text-[12px] font-bold border cursor-pointer ${on ? 'bg-[#b5122f] text-white border-[#b5122f]' : 'bg-white text-slate-700 border-slate-200 hover:border-rose-300'}`}
+    >
+      {label}
+    </button>
+  );
+
+  const summary = [
+    `Valable ${hours} h (${rules.validDays === 1 ? 'le jour du gain' : `le jour du gain et les ${rules.validDays - 1} jour(s) suivant(s)`}), une seule fois.`,
+    rules.afterClose ? 'Encore accepté après la clôture, tant qu’il est valable.' : 'Accepté seulement pendant l’événement.',
+    rules.maxDiscount > 0 ? `Remise en % limitée à ${rules.maxDiscount} MAD par commande.` : 'Remise en % sans plafond.',
+    rules.keepFreeShipping ? 'La livraison offerte dès le seuil de la boutique est conservée.' : 'Avec un code, la livraison est payante (sauf gain « livraison offerte »).',
+    draft.codesBlocked ? 'Refusé si le panier contient un produit au prix des Fêtes.' : 'Accepté aussi avec les produits au prix des Fêtes.',
+  ];
+
+  return (
+    <Card
+      title="Règles des codes"
+      hint="Comment s’utilisent les codes gagnés sur la roue. Ces règles valent au panier, à la commande et sur la page de la roue, y compris pour les codes déjà gagnés et pas encore utilisés."
+      aside={
+        changed ? (
+          <button
+            type="button"
+            onClick={() => set(DEFAULT_WHEEL_RULES)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-[12px] font-bold text-slate-600 hover:border-rose-300 cursor-pointer whitespace-nowrap"
+          >
+            <RotateCcw size={13} /> Règles par défaut
+          </button>
+        ) : null
+      }
+    >
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-6">
+        <div className="divide-y divide-slate-100">
+          {row(
+            'Durée de validité',
+            <>Le jour du gain compte comme le jour 1 ; le code expire à minuit (heure du Maroc) le dernier jour. Actuellement : <b>{hours} h</b>.</>,
+            <div className="flex flex-wrap gap-1.5">{VALIDITY.map((v) => chip(rules.validDays === v, v === 1 ? '1 jour' : `${v} jours`, () => set({ validDays: v })))}</div>
+          )}
+          {row(
+            'Plafond des remises en %',
+            bigPct > 0 && rules.maxDiscount > 0 ? (
+              <>
+                Ex. −{bigPct}% sur un panier de {example.toLocaleString('fr-FR')} MAD : {Math.min((example * bigPct) / 100, rules.maxDiscount).toLocaleString('fr-FR')} MAD de remise au lieu de{' '}
+                {((example * bigPct) / 100).toLocaleString('fr-FR')} MAD. Les gains en MAD et la livraison offerte ne changent pas.
+              </>
+            ) : (
+              'Montant maximum qu’un gain en % peut retirer d’une commande. Protège la marge sur les gros paniers.'
+            ),
+            <div className="flex flex-wrap items-center gap-1.5">
+              {chip(rules.maxDiscount === 0, 'Aucun', () => set({ maxDiscount: 0 }))}
+              {CAPS.map((v) => chip(rules.maxDiscount === v, `${v} MAD`, () => set({ maxDiscount: v })))}
+              <input
+                type="number"
+                min={0}
+                step={10}
+                value={rules.maxDiscount || ''}
+                placeholder="Autre"
+                onChange={(e) => set({ maxDiscount: Math.max(0, Math.round(Number(e.target.value) || 0)) })}
+                className="w-[80px] rounded-lg border border-slate-200 px-2 py-1.5 text-[12px] font-bold"
+                aria-label="Plafond en MAD"
+              />
+            </div>
+          )}
+          {row(
+            'Accepter les codes après la clôture',
+            'Un code gagné le dernier jour reste utilisable jusqu’à la fin de sa validité, même après la fin de l’événement.',
+            <Toggle on={rules.afterClose} onChange={(v) => set({ afterClose: v })} label="Codes après la clôture" />
+          )}
+          {row(
+            'Garder la livraison offerte',
+            'Par défaut, utiliser un code fait payer la livraison même au-dessus du seuil de livraison offerte (800 MAD). Activé : un code de la roue garde la livraison offerte au-dessus du seuil.',
+            <Toggle on={rules.keepFreeShipping} onChange={(v) => set({ keepFreeShipping: v })} label="Garder la livraison offerte" />
+          )}
+          {row(
+            'Refuser avec les produits au prix des Fêtes',
+            'Un produit déjà remisé pour les Fêtes ne se cumule pas avec un code. Même réglage que dans « Règles & textes ».',
+            <Toggle on={draft.codesBlocked} onChange={(v) => setDraft((d) => ({ ...d, codesBlocked: v }))} label="Codes non cumulables" />
+          )}
+        </div>
+
+        <div className="space-y-4">
+          <div className="rounded-xl bg-rose-50/60 border border-rose-100 p-4">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#9e0f28]">Ce qui s’applique</p>
+            <ul className="mt-2 space-y-1.5 text-[12.5px] leading-relaxed text-slate-700">
+              {summary.map((line) => (
+                <li key={line} className="flex gap-2">
+                  <span className="mt-[7px] w-1.5 h-1.5 rounded-full bg-[#b5122f] shrink-0" />
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-4">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <Lock size={12} /> Toujours en place
+            </p>
+            <ul className="mt-2 space-y-1.5 text-[12px] leading-relaxed text-slate-600">
+              <li>Un tour par jour et par compte client.</li>
+              <li>Code personnel : il ne marche qu’avec le compte qui l’a gagné.</li>
+              <li>Une seule commande par code (une commande annulée libère le code).</li>
+              <li>Un seul code par commande.</li>
+              <li>Minimum d’achat propre à chaque gain : voir le tableau ci-dessous.</li>
+            </ul>
+          </div>
+          <p className="text-[11.5px] leading-relaxed text-slate-500">
+            La page de la roue affiche la nouvelle durée ({hours} h) dès l’enregistrement.
+          </p>
+        </div>
+      </div>
+    </Card>
   );
 }

@@ -5,6 +5,8 @@ import ProductClient from './ProductClient';
 import { Product } from '@/lib/products';
 import { getProductFaq, createFaqJsonLd } from '@/lib/seoFaq';
 import { Metadata } from 'next';
+import { getNoelEventConfig } from '@/lib/noelEvent';
+import { NOEL_EVENT_TAG } from '@/lib/noelEventTypes';
 
 export const revalidate = 0;
 export const dynamic = 'force-dynamic';
@@ -399,7 +401,15 @@ export default async function ProductPage({
 
   const encodedSlug = encodeURIComponent(transformedProduct.slug);
   const productUrl = `${BASE_URL}/${currentLocale}/product/${encodedSlug}`;
-  const priceValidUntil = `${new Date().getFullYear() + 1}-12-31`;
+  // A product at its Fêtes price: the reduced price is valid until the end of the event,
+  // and the regular price is given as the strikethrough price.
+  const isEventDeal =
+    Array.isArray(transformedProduct.tags) &&
+    (transformedProduct.tags as string[]).includes(NOEL_EVENT_TAG) &&
+    !!transformedProduct.originalPrice &&
+    transformedProduct.originalPrice > transformedProduct.price;
+  const eventEnd = isEventDeal ? (await getNoelEventConfig()).endDate.slice(0, 10) : null;
+  const priceValidUntil = eventEnd || `${new Date().getFullYear() + 1}-12-31`;
   const shippingFee = transformedProduct.price >= 800 ? 0 : 35;
 
   const jsonLd: Record<string, any> = {
@@ -429,6 +439,19 @@ export default async function ProductPage({
       priceCurrency: 'MAD',
       price: transformedProduct.price,
       priceValidUntil,
+      ...(isEventDeal
+        ? {
+            priceSpecification: [
+              { '@type': 'UnitPriceSpecification', price: transformedProduct.price, priceCurrency: 'MAD' },
+              {
+                '@type': 'UnitPriceSpecification',
+                priceType: 'https://schema.org/StrikethroughPrice',
+                price: transformedProduct.originalPrice,
+                priceCurrency: 'MAD',
+              },
+            ],
+          }
+        : {}),
       itemCondition: 'https://schema.org/NewCondition',
       availability: transformedProduct.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       areaServed: { '@type': 'Country', name: 'Morocco' },

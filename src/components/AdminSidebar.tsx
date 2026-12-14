@@ -135,12 +135,13 @@ const MARKETING_ITEMS: MenuItem[] = [
   { href: '/admin/blog', label: 'Blog & Articles SEO', icon: <BookAnimIcon size={17} />, permission: 'marketing.manage_seo' },
 ];
 
-// Événements: Les Fêtes NAY, each part on its own screen (one draft shared by all four)
+// Événements: Les Fêtes NAY, each part on its own screen (one draft shared by all of them)
 const EVENT_ITEMS: MenuItem[] = [
   { href: '/admin/fetes', label: 'Les Fêtes NAY · Réglages', icon: <GiftBoxAnimIcon size={17} />, permission: 'marketing.manage_promotions' },
   { href: '/admin/fetes/produits', label: 'Produits du jour', icon: <StorefrontAnimIcon size={17} />, permission: 'marketing.manage_promotions' },
   { href: '/admin/fetes/roue', label: 'Roue des Fêtes', icon: <TicketAnimIcon size={17} />, permission: 'marketing.manage_promotions' },
   { href: '/admin/fetes/textes', label: 'Règles & textes', icon: <BookAnimIcon size={17} />, permission: 'marketing.manage_promotions' },
+  { href: '/admin/fetes/stats', label: 'Statistiques', icon: <FinanceTrendAnimIcon size={17} />, permission: 'marketing.manage_promotions' },
 ];
 
 const TEAM_ITEMS: MenuItem[] = [

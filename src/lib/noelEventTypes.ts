@@ -26,7 +26,21 @@ export type EventTexts = Partial<Record<'fr' | 'en' | 'ar', Partial<Record<Event
  * odds (the built-in odds live on the server only). odds: chance of winning, in %.
  */
 export type WheelPrizeSetting = { minOrder?: number; odds?: number };
-export type WheelSettings = { enabled: boolean; prizes: Record<string, WheelPrizeSetting> };
+/** Rules of the codes won on the wheel, set in the admin. */
+export type WheelRules = {
+  /** Days a code can be used, the day it is won counting as day 1 (1 to 7). */
+  validDays: number;
+  /** Codes keep working after the event closes, until they expire. */
+  afterClose: boolean;
+  /** Most a percentage prize can take off an order, in MAD. 0 = no cap. */
+  maxDiscount: number;
+  /** A wheel code keeps the shop's free delivery threshold (otherwise any code cancels it). */
+  keepFreeShipping: boolean;
+};
+
+export const DEFAULT_WHEEL_RULES: WheelRules = { validDays: 2, afterClose: false, maxDiscount: 0, keepFreeShipping: false };
+
+export type WheelSettings = { enabled: boolean; prizes: Record<string, WheelPrizeSetting>; rules: WheelRules };
 
 export type NoelEventConfig = {
   /** Master switch. Off = nothing is shown and no price changes. */
@@ -70,7 +84,7 @@ export const DEFAULT_NOEL_EVENT: NoelEventConfig = {
   items: [],
   dailyCount: 7,
   codesBlocked: true,
-  wheel: { enabled: true, prizes: {} },
+  wheel: { enabled: true, prizes: {}, rules: DEFAULT_WHEEL_RULES },
   texts: {},
 };
 

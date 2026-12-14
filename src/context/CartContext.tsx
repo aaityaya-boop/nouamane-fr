@@ -39,6 +39,10 @@ export type AppliedPromo = {
   minOrderAmount?: number | null;
   minQuantity?: number | null;
   description?: string | null;
+  /** Most the code can take off, in MAD (wheel % prizes, set in the admin). */
+  maxDiscount?: number | null;
+  /** The code keeps the free-shipping threshold (wheel codes, when the admin allows it). */
+  keepsFreeShipping?: boolean;
 };
 
 /** How much (MAD) the cart still needs to reach the code's minimum; 0 when it qualifies. */
@@ -83,6 +87,7 @@ export function calculatePromoDiscount(cart: CartItem[], appliedPromo: AppliedPr
     discount = Math.min(appliedPromo.value, eligibleSubtotal);
   }
 
+  if (appliedPromo.maxDiscount && appliedPromo.maxDiscount > 0) discount = Math.min(discount, appliedPromo.maxDiscount);
   return Math.min(Math.round(discount * 100) / 100, eligibleSubtotal);
 }
 
@@ -544,7 +549,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     promoMissingAmount(cart, activePromo) === 0 &&
     !(activePromo?.minQuantity && activePromo.minQuantity > 0 && promoQty < activePromo.minQuantity);
   const promoFreeShipping = promoInForce && activePromo?.type === 'free_shipping';
-  const promoCancelsFreeShipping = promoInForce && !promoFreeShipping;
+  const promoCancelsFreeShipping = promoInForce && !promoFreeShipping && !activePromo?.keepsFreeShipping;
   const effectiveShippingFee =
     cart.length > 0 &&
     (freeShippingUnlocked || promoFreeShipping || (!promoCancelsFreeShipping && currentSubtotal >= freeShippingThreshold))

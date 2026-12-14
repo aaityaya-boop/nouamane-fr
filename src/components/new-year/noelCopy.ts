@@ -54,12 +54,36 @@ const fr = {
     ['Livraison 24/48h', 'Partout au Maroc, avec inspection du colis avant paiement.'],
     ['Paiement à la livraison', 'Vous payez à la réception, en toute sérénité.'],
   ] as [string, string][],
+  seoH1: 'Promos parfums Noël & Nouvel An 2027 au Maroc',
+  guideKicker: 'Guide cadeaux des Fêtes',
+  guideTitle: 'Quel parfum offrir pour Noël et le Nouvel An ?',
+  guideIntro:
+    '{RangeYear}, Les Fêtes NAY baissent jusqu’à −{pct}% le prix d’une sélection de parfums originaux et testeurs de grandes maisons : Dior, Chanel, Yves Saint Laurent, Giorgio Armani, Tom Ford, Guerlain, Gucci, Parfums de Marly, Kayali… De nouveaux parfums passent au prix des Fêtes chaque jour, et la remise est déjà affichée : aucun code à saisir.',
+  guideIdeas: [
+    ['Pour elle', 'Floraux, vanillés ou poudrés : Miss Dior, Libre, Good Girl, Coco Mademoiselle, Kayali.', '/shop/women'],
+    ['Pour lui', 'Boisés, ambrés ou frais : Dior Homme Intense, Acqua di Giò, Stronger With You, Layton, The One.', '/shop/men'],
+    ['Petit budget', 'Les testeurs : le même parfum original en boîte neutre, à un prix plus doux.', '/testeurs'],
+    ['Prêt à offrir', 'Les coffrets cadeaux, déjà présentés pour le réveillon.', '/coffrets'],
+  ] as [string, string, string][],
+  guideDelivery:
+    'Livraison en 24/48h à Casablanca, Rabat, Salé, Marrakech, Tanger, Fès, Meknès, Agadir, Kénitra, Tétouan, Oujda, Mohammedia et El Jadida, en 48/72h dans le reste du Maroc. Paiement à la livraison après vérification du colis, livraison offerte dès 800 MAD.',
+  guideTip: 'Pour être livré avant le réveillon, commandez au moins 48 h avant (72 h hors grandes villes).',
+  faqWheel: [
+    'Comment marche la roue des Fêtes ?',
+    'Avec votre compte client, vous tournez la roue une fois par jour pendant l’événement et gagnez un code de réduction personnel à utiliser sur votre commande.',
+  ] as [string, string],
   faqTitle: 'Questions fréquentes',
   faq: [
+    ['Quelles sont les promotions parfums de Noël et du Nouvel An 2027 au Maroc ?', 'Les Fêtes NAY, {rangeYear} : jusqu’à −{pct}% sur une sélection de parfums originaux et testeurs de grandes marques, avec de nouveaux parfums ajoutés chaque jour. Livraison partout au Maroc et paiement à la livraison.'],
     ['Quand se terminent les offres ?', 'Les prix des Fêtes sont valables du {startYear} à 00h00 jusqu’au {endYear} à 23h59 (GMT), dans la limite des stocks.'],
     ['Faut-il un code promo ?', 'Non. La remise est déjà appliquée sur le prix affiché du produit, au panier et à la commande.'],
     ['Les parfums sont-ils authentiques ?', 'Oui. NAY Parfum ne vend que des parfums originaux et testeurs originaux, vérifiés avant expédition.'],
     ['Ma commande passée le {end} garde-t-elle le prix des Fêtes ?', 'Oui. Le prix retenu est celui affiché au moment où vous validez votre commande.'],
+    ['Livrez-vous partout au Maroc avant le réveillon ?', 'Oui. Livraison en 24/48h dans les grandes villes (Casablanca, Rabat, Marrakech, Tanger, Fès, Agadir…) et en 48/72h ailleurs. Pour être livré avant le 31 décembre, commandez au moins 48 h avant (72 h hors grandes villes).'],
+    ['Comment payer ma commande ?', 'À la livraison, en espèces, après avoir ouvert et vérifié le colis devant le livreur. Aucune avance à payer.'],
+    ['La livraison est-elle offerte ?', 'Oui, dès 800 MAD d’achat. En dessous, la livraison coûte 35 MAD partout au Maroc.'],
+    ['Quelle différence entre un parfum original et un testeur ?', 'Le testeur contient le même parfum original, livré dans une boîte neutre, d’où son prix plus doux. L’original arrive dans sa boîte d’origine, idéal pour offrir.'],
+    ['Quel parfum offrir à Noël ou pour le Nouvel An ?', 'Pour elle, les floraux et vanillés (Miss Dior, Libre, Good Girl, Coco Mademoiselle) ; pour lui, les boisés et ambrés (Dior Homme Intense, Stronger With You, Layton, The One). Les coffrets sont prêts à offrir.'],
   ] as [string, string][],
   closingTitle: 'Offrez un grand parfum cette année.',
   closingText: 'Les prix des Fêtes s’arrêtent le {end} à minuit.',
@@ -138,12 +162,36 @@ const en: NoelCopy = {
     ['24/48h delivery', 'Anywhere in Morocco, inspect your parcel before paying.'],
     ['Cash on delivery', 'Pay when it arrives, worry-free.'],
   ],
+  seoH1: 'Christmas & New Year 2027 perfume deals in Morocco',
+  guideKicker: 'Holiday gift guide',
+  guideTitle: 'Which fragrance to give for Christmas and New Year?',
+  guideIntro:
+    'During NAY Holidays ({rangeYear}), we take up to −{pct}% off a selection of original fragrances and testers from the great houses: Dior, Chanel, Yves Saint Laurent, Giorgio Armani, Tom Ford, Guerlain, Gucci, Parfums de Marly, Kayali… New fragrances join the holiday prices every day, and the discount is already shown: no code needed.',
+  guideIdeas: [
+    ['For her', 'Floral, vanilla or powdery: Miss Dior, Libre, Good Girl, Coco Mademoiselle, Kayali.', '/shop/women'],
+    ['For him', 'Woody, amber or fresh: Dior Homme Intense, Acqua di Giò, Stronger With You, Layton, The One.', '/shop/men'],
+    ['Small budget', 'Testers: the same original fragrance in a plain box, at a gentler price.', '/testeurs'],
+    ['Ready to give', 'Gift sets, already presented for the big night.', '/coffrets'],
+  ],
+  guideDelivery:
+    '24/48h delivery to Casablanca, Rabat, Salé, Marrakech, Tangier, Fes, Meknes, Agadir, Kenitra, Tetouan, Oujda, Mohammedia and El Jadida, 48/72h to the rest of Morocco. Cash on delivery after checking the parcel, free delivery from 800 MAD.',
+  guideTip: 'To receive it before New Year’s Eve, order at least 48 hours ahead (72 hours outside the big cities).',
+  faqWheel: [
+    'How does the holiday wheel work?',
+    'With your customer account, you spin the wheel once a day during the event and win a personal discount code to use on your order.',
+  ],
   faqTitle: 'FAQ',
   faq: [
+    ['What are the Christmas and New Year 2027 perfume deals in Morocco?', 'NAY Holidays, {rangeYear}: up to −{pct}% on a selection of original fragrances and testers from the great brands, with new fragrances added every day. Delivery across Morocco and cash on delivery.'],
     ['When do the offers end?', 'Holiday prices run from {startYear} at 00:00 to {endYear} at 23:59 (GMT), while stocks last.'],
     ['Do I need a promo code?', 'No. The discount is already applied to the product price, in the cart and at checkout.'],
     ['Are the fragrances authentic?', 'Yes. NAY Parfum only sells original fragrances and original testers, checked before shipping.'],
     ['If I order on {end}, do I keep the holiday price?', 'Yes. You pay the price shown when you confirm your order.'],
+    ['Do you deliver across Morocco before New Year’s Eve?', 'Yes. 24/48h delivery in the big cities (Casablanca, Rabat, Marrakech, Tangier, Fes, Agadir…) and 48/72h elsewhere. To receive it before 31 December, order at least 48 hours ahead (72 hours outside the big cities).'],
+    ['How do I pay?', 'Cash on delivery, after opening and checking the parcel in front of the courier. Nothing to pay in advance.'],
+    ['Is delivery free?', 'Yes, from 800 MAD. Below that, delivery costs 35 MAD anywhere in Morocco.'],
+    ['What is the difference between an original and a tester?', 'A tester holds the same original fragrance, delivered in a plain box, hence its gentler price. The original comes in its retail box, ideal as a gift.'],
+    ['Which fragrance to give for Christmas or New Year?', 'For her, florals and vanillas (Miss Dior, Libre, Good Girl, Coco Mademoiselle); for him, woods and ambers (Dior Homme Intense, Stronger With You, Layton, The One). Gift sets are ready to give.'],
   ],
   closingTitle: 'Give a great fragrance this year.',
   closingText: 'Holiday prices end on {end} at midnight.',
@@ -219,12 +267,36 @@ const ar: NoelCopy = {
     ['توصيل 24/48 ساعة', 'في جميع أنحاء المغرب، مع معاينة الطرد قبل الدفع.'],
     ['الدفع عند الاستلام', 'ادفع عند وصول طلبك بكل راحة.'],
   ],
+  seoH1: 'تخفيضات العطور بمناسبة رأس السنة 2027 وأعياد نهاية السنة في المغرب',
+  guideKicker: 'دليل هدايا الأعياد',
+  guideTitle: 'أي عطر تهدي بمناسبة رأس السنة؟',
+  guideIntro:
+    '{RangeYear}، تخفض أعياد ناي حتى −{pct}% من سعر مجموعة مختارة من العطور الأصلية والتسترات لأكبر الدور: ديور، شانيل، إيف سان لوران، جورجيو أرماني، توم فورد، غيرلان، غوتشي، بارفان دو مارلي، كايالي… تنضم عطور جديدة إلى أسعار الأعياد كل يوم، والتخفيض ظاهر مسبقاً على السعر دون أي كود.',
+  guideIdeas: [
+    ['لها', 'عطور زهرية أو بالفانيليا أو بودرية: ميس ديور، ليبر، غود غيرل، كوكو مادموزيل، كايالي.', '/shop/women'],
+    ['له', 'عطور خشبية أو عنبرية أو منعشة: ديور أوم إنتنس، أكوا دي جيو، سترونغر ويذ يو، لايتون، ذا وان.', '/shop/men'],
+    ['ميزانية صغيرة', 'التسترات: نفس العطر الأصلي في علبة بسيطة وبثمن أخف.', '/testeurs'],
+    ['جاهز للإهداء', 'علب الهدايا، مقدمة بشكل أنيق لليلة رأس السنة.', '/coffrets'],
+  ],
+  guideDelivery:
+    'توصيل خلال 24/48 ساعة إلى الدار البيضاء، الرباط، سلا، مراكش، طنجة، فاس، مكناس، أكادير، القنيطرة، تطوان، وجدة، المحمدية والجديدة، وخلال 48/72 ساعة لباقي مدن المغرب. الدفع عند الاستلام بعد فحص الطرد، والتوصيل مجاني ابتداءً من 800 درهم.',
+  guideTip: 'ليصلك الطلب قبل ليلة رأس السنة، اطلب قبلها بـ48 ساعة على الأقل (72 ساعة خارج المدن الكبرى).',
+  faqWheel: [
+    'كيف تعمل عجلة الأعياد؟',
+    'بحسابك كزبون، تدير العجلة مرة واحدة كل يوم خلال الحدث وتربح كود تخفيض شخصي تستعمله في طلبك.',
+  ],
   faqTitle: 'أسئلة شائعة',
   faq: [
+    ['ما هي تخفيضات العطور بمناسبة رأس السنة 2027 في المغرب؟', 'أعياد ناي {rangeYear}: تخفيض حتى −{pct}% على مجموعة مختارة من العطور الأصلية والتسترات لأكبر الماركات، مع عطور جديدة كل يوم. توصيل لكل المغرب والدفع عند الاستلام.'],
     ['متى تنتهي العروض؟', 'أسعار الأعياد سارية من {startYear} على الساعة 00:00 إلى {endYear} على الساعة 23:59 (بتوقيت غرينتش)، في حدود المخزون.'],
     ['هل أحتاج إلى رمز تخفيض؟', 'لا. التخفيض مطبق مسبقاً على سعر المنتج، في السلة وعند الطلب.'],
     ['هل العطور أصلية؟', 'نعم. ناي بارفان تبيع فقط العطور الأصلية والتسترات الأصلية، ويتم فحصها قبل الشحن.'],
     ['إذا طلبت يوم {end}، هل أحتفظ بسعر الأعياد؟', 'نعم. السعر المعتمد هو المعروض عند تأكيد طلبك.'],
+    ['هل توصلون لكل المغرب قبل ليلة رأس السنة؟', 'نعم. التوصيل خلال 24/48 ساعة في المدن الكبرى (الدار البيضاء، الرباط، مراكش، طنجة، فاس، أكادير…) وخلال 48/72 ساعة في باقي المدن. ليصلك الطلب قبل 31 دجنبر، اطلب قبلها بـ48 ساعة على الأقل (72 ساعة خارج المدن الكبرى).'],
+    ['كيف أدفع ثمن طلبي؟', 'نقداً عند الاستلام، بعد فتح الطرد وفحصه أمام عامل التوصيل. لا حاجة لأي دفعة مسبقة.'],
+    ['هل التوصيل مجاني؟', 'نعم، ابتداءً من 800 درهم. أقل من ذلك، ثمن التوصيل 35 درهماً لكل مدن المغرب.'],
+    ['ما الفرق بين العطر الأصلي والتستر؟', 'التستر يحتوي على نفس العطر الأصلي، لكن في علبة بسيطة، ولهذا ثمنه أخف. أما الأصلي فيصل في علبته الأصلية، وهو مثالي للإهداء.'],
+    ['أي عطر أهدي بمناسبة رأس السنة؟', 'لها: العطور الزهرية وبالفانيليا (ميس ديور، ليبر، غود غيرل، كوكو مادموزيل)؛ له: العطور الخشبية والعنبرية (ديور أوم إنتنس، سترونغر ويذ يو، لايتون، ذا وان). وعلب الهدايا جاهزة للإهداء.'],
   ],
   closingTitle: 'أهدِ عطراً راقياً هذا العام.',
   closingText: 'تنتهي أسعار الأعياد يوم {end} عند منتصف الليل.',
@@ -287,4 +359,10 @@ export function getNoelCopy(locale: string, opts: NoelCopyOptions = {}): NoelCop
   const out = withEventDates(merged, tokens);
   cache.set(key, out);
   return out;
+}
+
+/** The FAQ shown on the page, the same list the page's FAQ structured data uses. */
+export function noelFaq(t: NoelCopy, pct: number, wheelEnabled: boolean): [string, string][] {
+  const list = wheelEnabled ? [...t.faq, t.faqWheel] : t.faq;
+  return list.map(([q, a]) => [q.replaceAll('{pct}', String(pct)), a.replaceAll('{pct}', String(pct))]);
 }

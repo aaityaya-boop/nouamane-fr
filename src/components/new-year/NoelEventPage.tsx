@@ -12,7 +12,7 @@ import type { Product } from '@/lib/products';
 import type { NoelEventPhase } from '@/lib/noelEventTypes';
 import WinterAmbience from './WinterAmbience';
 import { SaleCountdown, SaleTicker, discountOf } from './NoelPieces';
-import { getNoelCopy } from './noelCopy';
+import { getNoelCopy, noelFaq } from './noelCopy';
 import { useCountdown } from './CampaignPieces';
 import type { EventTexts } from '@/lib/noelEventTypes';
 import { useSeasonClass } from './snowPreference';
@@ -36,6 +36,7 @@ export default function NoelEventPage({
   plannedPct,
   texts,
   drop,
+  wheelEnabled = false,
 }: {
   locale: string;
   phase: NoelEventPhase;
@@ -47,6 +48,8 @@ export default function NoelEventPage({
   texts?: EventTexts;
   /** The products joining the sale today (null outside the event days). */
   drop?: { products: Product[]; day: number; total: number; perDay: number; nextAt: string | null } | null;
+  /** Adds the wheel question to the FAQ. */
+  wheelEnabled?: boolean;
 }) {
   const t = getNoelCopy(locale, { startDate, endDate, texts });
   const dropLeft = useCountdown(drop?.nextAt ?? '');
@@ -62,6 +65,8 @@ export default function NoelEventPage({
   const open = live || phase === 'upcoming';
   const maxPct = deals.reduce((m, p) => Math.max(m, discountOf(p)), 0);
   const headlinePct = live ? maxPct || plannedPct : plannedPct;
+  const withPct = (text: string) => text.replaceAll('{pct}', String(headlinePct));
+  const faq = noelFaq(t, headlinePct, wheelEnabled);
 
   const [tab, setTab] = useState<Tab>('all');
   const [sort, setSort] = useState<Sort>('discount');
@@ -120,11 +125,15 @@ export default function NoelEventPage({
           {/* gift ribbon running down the left side of the box */}
           <span className="gift-v-ribbon" aria-hidden="true" />
           <motion.div {...rise(0.1)} className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <span className="bg-white text-[#b5122f] rounded-full px-3.5 py-1.5 text-[11px] sm:text-[12px] font-extrabold uppercase tracking-[0.16em]">
                 {t.eventName}
               </span>
-              <span className="text-[11px] sm:text-[13px] font-extrabold uppercase tracking-[0.16em] text-white/85">{t.dates}</span>
+              {/* letter-spacing on the spans: the global h1 rule would override it on the h1 */}
+              <h1 className="text-[11px] sm:text-[13px] font-extrabold uppercase text-white/85">
+                <span className="tracking-[0.16em]">{t.seoH1}</span>
+                <span className="tracking-[0.16em] text-white/60"> · {t.dates}</span>
+              </h1>
             </div>
             {open && (
               <span className="hidden sm:inline-flex items-center gap-2 border-2 border-white/80 rounded-full px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em]">
@@ -151,14 +160,14 @@ export default function NoelEventPage({
                 >
                   −{headlinePct}%
                 </motion.p>
-                <motion.h1
+                <motion.h2
                   {...rise(0.32)}
                   className="mt-5 sm:mt-7 text-[28px] sm:text-[40px] lg:text-[46px] xl:text-[40px] min-[1440px]:text-[46px] font-extrabold uppercase leading-[1.02] tracking-[-0.02em]"
                 >
                   {t.headlineA}
                   <br />
                   <span className="text-[#bae6fd]">{t.headlineB}</span>
-                </motion.h1>
+                </motion.h2>
                 <motion.p {...rise(0.38)} className="mt-4 max-w-[560px] text-[14px] sm:text-[16px] font-medium leading-relaxed text-white/85">
                   {t.intro}
                 </motion.p>
@@ -200,11 +209,11 @@ export default function NoelEventPage({
             </div>
           ) : (
             <div className="mt-10 sm:mt-14 max-w-[760px]">
-              <motion.h1 {...rise(0.2)} className="text-[34px] sm:text-[56px] lg:text-[64px] font-extrabold uppercase leading-[0.98] tracking-[-0.03em]">
+              <motion.h2 {...rise(0.2)} className="text-[34px] sm:text-[56px] lg:text-[64px] font-extrabold uppercase leading-[0.98] tracking-[-0.03em]">
                 {t.headlineA}
                 <br />
                 <span className="text-[#bae6fd]">{t.headlineB}</span>
-              </motion.h1>
+              </motion.h2>
               <motion.p {...rise(0.3)} className="mt-5 text-[15px] sm:text-[18px] font-medium leading-relaxed text-white/85">
                 {phase === 'ended' ? t.ended : t.soon}
               </motion.p>
@@ -389,13 +398,49 @@ export default function NoelEventPage({
         </section>
       )}
 
+      {/* ===================== GIFT GUIDE ===================== */}
+      {phase !== 'ended' && (
+        <section id="guide-cadeaux" className="scroll-mt-20 max-w-[1320px] mx-auto px-4 sm:px-8 lg:px-12 pt-20 sm:pt-24">
+          <motion.div {...reveal} className="max-w-[860px]">
+            <p className="text-[12px] font-extrabold uppercase tracking-[0.16em] text-[#b5122f]">{t.guideKicker}</p>
+            <h2 className="mt-1.5 text-[28px] sm:text-[44px] font-extrabold uppercase leading-none tracking-[-0.025em] text-[#111827]">{t.guideTitle}</h2>
+            <p className="mt-5 text-[15px] sm:text-[16px] leading-relaxed text-slate-600">{withPct(t.guideIntro)}</p>
+          </motion.div>
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {t.guideIdeas.map(([title, text, href], i) => (
+              <motion.div key={href} {...reveal} transition={reduce ? undefined : { duration: 0.8, delay: i * 0.06, ease: EASE }}>
+                <Link
+                  href={`/${locale}${href}`}
+                  className="group flex h-full flex-col rounded-2xl bg-white border border-[#EFE7E1] px-5 py-5 transition-colors hover:border-[#b5122f]"
+                >
+                  <span className="flex items-center justify-between gap-3 text-[15px] font-extrabold uppercase tracking-[0.04em] text-[#111827]">
+                    {title}
+                    <ArrowRight size={17} className="shrink-0 text-[#b5122f] transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
+                  </span>
+                  <span className="mt-2 text-[13px] leading-relaxed text-slate-500">{text}</span>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+          <motion.div {...reveal} className="mt-4 flex items-start gap-4 rounded-2xl bg-[#b5122f]/[0.04] border border-[#b5122f]/15 px-5 py-5">
+            <span className="shrink-0 w-11 h-11 rounded-xl bg-[#b5122f] text-white flex items-center justify-center">
+              <Truck size={20} />
+            </span>
+            <div className="text-[13.5px] leading-relaxed text-slate-600">
+              <p>{t.guideDelivery}</p>
+              <p className="mt-1 font-bold text-[#111827]">{t.guideTip}</p>
+            </div>
+          </motion.div>
+        </section>
+      )}
+
       {/* ===================== FAQ ===================== */}
       <section className="max-w-[860px] mx-auto px-4 sm:px-8 pt-20 sm:pt-24">
         <motion.h2 {...reveal} className="text-center text-[26px] sm:text-[36px] font-extrabold uppercase tracking-[-0.02em] text-[#111827]">
           {t.faqTitle}
         </motion.h2>
         <div className="mt-8 divide-y divide-[#EBE4DA] border-y border-[#EBE4DA]">
-          {t.faq.map(([q, a]) => (
+          {faq.map(([q, a]) => (
             <details key={q} className="group py-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-bold text-[#111827]">
                 {q}

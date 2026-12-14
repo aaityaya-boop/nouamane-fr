@@ -40,6 +40,8 @@ export async function POST(request: Request) {
         minQuantity: 0,
         description: 'La roue des Fêtes',
         requiresAccount: true,
+        maxDiscount: wheel.prize.kind === 'percentage' && wheel.rules.maxDiscount > 0 ? wheel.rules.maxDiscount : null,
+        keepsFreeShipping: wheel.rules.keepFreeShipping,
       });
     }
 

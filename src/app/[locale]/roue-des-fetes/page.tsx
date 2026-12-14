@@ -7,24 +7,32 @@ import { SEASONAL_DESIGN_ENABLED } from '@/lib/seasonalTheme';
 import WheelPage from '@/components/new-year/WheelPage';
 import { eventDateTokens, fillDates } from '@/lib/eventDates';
 import { wheelPublic } from '@/lib/luckyWheel.server';
+import { eventAlternates, noelIndexable, OG_LOCALE, seoLang, SITE, WHEEL_META } from '@/lib/noelSeo.server';
 
 export const dynamic = 'force-dynamic';
 
-const META = {
-  fr: { title: 'La roue des Fêtes · Un tour offert chaque jour', description: '{Range}, tournez la roue des Fêtes NAY une fois par jour et gagnez une réduction sur votre commande.' },
-  en: { title: 'The holiday wheel · One free spin a day', description: '{Range}: spin the NAY holiday wheel once a day and win a discount on your order.' },
-  ar: { title: 'عجلة الأعياد · دورة مجانية كل يوم', description: '{Range}، أدر عجلة أعياد ناي مرة كل يوم واربح تخفيضاً على طلبك.' },
-} as const;
-
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  const l = locale === 'ar' ? 'ar' : locale === 'en' ? 'en' : 'fr';
-  const config = await getNoelEventConfig();
+  const l = seoLang(locale);
+  const [config, wheel] = await Promise.all([getNoelEventConfig(), wheelPublic()]);
+  const title = WHEEL_META[l].title;
+  const description = fillDates(WHEEL_META[l].description, eventDateTokens(config.startDate, config.endDate, l));
   return {
-    title: META[l].title,
-    description: fillDates(META[l].description, eventDateTokens(config.startDate, config.endDate, l)),
-    // a personal page (spins, codes): not for search engines
-    robots: { index: false, follow: true },
+    title,
+    description,
+    // The public part (prizes, how it works) is indexed during the event period. Spins and codes
+    // are loaded in the browser after sign-in, never in the page itself.
+    ...(wheel.enabled && noelIndexable(config) ? {} : { robots: { index: false, follow: true } }),
+    alternates: eventAlternates('/roue-des-fetes', l),
+    openGraph: {
+      type: 'website',
+      siteName: 'NAY Parfums',
+      locale: OG_LOCALE[l],
+      title: `${title} | NAY Parfums`,
+      description,
+      url: `${SITE}/${l}/roue-des-fetes`,
+      images: [{ url: `${SITE}/android-chrome-512x512.png`, width: 512, height: 512, alt: 'NAY Parfums' }],
+    },
   };
 }
 
@@ -66,6 +74,7 @@ export default async function RoueDesFetesPage({ params }: { params: Promise<{ l
       startDate={config.startDate}
       endDate={config.endDate}
       minOrders={wheel.minOrders}
+      codeRules={{ validDays: wheel.rules.validDays, afterClose: wheel.rules.afterClose }}
       wheelEnabled={wheel.enabled}
       texts={config.texts}
       picks={picks}

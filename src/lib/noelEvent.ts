@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import {
   DEFAULT_NOEL_EVENT,
+  DEFAULT_WHEEL_RULES,
   NOEL_EVENT_TAG,
   clampPercent,
   computeEventPrice,
@@ -14,6 +15,7 @@ import {
   type NoelEventItem,
   type EventTexts,
   type WheelSettings,
+  type WheelRules,
 } from '@/lib/noelEventTypes';
 import { WHEEL_PRIZES } from '@/lib/luckyWheelPrizes';
 
@@ -144,9 +146,21 @@ function normalize(raw: Partial<NoelEventConfig> | null | undefined): NoelEventC
     items,
     dailyCount: Math.min(50, Math.max(1, Math.round(Number(c.dailyCount) || DEFAULT_NOEL_EVENT.dailyCount))),
     codesBlocked: c.codesBlocked !== false,
-    wheel: { enabled: rawWheel.enabled !== false, prizes },
+    wheel: { enabled: rawWheel.enabled !== false, prizes, rules: normalizeRules(rawWheel.rules) },
     texts,
     updatedAt: c.updatedAt,
+  };
+}
+
+function normalizeRules(raw: Partial<WheelRules> | undefined): WheelRules {
+  const r = raw || {};
+  const days = Math.round(Number(r.validDays));
+  const cap = Math.round(Number(r.maxDiscount));
+  return {
+    validDays: Number.isFinite(days) && days >= 1 ? Math.min(7, days) : DEFAULT_WHEEL_RULES.validDays,
+    afterClose: r.afterClose === true,
+    maxDiscount: Number.isFinite(cap) && cap > 0 ? Math.min(100_000, cap) : 0,
+    keepFreeShipping: r.keepFreeShipping === true,
   };
 }
 

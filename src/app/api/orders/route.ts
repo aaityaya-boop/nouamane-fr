@@ -13,7 +13,7 @@ import { verifyCustomerToken } from '@/lib/security/jwt';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 import { syncNoelEventPrices } from '@/lib/noelEvent';
 import { isWheelCode } from '@/lib/luckyWheelPrizes';
-import { checkWheelCode } from '@/lib/luckyWheel.server';
+import { checkWheelCode, wheelDiscount } from '@/lib/luckyWheel.server';
 import { PROMO_ALREADY_USED_MESSAGE, promoUsedBy } from '@/lib/promoUsage.server';
 import { hasEventPromoItem } from '@/lib/noelEvent';
 import { EVENT_CODE_BLOCKED_MESSAGE } from '@/lib/noelEventTypes';
@@ -230,6 +230,8 @@ export async function POST(request: Request) {
     // pays the shipping fee, unless the code itself is a "livraison offerte" one.
     let codeApplied = false;
     let codeFreeShipping = false;
+    // a wheel code may keep the free-shipping threshold (rule set in the admin)
+    let codeKeepsThreshold = false;
 
     try {
       const siteConfig = await prisma.siteConfig.findFirst({
@@ -271,12 +273,11 @@ export async function POST(request: Request) {
       }
       {
         codeApplied = true;
+        codeKeepsThreshold = wheel.rules.keepFreeShipping;
         if (wheel.prize.kind === 'free_shipping') {
           wheelFreeShipping = true;
-        } else if (wheel.prize.kind === 'percentage') {
-          verifiedDiscount = Math.round(((verifiedSubtotal * Math.min(100, wheel.prize.value)) / 100) * 100) / 100;
         } else {
-          verifiedDiscount = Math.min(wheel.prize.value, verifiedSubtotal);
+          verifiedDiscount = wheelDiscount(wheel.prize, verifiedSubtotal, wheel.rules);
         }
       }
     } else if (cleanPromoInput) {
@@ -324,7 +325,7 @@ export async function POST(request: Request) {
       ? campaignConfig.freeShippingThreshold
       : 800;
 
-    if ((!codeApplied && verifiedSubtotal >= activeFreeShippingThreshold) || wheelFreeShipping || codeFreeShipping) {
+    if (((!codeApplied || codeKeepsThreshold) && verifiedSubtotal >= activeFreeShippingThreshold) || wheelFreeShipping || codeFreeShipping) {
       verifiedShippingCost = 0;
     }
 

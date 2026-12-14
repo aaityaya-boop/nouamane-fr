@@ -76,9 +76,9 @@ const COPY = {
     steps: [
       ['Connectez-vous', 'Un compte NAY suffit, sa création prend 30 secondes.'],
       ['Tournez une fois par jour', 'Un nouveau tour chaque jour à minuit, {range}.'],
-      ['Utilisez votre code', 'Valable 48 h, appliqué en un clic à votre panier.'],
+      ['Utilisez votre code', 'Valable {hours} h, appliqué en un clic à votre panier.'],
     ],
-    fine: '1 tour par jour et par compte. Conditions d’utilisation indiquées à l’application du code dans votre panier. Code personnel, valable 48 h, une seule fois, jusqu’au {end}. Non cumulable avec les autres offres.',
+    fine: '1 tour par jour et par compte. Conditions d’utilisation indiquées à l’application du code dans votre panier. Code personnel, valable {hours} h, une seule fois, jusqu’au {endUse}. Non cumulable avec les autres offres.',
     condTitle: 'Les conditions de chaque gain',
     condText: 'Chaque gain s’utilise à partir d’un montant d’achat, hors livraison. Plus votre panier grandit, plus vous débloquez de gains.',
     seeConditions: 'Voir les conditions de chaque gain',
@@ -135,7 +135,7 @@ const COPY = {
     faq: [
       ['La roue est-elle vraiment gratuite ?', 'Oui. Un tour par jour et par compte, sans achat. Il suffit d’être connecté.'],
       ['Comment utiliser mon gain ?', 'Votre gain devient un code personnel. Appuyez sur « Appliquer à mon panier » ou saisissez le code dans votre panier.'],
-      ['Combien de temps mon code est-il valable ?', 'Chaque code est valable 48 heures et sert une seule fois, jusqu’au {end}.'],
+      ['Combien de temps mon code est-il valable ?', 'Chaque code est valable {hours} heures et sert une seule fois, jusqu’au {endUse}.'],
       ['Mon code a-t-il des conditions ?', 'Elles s’affichent au moment où vous appliquez le code dans votre panier.'],
       ['Quand est-ce que je paie ?', 'À la livraison, en espèces. Vous ouvrez et vérifiez votre flacon devant le livreur avant de régler.'],
       ['Et si je manque un jour ?', 'Le tour de ce jour est perdu, mais un nouveau vous attend le lendemain. Ajoutez le rappel à votre agenda pour ne rien manquer.'],
@@ -193,9 +193,9 @@ const COPY = {
     steps: [
       ['Sign in', 'A NAY account is all you need, it takes 30 seconds.'],
       ['Spin once a day', 'A new spin every day at midnight, {range}.'],
-      ['Use your code', 'Valid 48 h, applied to your bag in one click.'],
+      ['Use your code', 'Valid {hours} h, applied to your bag in one click.'],
     ],
-    fine: 'One spin per day per account. Conditions of use are shown when you apply the code in your bag. Personal code, valid 48 h, once, until {end}. Cannot be combined with other offers.',
+    fine: 'One spin per day per account. Conditions of use are shown when you apply the code in your bag. Personal code, valid {hours} h, once, until {endUse}. Cannot be combined with other offers.',
     condTitle: 'The conditions of every prize',
     condText: 'Each prize can be used from a minimum order amount, shipping excluded. The bigger your bag, the more prizes you unlock.',
     seeConditions: 'See the conditions of every prize',
@@ -252,7 +252,7 @@ const COPY = {
     faq: [
       ['Is the wheel really free?', 'Yes. One spin per day per account, no purchase. You only need to be signed in.'],
       ['How do I use my prize?', 'Your prize becomes a personal code. Tap “Apply to my bag” or type the code in your bag.'],
-      ['How long is my code valid?', 'Each code is valid for 48 hours and works once, until {end}.'],
+      ['How long is my code valid?', 'Each code is valid for {hours} hours and works once, until {endUse}.'],
       ['Does my code have conditions?', 'They are shown when you apply the code in your bag.'],
       ['When do I pay?', 'On delivery, in cash. You open and check your bottle in front of the courier before paying.'],
       ['What if I miss a day?', 'That day’s spin is lost, but a new one waits for you the next day. Add the reminder to your calendar so you miss nothing.'],
@@ -310,9 +310,9 @@ const COPY = {
     steps: [
       ['سجّل الدخول', 'يكفي حساب ناي، وإنشاؤه يستغرق 30 ثانية.'],
       ['أدر العجلة مرة يومياً', 'دورة جديدة كل يوم عند منتصف الليل، {range}.'],
-      ['استعمل رمزك', 'صالح 48 ساعة، يُطبَّق على سلتك بنقرة.'],
+      ['استعمل رمزك', 'صالح {hours} ساعة، يُطبَّق على سلتك بنقرة.'],
     ],
-    fine: 'دورة واحدة يومياً لكل حساب. تظهر شروط الاستعمال عند تطبيق الرمز في سلتك. رمز شخصي صالح 48 ساعة ومرة واحدة حتى {end}. لا يُجمع مع العروض الأخرى.',
+    fine: 'دورة واحدة يومياً لكل حساب. تظهر شروط الاستعمال عند تطبيق الرمز في سلتك. رمز شخصي صالح {hours} ساعة ومرة واحدة حتى {endUse}. لا يُجمع مع العروض الأخرى.',
     condTitle: 'شروط كل ربح',
     condText: 'يُستعمل كل ربح ابتداءً من مبلغ شراء معيّن، بدون احتساب التوصيل. كلما كبرت سلتك، فتحت أرباحاً أكثر.',
     seeConditions: 'شروط كل ربح',
@@ -369,7 +369,7 @@ const COPY = {
     faq: [
       ['هل العجلة مجانية فعلاً؟', 'نعم. دورة واحدة يومياً لكل حساب، بدون شراء. يكفي أن تكون مسجّلاً.'],
       ['كيف أستعمل ربحي؟', 'يتحول ربحك إلى رمز شخصي. اضغط على «طبّق على سلتي» أو اكتب الرمز في سلتك.'],
-      ['كم مدة صلاحية رمزي؟', 'كل رمز صالح 48 ساعة ويُستعمل مرة واحدة، حتى {end}.'],
+      ['كم مدة صلاحية رمزي؟', 'كل رمز صالح {hours} ساعة ويُستعمل مرة واحدة، حتى {endUse}.'],
       ['هل لرمزي شروط؟', 'تظهر عند تطبيق الرمز في سلتك.'],
       ['متى أدفع؟', 'عند التوصيل، نقداً. تفتح قنينتك وتتحقق منها أمام الموزع قبل الدفع.'],
       ['وإذا فاتني يوم؟', 'تضيع دورة ذلك اليوم، لكن دورة جديدة تنتظرك في اليوم التالي. أضف التذكير إلى مفكرتك حتى لا يفوتك شيء.'],
@@ -447,6 +447,8 @@ type Props = {
   endDate: string;
   /** Minimum of each prize as set in the admin (built-in values otherwise). */
   minOrders?: Record<string, number>;
+  /** Rules of the codes set in the admin: validity, and whether codes still work after the closing. */
+  codeRules?: { validDays: number; afterClose: boolean };
   /** The wheel switched on in the admin. */
   wheelEnabled?: boolean;
   /** Texts rewritten in the admin. */
@@ -455,13 +457,18 @@ type Props = {
   picks?: WheelPick[];
 };
 
-export default function WheelPage({ locale, startDate, endDate, minOrders, wheelEnabled = true, texts, picks = [] }: Props) {
+export default function WheelPage({ locale, startDate, endDate, minOrders, codeRules, wheelEnabled = true, texts, picks = [] }: Props) {
   const lang = locale === 'ar' ? 'ar' : locale === 'en' ? 'en' : 'fr';
   const t = useMemo(() => {
     const own = texts?.[lang] ?? {};
     const base = { ...COPY[lang], ...(own.wheelTitle ? { title: own.wheelTitle } : {}), ...(own.wheelIntro ? { intro: own.wheelIntro } : {}) };
-    return withEventDates(base, eventDateTokens(startDate, endDate, lang));
-  }, [lang, texts, startDate, endDate]);
+    const dates = eventDateTokens(startDate, endDate, lang);
+    const validDays = codeRules?.validDays ?? 2;
+    // last day a code can be used: the closing, or later when codes still work after it
+    const useUntil = codeRules?.afterClose ? new Date(Date.parse(endDate) + (validDays - 1) * 86_400_000).toISOString() : endDate;
+    const tokens = { ...dates, hours: String(validDays * 24), endUse: eventDateTokens(startDate, useUntil, lang).end ?? dates.end ?? '' };
+    return withEventDates(base, tokens);
+  }, [lang, texts, startDate, endDate, codeRules]);
   const prizes = useMemo(
     () => WHEEL_PRIZES.map((p) => (typeof minOrders?.[p.id] === 'number' ? { ...p, minOrder: minOrders[p.id] } : p)),
     [minOrders]
@@ -571,6 +578,8 @@ export default function WheelPage({ locale, startDate, endDate, minOrders, wheel
         minOrderAmount: d.minOrderAmount,
         minQuantity: d.minQuantity,
         description: d.description,
+        maxDiscount: d.maxDiscount ?? null,
+        keepsFreeShipping: Boolean(d.keepsFreeShipping),
       });
     } catch {
       setMsg(t.error);

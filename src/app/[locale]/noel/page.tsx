@@ -6,49 +6,41 @@ import { redirect } from 'next/navigation';
 import { computeEventPrice, dayKey, eventDays, getNoelEventPhase, itemDay, NOEL_EVENT_TAG } from '@/lib/noelEventTypes';
 import { SEASONAL_DESIGN_ENABLED } from '@/lib/seasonalTheme';
 import NoelEventPage from '@/components/new-year/NoelEventPage';
-import { getNoelCopy } from '@/components/new-year/noelCopy';
 import { eventDateTokens, fillDates } from '@/lib/eventDates';
+import { getNoelCopy as copyFor, noelFaq } from '@/components/new-year/noelCopy';
+import {
+  eventAlternates, IN_LANGUAGE, NOEL_KEYWORDS, NOEL_META, noelHeadlinePct, noelIndexable, OG_LOCALE, seoLang, SITE,
+} from '@/lib/noelSeo.server';
 
 export const dynamic = 'force-dynamic';
 
-const SITE = 'https://nayparfum.ma';
-
-const META = {
-  fr: {
-    title: 'Les Fêtes NAY · Promotions Parfums {range}',
-    description:
-      'Les Fêtes NAY : remises réelles sur les parfums originaux et testeurs les plus demandés, {rangeYear}. Livraison 24/48h partout au Maroc, paiement à la livraison.',
-  },
-  en: {
-    title: 'NAY Holidays · Fragrance Deals, {range}',
-    description:
-      'NAY Holidays: real discounts on the most-wanted original fragrances and testers, {rangeYear}. 24/48h delivery across Morocco, cash on delivery.',
-  },
-  ar: {
-    title: 'أعياد ناي · تخفيضات العطور {range}',
-    description:
-      'أعياد ناي: تخفيضات حقيقية على العطور الأصلية والتسترات الأكثر طلباً {rangeYear}. توصيل 24/48 ساعة في كل المغرب والدفع عند الاستلام.',
-  },
-} as const;
-
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  const l = locale === 'ar' ? 'ar' : locale === 'en' ? 'en' : 'fr';
+  const l = seoLang(locale);
   const url = `${SITE}/${l}/noel`;
   const config = await getNoelEventConfig();
-  const phase = getNoelEventPhase(config);
-  const tokens = eventDateTokens(config.startDate, config.endDate, l);
-  const meta = { title: fillDates(META[l].title, tokens), description: fillDates(META[l].description, tokens) };
+  const pct = await noelHeadlinePct(config);
+  const fill = (text: string) => fillDates(text, eventDateTokens(config.startDate, config.endDate, l)).replaceAll('{pct}', String(pct));
+  const title = fill(NOEL_META[l].title);
+  const description = fill(NOEL_META[l].description);
   return {
-    // Indexed only while the event is scheduled or running.
-    ...(phase === 'off' || phase === 'ended' ? { robots: { index: false, follow: true } } : {}),
-    title: meta.title,
-    description: meta.description,
-    alternates: {
-      canonical: url,
-      languages: { fr: `${SITE}/fr/noel`, en: `${SITE}/en/noel`, ar: `${SITE}/ar/noel` },
+    // Indexed from now until the end of the event (also before it is switched on in the admin).
+    ...(noelIndexable(config) ? {} : { robots: { index: false, follow: true } }),
+    title,
+    description,
+    keywords: NOEL_KEYWORDS[l],
+    alternates: eventAlternates('/noel', l),
+    openGraph: {
+      type: 'website',
+      siteName: 'NAY Parfums',
+      locale: OG_LOCALE[l],
+      alternateLocale: Object.values(OG_LOCALE).filter((v) => v !== OG_LOCALE[l]),
+      title: `${title} | NAY Parfums`,
+      description,
+      url,
+      images: [{ url: `${SITE}/android-chrome-512x512.png`, width: 512, height: 512, alt: 'NAY Parfums' }],
     },
-    openGraph: { title: `${meta.title} | NAY Parfum`, description: meta.description, url },
+    twitter: { card: 'summary', title: `${title} | NAY Parfums`, description },
   };
 }
 
@@ -139,17 +131,71 @@ export default async function NoelPage({
     }
   }
 
-  const t = getNoelCopy(locale, config);
-  const faqJsonLd = {
+  // the same figure and FAQ the page shows (see NoelEventPage)
+  const l = seoLang(locale);
+  const t = copyFor(l, config);
+  const bestDeal = deals.reduce((m, p) => (p.originalPrice && p.originalPrice > p.price ? Math.max(m, Math.round((1 - p.price / p.originalPrice) * 100)) : m), 0);
+  const headlinePct = phase === 'live' ? bestDeal || plannedPct : plannedPct;
+  const faq = noelFaq(t, headlinePct, config.wheel.enabled);
+  const url = `${SITE}/${l}/noel`;
+  const meta = NOEL_META[l];
+  const fill = (text: string) => fillDates(text, eventDateTokens(config.startDate, config.endDate, l)).replaceAll('{pct}', String(headlinePct));
+  const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: t.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${url}#webpage`,
+        url,
+        name: fill(meta.title),
+        description: fill(meta.description),
+        inLanguage: IN_LANGUAGE[l],
+        isPartOf: { '@id': `${SITE}/#website` },
+        publisher: { '@id': `${SITE}/#store` },
+        breadcrumb: { '@id': `${url}#breadcrumb` },
+        ...(config.updatedAt ? { dateModified: config.updatedAt } : {}),
+        about: [
+          { '@type': 'Thing', name: l === 'ar' ? 'العطور' : l === 'en' ? 'Perfume' : 'Parfum' },
+          { '@type': 'Thing', name: l === 'ar' ? 'رأس السنة 2027' : l === 'en' ? 'New Year 2027' : 'Nouvel An 2027' },
+          { '@type': 'Thing', name: l === 'ar' ? 'عيد الميلاد' : l === 'en' ? 'Christmas' : 'Noël' },
+        ],
+        spatialCoverage: { '@type': 'Country', name: 'Morocco' },
+        ...(deals.length
+          ? {
+              mainEntity: {
+                '@type': 'ItemList',
+                numberOfItems: deals.length,
+                itemListElement: deals.slice(0, 40).map((p, i) => ({
+                  '@type': 'ListItem',
+                  position: i + 1,
+                  url: `${SITE}/${l}/product/${encodeURIComponent(p.slug)}`,
+                  name: p.name,
+                })),
+              },
+            }
+          : {}),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: meta.home, item: `${SITE}/${l}` },
+          { '@type': 'ListItem', position: 2, name: t.eventName, item: url },
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${url}#faq`,
+        inLanguage: IN_LANGUAGE[l],
+        mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+      },
+    ],
   };
 
   return (
     <>
-      {realPhase === 'live' && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+      {noelIndexable(config) && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       )}
       <NoelEventPage
         locale={locale}
@@ -160,6 +206,7 @@ export default async function NoelPage({
         deals={deals}
         plannedPct={plannedPct}
         texts={config.texts}
+        wheelEnabled={config.wheel.enabled}
         drop={dropDay ? { products: todayDrop, day: days.indexOf(dropDay) + 1, total: days.length, perDay: config.dailyCount, nextAt: todayKey < dropDay ? new Date(Date.parse(dropDay)).toISOString() : dropDay !== days[days.length - 1] ? new Date(Date.parse(dropDay) + 86_400_000).toISOString() : null } : null}
       />
     </>

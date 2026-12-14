@@ -154,6 +154,8 @@ export default function CartPage() {
           minOrderAmount: data.minOrderAmount,
           minQuantity: data.minQuantity || 0,
           description: data.description,
+          maxDiscount: data.maxDiscount ?? null,
+          keepsFreeShipping: Boolean(data.keepsFreeShipping),
         });
         const scopeNotice =
           data.applicableScope === 'SPECIFIC_PRODUCTS'

@@ -1,0 +1,21 @@
+{
+  "total": 75836,
+  "parLangue": {
+    "fr": 42274,
+    "ar": 20116,
+    "en": 13446
+  },
+  "parPriorite": {
+    "P1": 2465,
+    "P2": 53971,
+    "P3": 19400
+  },
+  "parPage": {
+    "/ar/noel": 19966,
+    "/ar/roue-des-fetes": 150,
+    "/en/noel": 13314,
+    "/en/roue-des-fetes": 132,
+    "/fr/noel": 42066,
+    "/fr/roue-des-fetes": 208
+  }
+}
