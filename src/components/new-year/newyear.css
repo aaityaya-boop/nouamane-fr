@@ -170,6 +170,12 @@
 .ny27-on [data-ny-snow] {
   position: relative;
 }
+/* Keep sticky elements sticky (the product photo): relative here would turn their `top` into a push down */
+@media (min-width: 1024px) {
+  .ny27-on [data-ny-snow][class*="lg:sticky"] {
+    position: sticky;
+  }
+}
 .ny27-on [data-ny-snow]::after {
   content: '';
   position: absolute;
@@ -3612,4 +3618,9 @@ html.ny27-site body:has(header[data-ny-header] [data-ny-strip]) {
 }
 @media (prefers-reduced-motion: reduce) {
   .noel-shopcat, .noel-shopcat:hover { transition: none; transform: none; }
+}
+
+/* Product page: the festive header (event strip + snow edge) is taller, so the sticky photo sits lower */
+html.ny27-site {
+  --pdp-sticky-top: 138px;
 }

@@ -436,7 +436,7 @@ export default function ProductClient({
   }, [product.tagline, locale]);
 
   return (
-    <div className="bg-[#fafaf7] text-[#1A1A1A] min-h-screen pb-24 lg:pb-16 overflow-x-hidden">
+    <div className="bg-[#fafaf7] text-[#1A1A1A] min-h-screen pb-24 lg:pb-16 overflow-x-clip">
       <Header />
 
       {/* TOP BACK TO SHOP & BREADCRUMB BAR */}
@@ -501,7 +501,7 @@ export default function ProductClient({
         <div className="grid lg:grid-cols-[1.618fr_1fr] gap-[21px] lg:gap-[34px] items-start">
           
           {/* -------- LEFT: LUXURY STUDIO GALLERY (Matches image cleanly to frame) -------- */}
-          <div className="min-w-0 lg:sticky lg:top-[89px]" data-ny-snow="wide">
+          <div className="min-w-0 lg:sticky lg:top-[var(--pdp-sticky-top,89px)]" data-ny-snow="wide">
             <div
               data-ny-gallery
               className="relative aspect-[1/1.02] sm:aspect-[1/1.02] bg-white rounded-[16px] sm:rounded-[21px] overflow-hidden border border-[#E5E0D6] shadow-xs group select-none touch-pan-y"
