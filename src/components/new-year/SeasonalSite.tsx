@@ -27,12 +27,25 @@ export default function SeasonalSite() {
   useEffect(() => {
     if (!SEASONAL_DESIGN_ENABLED) return;
     let cancelled = false;
-    fetch('/api/noel-event')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => !cancelled && d && setInfo(d))
-      .catch(() => {});
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // The database can be waking up: a failed answer is retried (1.5 s, 3 s, 6 s, 10 s…)
+    // so the festive header, buttons and cards never stay off for the whole visit.
+    const load = (attempt: number) => {
+      fetch('/api/noel-event', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((d) => {
+          if (!cancelled && d && typeof d.phase === 'string') setInfo(d);
+          else if (!cancelled) throw new Error('bad answer');
+        })
+        .catch(() => {
+          if (cancelled || attempt >= 7) return;
+          timer = setTimeout(() => load(attempt + 1), Math.min(1500 * 2 ** attempt, 10000));
+        });
+    };
+    load(0);
     return () => {
       cancelled = true;
+      if (timer) clearTimeout(timer);
     };
   }, []);
 
