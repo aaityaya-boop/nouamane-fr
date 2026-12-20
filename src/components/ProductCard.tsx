@@ -15,6 +15,7 @@ import { formatMAD, type Product, isProductInStock } from '@/lib/products';
 import { getProductEditionInfo } from '@/lib/productEdition';
 import QuickBuyModal from '@/components/QuickBuyModal';
 import ProductImageLightbox from '@/components/ProductImageLightbox';
+import SoldBar from '@/components/new-year/SoldBar';
 
 type ProductCardProps = {
   product: Product;
@@ -270,6 +271,9 @@ export default function ProductCard({ product, showRating = true, onQuickView }:
                   </span>
                 )}
               </div>
+
+              {/* Fêtes NAY: "Vendu à X %" (renders nothing outside the event) */}
+              <SoldBar productId={product.id} className="mb-[10px] sm:mb-[12px]" />
 
               {/* Action Buttons: Golden Ratio (1.618 Primary Add + Express Buy) */}
               {inStock ? (

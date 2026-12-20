@@ -47,7 +47,7 @@ export const noelHeadlinePct = cache(async (config: NoelEventConfig): Promise<nu
         (m, r) => (r.originalPrice && r.originalPrice > r.price ? Math.max(m, Math.round((1 - r.price / r.originalPrice) * 100)) : m),
         0
       );
-      if (best > 0) return best;
+      if (best > 0) return Math.max(best, config.defaultDiscountPercent);
     }
     const ids = config.items.map((it) => it.productId);
     const rows = ids.length ? await prisma.product.findMany({ where: { id: { in: ids } }, select: { id: true, price: true } }) : [];
@@ -56,7 +56,7 @@ export const noelHeadlinePct = cache(async (config: NoelEventConfig): Promise<nu
       const ev = row ? computeEventPrice(row.price, it, config) : null;
       return ev && row ? Math.max(m, Math.round((1 - ev / row.price) * 100)) : m;
     }, 0);
-    return planned || config.defaultDiscountPercent;
+    return Math.max(planned, config.defaultDiscountPercent);
   } catch {
     return config.defaultDiscountPercent;
   }

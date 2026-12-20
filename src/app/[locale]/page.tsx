@@ -249,6 +249,7 @@ export default async function HomePage({
           const ev = p ? computeEventPrice(Number(p.price), it, noelEvent) : null;
           return ev && p ? Math.max(m, Math.round((1 - ev / Number(p.price)) * 100)) : m;
         }, 0) || noelEvent.defaultDiscountPercent,
+        headlineFloor: noelEvent.defaultDiscountPercent,
       }}
     />
   );

@@ -3,6 +3,7 @@ import { getNoelEventConfig, getNoelEventState, getNoelEventStats, planProduct }
 import { getNoelEventPhase, NOEL_EVENT_TAG } from '@/lib/noelEventTypes';
 import { WHEEL_PRIZES, prizeLines } from '@/lib/luckyWheelPrizes';
 import { DEFAULT_WHEEL_ODDS } from '@/lib/luckyWheel.server';
+import { getNoelSoldRows } from '@/lib/noelSold.server';
 
 /** Everything the admin screen needs: config, live state, stats and the catalogue at normal (pre-event) prices. Read-only. */
 export async function buildNoelAdminPayload() {
@@ -72,8 +73,14 @@ export async function buildNoelAdminPayload() {
     totalSpins,
   };
 
+  let sold: Awaited<ReturnType<typeof getNoelSoldRows>> = [];
+  try {
+    sold = await getNoelSoldRows(config);
+  } catch {}
+
   return {
     success: true,
+    sold,
     wheel,
     config,
     phase: getNoelEventPhase(config),

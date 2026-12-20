@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import SoldBar from '@/components/new-year/SoldBar';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
@@ -764,6 +765,9 @@ export default function ProductClient({
                 </span>
               </div>
             </div>
+
+            {/* Fêtes NAY: "Vendu à X %" (renders nothing outside the event) */}
+            <SoldBar productId={product.id} size="md" className="px-1" />
 
             {/* New Year Duo Privilege Card — High-Converting Value Anchor */}
             {campaign.enabled && inStock && (

@@ -41,6 +41,8 @@ export type ApiState = {
   stats: { orders: number; revenue: number };
   catalogue: CatalogueRow[];
   wheel: { prizes: WheelPrizeRow[]; totalSpins: number };
+  /** "Vendu à X %": real figure per event product (auto), and what the customers see. */
+  sold?: { productId: number; auto: number; units: number; stock: number; manual: number | null; shown: number }[];
 };
 
 export const RED = '#b5122f';

@@ -105,6 +105,9 @@ function normalize(raw: Partial<NoelEventConfig> | null | undefined): NoelEventC
     }
     if (Number(it.eventPrice) > 0) item.eventPrice = Math.round(Number(it.eventPrice));
     if (typeof it.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(it.day)) item.day = it.day;
+    if (it.soldPercent !== undefined && it.soldPercent !== null && String(it.soldPercent) !== '' && Number.isFinite(Number(it.soldPercent))) {
+      item.soldPercent = Math.min(100, Math.max(0, Math.round(Number(it.soldPercent))));
+    }
     items.push(item);
   }
 

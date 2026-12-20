@@ -135,7 +135,8 @@ export default async function NoelPage({
   const l = seoLang(locale);
   const t = copyFor(l, config);
   const bestDeal = deals.reduce((m, p) => (p.originalPrice && p.originalPrice > p.price ? Math.max(m, Math.round((1 - p.price / p.originalPrice) * 100)) : m), 0);
-  const headlinePct = phase === 'live' ? bestDeal || plannedPct : plannedPct;
+  // never below the default discount set in the admin
+  const headlinePct = Math.max(config.defaultDiscountPercent, phase === 'live' ? bestDeal || plannedPct : plannedPct);
   const faq = noelFaq(t, headlinePct, config.wheel.enabled);
   const url = `${SITE}/${l}/noel`;
   const meta = NOEL_META[l];
@@ -205,6 +206,7 @@ export default async function NoelPage({
         endDate={config.endDate}
         deals={deals}
         plannedPct={plannedPct}
+        headlineFloor={config.defaultDiscountPercent}
         texts={config.texts}
         wheelEnabled={config.wheel.enabled}
         drop={dropDay ? { products: todayDrop, day: days.indexOf(dropDay) + 1, total: days.length, perDay: config.dailyCount, nextAt: todayKey < dropDay ? new Date(Date.parse(dropDay)).toISOString() : dropDay !== days[days.length - 1] ? new Date(Date.parse(dropDay) + 86_400_000).toISOString() : null } : null}

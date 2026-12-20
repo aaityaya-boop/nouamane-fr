@@ -13,6 +13,7 @@ import { getNoelCopy, type NoelCopy } from './noelCopy';
 import WinterAmbience from './WinterAmbience';
 import './newyear.css';
 import { noelQs, useSeason } from './seasonalStore';
+import SoldBar from './SoldBar';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -236,6 +237,7 @@ function DealTile({ p, locale, index }: { p: Product; locale: string; index: num
           <p className="text-[9px] sm:text-[9.5px] font-bold uppercase tracking-[0.24em] text-[#0284c7] truncate">{p.brandLabel}</p>
           <p className="mt-1 text-[12px] sm:text-[13.5px] font-extrabold uppercase leading-tight text-[#111827] truncate">{p.name}</p>
         </Link>
+        <SoldBar productId={p.id} className="mt-2" />
         <div className="mt-2.5 flex items-end justify-between gap-2">
           <div className="min-w-0 leading-none" dir="ltr">
             <span className="block text-[16px] sm:text-[19px] font-extrabold text-[#a50f2b] tabular-nums tracking-[-0.02em]">{formatMAD(p.price)}</span>

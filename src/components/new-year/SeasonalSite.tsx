@@ -12,7 +12,7 @@ import './eventSkin.css';
 
 const WinterAmbience = dynamic(() => import('./WinterAmbience'), { ssr: false });
 
-type EventInfo = { phase: string; startDate: string; endDate: string; headlinePct?: number; defaultDiscountPercent?: number; texts?: EventTexts; wheelEnabled?: boolean };
+type EventInfo = { phase: string; startDate: string; endDate: string; headlinePct?: number; defaultDiscountPercent?: number; texts?: EventTexts; wheelEnabled?: boolean; sold?: Record<number, number> };
 
 /**
  * Turns the Les Fêtes NAY design on across the whole website while the event is
@@ -64,6 +64,7 @@ export default function SeasonalSite() {
       preview,
       texts: info.texts,
       wheelEnabled: info.wheelEnabled !== false,
+      sold: info.sold && typeof info.sold === 'object' ? info.sold : {},
     });
   }, [info, pathname]);
 

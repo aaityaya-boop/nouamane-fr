@@ -712,7 +712,62 @@ function DayRow({ p, it, days, onRemove, onReplace }: { p: CatalogueRow; it: Noe
           <Trash2 size={13} /> Retirer
         </button>
       </div>
+      <SoldControl p={p} it={it} />
     </li>
+  );
+}
+
+/** "X % écoulés" stock meter shown to customers: automatic (real sales) or set by hand. */
+function SoldControl({ p, it }: { p: CatalogueRow; it: NoelEventItem }) {
+  const { data, patchItem } = useFetes();
+  const real = data?.sold?.find((s) => s.productId === p.id);
+  const auto = real?.auto ?? 0;
+  const manual = typeof it.soldPercent === 'number';
+  const shown = manual ? (it.soldPercent as number) : auto;
+  const set = (v: string) => {
+    if (v === '') return patchItem(p.id, { soldPercent: undefined });
+    const n = Math.min(100, Math.max(0, Math.round(Number(v))));
+    if (Number.isFinite(n)) patchItem(p.id, { soldPercent: n });
+  };
+  return (
+    <div className="mt-2.5 rounded-lg bg-slate-50 px-3 py-2.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="text-[11.5px] font-bold text-slate-600">Stock écoulé affiché</span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={shown}
+          onChange={(e) => set(e.target.value)}
+          aria-label={`Pourcentage de stock écoulé affiché pour ${p.name}`}
+          className="h-1.5 w-[160px] cursor-pointer accent-[#b5122f]"
+        />
+        <label className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-slate-500">
+          <input
+            type="number"
+            min={0}
+            max={100}
+            value={manual ? (it.soldPercent as number) : ''}
+            placeholder={String(auto)}
+            onChange={(e) => set(e.target.value)}
+            className="w-[58px] rounded-lg border border-slate-200 bg-white px-2 py-1 text-center font-bold text-slate-800"
+          />
+          %
+        </label>
+        <span className={`rounded px-1.5 py-px text-[10.5px] font-bold ${manual ? 'bg-[#fdecef] text-[#b5122f]' : 'bg-emerald-50 text-emerald-700'}`}>
+          {manual ? 'Réglé à la main' : 'Automatique'}
+        </span>
+        {manual && (
+          <button type="button" onClick={() => set('')} className="text-[11px] font-bold text-slate-500 underline underline-offset-2 hover:text-slate-800 cursor-pointer">
+            Revenir à l’automatique
+          </button>
+        )}
+        <span className="ms-auto text-[10.5px] text-slate-400">
+          Ventes réelles : {real?.units ?? 0} vendu{(real?.units ?? 0) > 1 ? 's' : ''} · stock {real?.stock ?? '—'} · {auto} %
+        </span>
+      </div>
+    </div>
   );
 }
 

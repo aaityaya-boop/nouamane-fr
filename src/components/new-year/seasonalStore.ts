@@ -18,6 +18,8 @@ export type SeasonState = {
   texts?: EventTexts;
   /** The wheel switched on in the admin. */
   wheelEnabled?: boolean;
+  /** "Vendu à X %" of the products on sale today (productId → percent). */
+  sold?: Record<number, number>;
 };
 
 const INITIAL: SeasonState = { active: false, stage: null, startDate: '', endDate: '', pct: 20, preview: false };

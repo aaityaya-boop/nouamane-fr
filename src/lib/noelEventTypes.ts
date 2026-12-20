@@ -14,6 +14,11 @@ export type NoelEventItem = {
    * day to the end of the event. Without a day it is on sale from the first day.
    */
   day?: string;
+  /**
+   * "Vendu à X %" shown to customers. Empty = worked out from the real event sales
+   * (units sold during the event / (units sold + stock)).
+   */
+  soldPercent?: number;
 };
 
 /** Texts of the event the admin can rewrite, per language. Empty = the built-in text. */

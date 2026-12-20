@@ -31,6 +31,8 @@ export type NoelEventSummary = {
   startDate: string;
   endDate: string;
   plannedPct?: number;
+  /** The headline never shows less than the default discount set in the admin. */
+  headlineFloor?: number;
 };
 import { readSeasonPreview } from '@/components/new-year/seasonalStore';
 import { SEASONAL_DESIGN_ENABLED } from '@/lib/seasonalTheme';
@@ -139,10 +141,10 @@ export default function HomePageClient({
       .filter((p) => disc(p) > 0 && p.inStock !== false && (p.tags as string[]).includes(NOEL_EVENT_TAG))
       .sort((a, b) => disc(b) - disc(a));
   }, [products, eventStage]);
-  const noelPct =
+  const noelPct = Math.max(noelEvent.headlineFloor || 0,
     (eventStage === 'live' ? noelDeals.reduce((m, p) => Math.max(m, p.originalPrice && p.originalPrice > p.price ? Math.round((1 - p.price / p.originalPrice) * 100) : 0), 0) : 0) ||
     noelEvent.plannedPct ||
-    20;
+    20);
   const noelSection = eventStage ? (
     <NoelDealsSection
       showBanner={false}

@@ -8,6 +8,7 @@ import { ArrowDown, ArrowRight, Banknote, Gift, Plus, ShieldCheck, ShoppingBag, 
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ProductCard from '@/components/ProductCard';
+import DropDesktop from './DropDesktop';
 import type { Product } from '@/lib/products';
 import type { NoelEventPhase } from '@/lib/noelEventTypes';
 import WinterAmbience from './WinterAmbience';
@@ -34,6 +35,7 @@ export default function NoelEventPage({
   endDate,
   deals,
   plannedPct,
+  headlineFloor = 0,
   texts,
   drop,
   wheelEnabled = false,
@@ -45,6 +47,8 @@ export default function NoelEventPage({
   endDate: string;
   deals: Product[];
   plannedPct: number;
+  /** The headline never shows less than this (the default discount set in the admin). */
+  headlineFloor?: number;
   texts?: EventTexts;
   /** The products joining the sale today (null outside the event days). */
   drop?: { products: Product[]; day: number; total: number; perDay: number; nextAt: string | null } | null;
@@ -64,7 +68,7 @@ export default function NoelEventPage({
 
   const open = live || phase === 'upcoming';
   const maxPct = deals.reduce((m, p) => Math.max(m, discountOf(p)), 0);
-  const headlinePct = live ? maxPct || plannedPct : plannedPct;
+  const headlinePct = Math.max(headlineFloor, live ? maxPct || plannedPct : plannedPct);
   const withPct = (text: string) => text.replaceAll('{pct}', String(headlinePct));
   const faq = noelFaq(t, headlinePct, wheelEnabled);
 
@@ -319,18 +323,32 @@ export default function NoelEventPage({
             {/* the days of the event, today highlighted */}
             <div className="mt-6 flex gap-1.5" aria-hidden="true">
               {Array.from({ length: drop.total }, (_, k) => (
-                <span
-                  key={k}
-                  className={`h-1.5 flex-1 rounded-full ${k + 1 < drop.day ? 'bg-[#b5122f]/35' : k + 1 === drop.day ? 'bg-[#b5122f]' : 'bg-[#f1ebe5]'}`}
-                />
+                <span key={k} className="flex-1 min-w-0">
+                  <span
+                    className={`block h-1.5 rounded-full ${k + 1 < drop.day ? 'bg-[#b5122f]/35' : k + 1 === drop.day ? 'bg-[#b5122f]' : 'bg-[#f1ebe5]'}`}
+                  />
+                  {/* computers: the date under each day */}
+                  <span
+                    className={`mt-2 hidden lg:block text-center text-[10.5px] tabular-nums ${k + 1 === drop.day ? 'font-extrabold text-[#b5122f]' : 'font-semibold text-slate-400'}`}
+                  >
+                    {new Date(Date.parse(startDate) + k * 86_400_000).getUTCDate()}
+                  </span>
+                </span>
               ))}
             </div>
             {drop.products.length > 0 ? (
-              <div className="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3 sm:gap-4">
-                {drop.products.map((p) => (
-                  <ProductCard key={p.slug} product={p} />
-                ))}
-              </div>
+              <>
+                {/* phones and tablets: the product cards */}
+                <div className="mt-6 grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 lg:hidden">
+                  {drop.products.map((p) => (
+                    <ProductCard key={p.slug} product={p} />
+                  ))}
+                </div>
+                {/* computers: the best deal as a feature, the others as rows */}
+                <div className="mt-7 hidden lg:block">
+                  <DropDesktop products={drop.products} locale={locale} />
+                </div>
+              </>
             ) : (
               <p className="mt-6 rounded-2xl bg-[#faf7f4] px-5 py-8 text-center text-[14px] text-slate-500">{t.dropSoon}</p>
             )}
