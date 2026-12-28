@@ -17,6 +17,7 @@ import {
   UserCheck,
   XCircle,
 } from 'lucide-react';
+import { buildOrderWaUrl, type WaLangKey } from '@/lib/orderWhatsApp';
 
 export interface CallDeskOrder {
   id: string;
@@ -27,6 +28,8 @@ export interface CallDeskOrder {
   shippingCity?: string | null;
   shippingAddress?: string | null;
   total: number;
+  subtotal?: number | null;
+  discount?: number | null;
   paidAmount?: number | null;
   shippingCost?: number | null;
   status: string;
@@ -43,7 +46,7 @@ interface OrdersCallDeskViewProps {
   onOpenOrderDossier: (order: CallDeskOrder) => void;
 }
 
-type DeskWaLang = 'darija' | 'fr' | 'ar';
+type DeskWaLang = 'darija' | 'fr' | 'ar' | 'en';
 
 const formatMAD = (amount: number) =>
   new Intl.NumberFormat('fr-MA', {
@@ -66,47 +69,10 @@ const formatAgeLabel = (createdAt: string, nowMs: number) => {
 
 const buildCallDeskWaUrl = (
   lang: DeskWaLang,
-  preset: 'CONFIRM' | 'UNREACHABLE' | 'ADVANCE',
+  preset: 'CONFIRM' | 'OUT_OF_STOCK' | 'UNREACHABLE' | 'ADVANCE',
   order: CallDeskOrder,
-  itemsSummary: string
-) => {
-  const raw = (order.customerPhone || '').replace(/[^0-9]/g, '');
-  const waPhone = raw.startsWith('0') ? `212${raw.slice(1)}` : raw;
-  const total = Number(order.total) || 0;
-  const paid = Math.min(total, Math.max(0, Number(order.paidAmount) || 0));
-  const remaining = Math.max(0, total - paid);
-  const name = order.customerName || 'Client';
-  const city = order.shippingCity || 'votre ville';
-
-  let text = '';
-  if (lang === 'darija') {
-    if (preset === 'CONFIRM') {
-      text = `Salam ${name}, m3ak Maison NAY Parfums b khossoss la commande #${order.orderNumber} (${itemsSummary}). Montant COD : ${remaining} MAD l ${city}. Wach nqadro n'confirméw l'envoi ?`;
-    } else if (preset === 'ADVANCE') {
-      text = `Salam ${name}, chokrane 3la la commande #${order.orderNumber}. Bach n'validéw l'envoi express l ${city}, khass ghir tassbiq 50 DH (CIH / Wafacash / CashPlus).`;
-    } else {
-      text = `Salam ${name}, tasselna bik 3la wad la commande NAY Parfums #${order.orderNumber} o ma lqinach jawab. Afak jawbna hna bach n'akdo lik l'envoi.`;
-    }
-  } else if (lang === 'ar') {
-    if (preset === 'CONFIRM') {
-      text = `السلام عليكم ${name}، معكم دار NAY Parfums بخصوص طلبكم رقم #${order.orderNumber} (${itemsSummary}). المبلغ عند الاستلام لمدينة ${city} هو ${remaining} درهم. هل يمكننا تأكيد الشحن؟`;
-    } else if (preset === 'ADVANCE') {
-      text = `السلام عليكم ${name}، لتأكيد الشحن السريع للطلب #${order.orderNumber} نحو ${city}، المرجو إرسال تسبيق رمزي بقيمة 50 درهم.`;
-    } else {
-      text = `السلام عليكم ${name}، حاولنا الاتصال بكم بخصوص طلب NAY Parfums #${order.orderNumber} دون رد. المرجو الرد هنا لتأكيد الطلب.`;
-    }
-  } else {
-    if (preset === 'CONFIRM') {
-      text = `Bonjour ${name}, Maison NAY Parfums au sujet de votre commande #${order.orderNumber} (${itemsSummary}). Montant à la livraison pour ${city} : ${remaining} MAD. Pouvez-vous nous confirmer votre disponibilité ?`;
-    } else if (preset === 'ADVANCE') {
-      text = `Bonjour ${name}, merci pour votre commande #${order.orderNumber}. Pour valider l'expédition prioritaire vers ${city}, un acompte de 50 MAD est souhaité (RIB CIH / Wafacash / CashPlus).`;
-    } else {
-      text = `Bonjour ${name}, nous avons tenté de vous joindre par téléphone pour votre commande NAY Parfums #${order.orderNumber}. Merci de nous répondre ici pour maintenir votre expédition.`;
-    }
-  }
-
-  return `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`;
-};
+  parsedItems: Array<{ name: string; quantity: number; price: number; size?: string }>
+) => buildOrderWaUrl(lang as WaLangKey, preset, order, parsedItems);
 
 export default function OrdersCallDeskView({
   allOrders,
@@ -178,7 +144,6 @@ export default function OrdersCallDeskView({
   }
 
   const parsedItems = activeOrder ? parseItems(activeOrder.items) : [];
-  const itemsSummary = parsedItems.map((i) => `${i.quantity || 1}x ${i.name}`).join(', ') || 'Parfum NAY';
   const total = Number(activeOrder?.total) || 0;
   const paid = Math.min(total, Math.max(0, Number(activeOrder?.paidAmount) || 0));
   const remaining = Math.max(0, total - paid);
@@ -396,6 +361,7 @@ export default function OrdersCallDeskView({
                     { id: 'darija', label: 'Darija' },
                     { id: 'fr', label: 'FR' },
                     { id: 'ar', label: 'AR' },
+                    { id: 'en', label: 'EN' },
                   ] as const).map((l) => (
                     <button
                       key={l.id}
@@ -415,7 +381,7 @@ export default function OrdersCallDeskView({
 
               <div className="grid grid-cols-1 gap-2">
                 <a
-                  href={buildCallDeskWaUrl(waLang, 'CONFIRM', activeOrder, itemsSummary)}
+                  href={buildCallDeskWaUrl(waLang, 'CONFIRM', activeOrder, parsedItems)}
                   target="_blank"
                   rel="noreferrer"
                   className="px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/18 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between transition-colors"
@@ -424,7 +390,16 @@ export default function OrdersCallDeskView({
                   <MessageCircle size={13} />
                 </a>
                 <a
-                  href={buildCallDeskWaUrl(waLang, 'UNREACHABLE', activeOrder, itemsSummary)}
+                  href={buildCallDeskWaUrl(waLang, 'OUT_OF_STOCK', activeOrder, parsedItems)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/18 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-xs font-semibold flex items-center justify-between transition-colors"
+                >
+                  <span>Message rupture de stock</span>
+                  <Package size={13} className="text-amber-500" />
+                </a>
+                <a
+                  href={buildCallDeskWaUrl(waLang, 'UNREACHABLE', activeOrder, parsedItems)}
                   target="_blank"
                   rel="noreferrer"
                   className="px-3 py-2 rounded-xl bg-white dark:bg-[#0e1420] hover:border-indigo-500/40 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-between transition-colors"
@@ -433,7 +408,7 @@ export default function OrdersCallDeskView({
                   <Phone size={13} className="text-indigo-500" />
                 </a>
                 <a
-                  href={buildCallDeskWaUrl(waLang, 'ADVANCE', activeOrder, itemsSummary)}
+                  href={buildCallDeskWaUrl(waLang, 'ADVANCE', activeOrder, parsedItems)}
                   target="_blank"
                   rel="noreferrer"
                   className="px-3 py-2 rounded-xl bg-white dark:bg-[#0e1420] hover:border-[#0ea5e9]/40 border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-between transition-colors"

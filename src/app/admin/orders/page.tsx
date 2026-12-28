@@ -58,6 +58,7 @@ import {
   Share2,
   Trash2
 } from 'lucide-react';
+import { buildOrderWaMessage, buildOrderWaUrl } from '@/lib/orderWhatsApp';
 import OrderTimelineStepper from '@/components/OrderTimelineStepper';
 import OrderTimelineFull from '@/components/OrderTimelineFull';
 import OrderDetailModal from '@/components/admin/OrderDetailModal';
@@ -161,31 +162,11 @@ const parseOrderItemsSafe = (itemsString?: string): OrderItem[] => {
 };
 
 const buildWhatsAppPresetText = (
-  presetType: 'CONFIRM' | 'ADVANCE' | 'SHIPPED' | 'LOCATION' | 'UNREACHABLE',
+  presetType: 'CONFIRM' | 'OUT_OF_STOCK' | 'ADVANCE' | 'SHIPPED' | 'LOCATION' | 'UNREACHABLE',
   order: any
 ) => {
   if (!order) return '';
-  const customerName = order.customerName || 'Client';
-  const orderNumber = order.orderNumber || '';
-  const parsedItems = parseOrderItemsSafe(order.items);
-  const itemsText = parsedItems.map((i: any) => `${i.quantity || 1}x ${i.name}`).join(', ') || 'Parfums NAY';
-  const city = order.shippingCity || 'votre ville';
-  const total = Number(order.total) || 0;
-  const paid = Math.min(total, Math.max(0, Number(order.paidAmount) || 0));
-  const remaining = Math.max(0, total - paid);
-
-  switch (presetType) {
-    case 'CONFIRM':
-      return `Salam ${customerName} ✨ C'est Maison NAY Parfums concernant votre commande #${orderNumber} (${itemsText}). Nous préparons votre colis pour ${city}. Merci de nous confirmer si vous êtes disponible pour recevoir votre commande cette semaine ? Belle journée !`;
-    case 'ADVANCE':
-      return `Salam ${customerName} ✨ Merci pour votre commande NAY Parfums #${orderNumber}. Afin de valider l'expédition prioritaire de votre flacon de parfum, un acompte de sécurité de 50 DH (ou 100 DH) est souhaité.\n\nRIB CIH : 230 780 4567890123 45 (NAY PARFUMS)\nOu par Wafacash / CashPlus.\n\nMerci de nous transmettre le reçu de versement ici.`;
-    case 'SHIPPED':
-      return `Salam ${customerName} 🚚 Votre commande Maison NAY Parfums #${orderNumber} est en route avec notre livreur pour ${city} !\n\nMontant exact à préparer en espèces à la livraison : *${remaining} MAD*${paid > 0 ? ` (Acompte de ${paid} MAD déjà déduit)` : ''}.\n\nMerci de garder votre téléphone joignable !`;
-    case 'LOCATION':
-      return `Salam ${customerName} 📍 Notre livreur est en tournée aujourd'hui à ${city}. Pourriez-vous svp nous partager votre localisation GPS WhatsApp pour vous livrer directement à votre porte ? Merci beaucoup !`;
-    case 'UNREACHABLE':
-      return `Salam ${customerName} 📞 Nous avons essayé de vous joindre par téléphone au sujet de votre commande NAY Parfums #${orderNumber}, sans succès.\n\nMerci de nous répondre ou de nous rappeler au plus vite afin de maintenir votre commande active avant son annulation automatique.`;
-  }
+  return buildOrderWaMessage('fr', presetType, order, parseOrderItemsSafe(order.items));
 };
 
 function OrdersPageContent() {
@@ -257,13 +238,13 @@ function OrdersPageContent() {
   const [advanceAmountInput, setAdvanceAmountInput] = useState<string>('');
   const [advanceMethodInput, setAdvanceMethodInput] = useState<string>('VIREMENT');
   const [advanceNotesInput, setAdvanceNotesInput] = useState<string>('');
-  const [carrierInput, setCarrierInput] = useState<string>('Cathedis');
+  const [carrierInput, setCarrierInput] = useState<string>('Ozon Express');
   const [trackingInput, setTrackingInput] = useState<string>('');
   const [isSavingPayment, setIsSavingPayment] = useState<boolean>(false);
   const [paymentSavedMessage, setPaymentSavedMessage] = useState<string | null>(null);
 
   // Dedicated WhatsApp Studio & Order Modal State
-  const [waPreset, setWaPreset] = useState<'CONFIRM' | 'SHIPPED' | 'LOCATION' | 'UNREACHABLE' | 'ADVANCE'>('CONFIRM');
+  const [waPreset, setWaPreset] = useState<'CONFIRM' | 'OUT_OF_STOCK' | 'SHIPPED' | 'LOCATION' | 'UNREACHABLE' | 'ADVANCE'>('CONFIRM');
   const [waMessageText, setWaMessageText] = useState<string>('');
 
   // Target Highlight state (Spotlight)
@@ -276,7 +257,7 @@ function OrdersPageContent() {
       setAdvanceAmountInput(String(editingOrder.paidAmount || 0));
       setAdvanceMethodInput(editingOrder.advancePaymentMethod || 'VIREMENT');
       setAdvanceNotesInput(editingOrder.paymentNotes || '');
-      setCarrierInput(editingOrder.carrier || 'Cathedis');
+      setCarrierInput(editingOrder.carrier || 'Ozon Express');
       setTrackingInput(editingOrder.trackingNumber || '');
       setPaymentSavedMessage(null);
       setWaPreset('CONFIRM');
@@ -318,6 +299,36 @@ function OrdersPageContent() {
   useEffect(() => {
     fetchOrders();
     fetchCurrentUser();
+
+    // Silent background auto-sync of all active Ozon Express parcel statuses
+    // Runs shortly after opening /admin/orders and every 5 min while tab is visible.
+    const runSilentOzonSync = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      try {
+        const lastKey = 'nay_ozon_last_autosync_ms';
+        const lastRun = Number(sessionStorage.getItem(lastKey) || 0);
+        if (Date.now() - lastRun < 2 * 60 * 1000) return;
+        sessionStorage.setItem(lastKey, String(Date.now()));
+        const res = await fetch('/api/admin/orders/ozon-sync-all', { method: 'POST' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data?.success && data.updated > 0) {
+          setDeleteSuccessMessage(
+            `Sync auto Ozon Express : ${data.updated} statut${data.updated > 1 ? 's' : ''} mis à jour automatiquement.`
+          );
+          await fetchOrders();
+        }
+      } catch {
+        // Silent background fail — never disrupt admin work
+      }
+    };
+
+    const initialTimer = setTimeout(runSilentOzonSync, 3500);
+    const interval = setInterval(runSilentOzonSync, 5 * 60 * 1000);
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
   }, []);
 
   // Close Portal Dropdowns on outside mousedown, Escape or resize
@@ -441,6 +452,19 @@ function OrdersPageContent() {
                   customerOrdersCount: updated.customerOrdersCount ?? prev.customerOrdersCount,
                 }
               : updated
+          );
+          if (updated.ozonAutoPush?.trackingNumber) {
+            setCarrierInput('Ozon Express');
+            setTrackingInput(updated.ozonAutoPush.trackingNumber);
+          }
+        }
+        if (updated.ozonAutoPush?.success && updated.ozonAutoPush.trackingNumber) {
+          setDeleteSuccessMessage(
+            `Commande confirmée & envoyée à Ozon Express (${updated.ozonAutoPush.trackingNumber} · ${updated.ozonAutoPush.cityMatched || ''}).`
+          );
+        } else if (updated.ozonAutoPush && !updated.ozonAutoPush.success) {
+          setDeleteSuccessMessage(
+            `Commande confirmée, mais envoi auto Ozon Express échoué : ${updated.ozonAutoPush.error}`
           );
         }
       }
@@ -970,34 +994,6 @@ function OrdersPageContent() {
     };
   }, [orders, totalOrdersCount, deliveredCount, returnedCount, shippingFeePerOrder, estimationMode]);
 
-  // Moroccan WhatsApp Smart Message Builder (table quick menu)
-  const getWhatsAppPresetText = buildWhatsAppPresetText;
-
-  const getWhatsAppPresetUrl = (
-    phone: string,
-    customerName: string,
-    orderNumber: string,
-    itemsText: string,
-    city: string,
-    total: number,
-    paid: number,
-    presetType: 'CONFIRM' | 'ADVANCE' | 'SHIPPED' | 'LOCATION' | 'UNREACHABLE'
-  ) => {
-    let cleanPhone = (phone || '').replace(/[^0-9]/g, '');
-    if (cleanPhone.startsWith('0')) {
-      cleanPhone = '212' + cleanPhone.substring(1);
-    }
-    const text = getWhatsAppPresetText(presetType, {
-      customerName,
-      orderNumber,
-      items: JSON.stringify([{ name: itemsText, quantity: 1 }]),
-      shippingCity: city,
-      total,
-      paidAmount: paid,
-    });
-    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
-  };
-
   // Anti-RTS / Customer Trust Scoring
   const getCustomerTrustScore = (order: any) => {
     const paid = Number(order.paidAmount) || 0;
@@ -1058,6 +1054,52 @@ function OrdersPageContent() {
       setSelectedOrderIds([]);
     } catch (e) {
       console.error('Bulk update error:', e);
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const [isSyncingOzon, setIsSyncingOzon] = useState(false);
+
+  // Sync ALL active Ozon Express parcels in 1 click (uses official bulk tracking API)
+  const handleSyncAllOzon = async () => {
+    setIsSyncingOzon(true);
+    try {
+      const res = await fetch('/api/admin/orders/ozon-sync-all', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setDeleteSuccessMessage(`Sync Ozon Express : ${data.message}`);
+        if (data.updated > 0) await fetchOrders();
+      } else {
+        setDeleteSuccessMessage(`Sync Ozon Express : ${data.error || 'Échec de synchronisation.'}`);
+      }
+    } catch {
+      setDeleteSuccessMessage('Sync Ozon Express : erreur réseau.');
+    } finally {
+      setIsSyncingOzon(false);
+    }
+  };
+
+  // Bulk 1-Click Dispatch to Ozon Express API
+  const handleBulkOzonDispatch = async () => {
+    if (selectedOrderIds.length === 0) return;
+    setIsBulkProcessing(true);
+    try {
+      const res = await fetch('/api/admin/orders/ozon-bulk-ship', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderIds: selectedOrderIds }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setDeleteSuccessMessage(`Ozon Express : ${data.message}`);
+        await fetchOrders();
+        setSelectedOrderIds([]);
+      } else {
+        setDeleteSuccessMessage(`Ozon Express : ${data.error || 'Échec de l’envoi groupé.'}`);
+      }
+    } catch {
+      setDeleteSuccessMessage('Ozon Express : erreur réseau lors de l’envoi groupé.');
     } finally {
       setIsBulkProcessing(false);
     }
@@ -1167,7 +1209,7 @@ function OrdersPageContent() {
         total,
         paid,
         remaining,
-        `"${o.carrier || 'Cathedis'}"`,
+        `"${o.carrier || 'Ozon Express'}"`,
         `"${STATUS_LABELS[o.status] || o.status}"`,
         '"OUI (Flacons Parfum)"'
       ].join(';');
@@ -1404,6 +1446,17 @@ function OrdersPageContent() {
                 {tabCounts.PROCESSING}
               </span>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSyncAllOzon}
+            disabled={isSyncingOzon}
+            className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-sky-500/10 hover:bg-[#0ea5e9] border border-sky-500/25 text-xs font-bold text-[#0284c7] dark:text-[#38bdf8] hover:text-white transition-all cursor-pointer disabled:opacity-50"
+            title="Synchroniser tous les statuts Ozon Express en 1 clic"
+          >
+            <RefreshCw size={12} className={isSyncingOzon ? 'animate-spin' : ''} />
+            <span className="hidden sm:inline">{isSyncingOzon ? 'Sync…' : 'Sync Ozon'}</span>
           </button>
 
           <button
@@ -2936,6 +2989,7 @@ function OrdersPageContent() {
                 </div>
                 {[
                   { preset: 'CONFIRM' as const, label: 'Confirmation commande', icon: <CheckCircle2 size={13} className="text-emerald-500" /> },
+                  { preset: 'OUT_OF_STOCK' as const, label: 'Produit en rupture de stock', icon: <AlertTriangle size={13} className="text-amber-500" /> },
                   { preset: 'ADVANCE' as const, label: 'Demande acompte (RIB)', icon: <CreditCard size={13} className="text-[#0ea5e9]" /> },
                   { preset: 'SHIPPED' as const, label: 'Avis d’expédition', icon: <Truck size={13} className="text-indigo-500" /> },
                   { preset: 'LOCATION' as const, label: 'Demande localisation GPS', icon: <MapPin size={13} className="text-slate-400" /> },
@@ -2943,15 +2997,11 @@ function OrdersPageContent() {
                 ].map((item) => (
                   <a
                     key={item.preset}
-                    href={getWhatsAppPresetUrl(
-                      waMenuAnchor.order.customerPhone,
-                      waMenuAnchor.order.customerName,
-                      waMenuAnchor.order.orderNumber,
-                      waMenuAnchor.itemsSummary,
-                      waMenuAnchor.order.shippingCity,
-                      waMenuAnchor.total,
-                      waMenuAnchor.paid,
-                      item.preset
+                    href={buildOrderWaUrl(
+                      'fr',
+                      item.preset,
+                      waMenuAnchor.order,
+                      parseOrderItemsSafe(waMenuAnchor.order.items)
                     )}
                     target="_blank"
                     rel="noreferrer"
@@ -2995,6 +3045,17 @@ function OrdersPageContent() {
                   >
                     <CheckCircle2 size={13} />
                     <span>Valider en prépa</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleBulkOzonDispatch}
+                    disabled={isBulkProcessing}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-bold transition-all cursor-pointer disabled:opacity-50"
+                    title="Créer les colis directement sur Ozon Express"
+                  >
+                    <Send size={13} />
+                    <span>Ozon API</span>
                   </button>
 
                   <button
@@ -3087,6 +3148,21 @@ function OrdersPageContent() {
               }}
               onAddTimelineNote={handleAddTimelineNote}
               onDeleteOrder={(ord) => setOrderToDelete(ord)}
+              onOrderItemsUpdated={(updatedOrder, message) => {
+                setOrders((prev) =>
+                  prev.map((o) =>
+                    o.id === updatedOrder.id
+                      ? {
+                          ...o,
+                          ...updatedOrder,
+                          enrichedItems: updatedOrder.enrichedItems || o.enrichedItems,
+                          customerOrdersCount: updatedOrder.customerOrdersCount ?? o.customerOrdersCount,
+                        }
+                      : o
+                  )
+                );
+                setDeleteSuccessMessage(message);
+              }}
               getOrderDisplayItems={getOrderDisplayItems}
               getInitials={getInitials}
               getCustomerTrustScore={getCustomerTrustScore}

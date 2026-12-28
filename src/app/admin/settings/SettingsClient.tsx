@@ -48,6 +48,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import AdminPushNotificationSettings from '@/components/admin/AdminPushNotificationSettings';
 import AdminAppearanceStudio from '@/components/admin/AdminAppearanceStudio';
+import OzonExpressSettingsCard from '@/components/admin/OzonExpressSettingsCard';
 import {
   OperationsToolsTab,
   ProductivityToolkitTab,
@@ -1152,6 +1153,11 @@ export default function SettingsClient({
                   </div>
                 </div>
               </div>
+
+              {/* Intégration Transporteur Ozon Express */}
+              <OzonExpressSettingsCard
+                onNotify={(type, message) => setToast({ type, message })}
+              />
 
               {/* Modes de paiement */}
               <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs space-y-4">

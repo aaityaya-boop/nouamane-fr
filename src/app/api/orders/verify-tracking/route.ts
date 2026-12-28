@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { arePhonesMatching, createInvoiceToken } from '@/lib/orderAuth';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { getOzonTracking } from '@/lib/ozonExpress';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,6 +74,23 @@ export async function POST(req: Request) {
     // Generate secure, time-limited invoice access token
     const invoiceToken = await createInvoiceToken(cleanOrderNumber);
 
+    // Optional non-blocking live Ozon Express tracking lookup when order has an Ozon tracking number
+    const ozonEvent = [...(order.timeline || [])]
+      .reverse()
+      .find((ev) => ev.carrier === 'Ozon Express' && ev.trackingNumber);
+    let ozonTracking: any = null;
+    if (ozonEvent?.trackingNumber) {
+      const trRes = await getOzonTracking(ozonEvent.trackingNumber).catch(() => null);
+      if (trRes && trRes.ok && trRes.parsed?.found) {
+        ozonTracking = {
+          trackingNumber: ozonEvent.trackingNumber,
+          statusText: trRes.parsed.statusText,
+          updatedAt: trRes.parsed.updatedAt,
+          history: trRes.parsed.history,
+        };
+      }
+    }
+
     const response = NextResponse.json({
       success: true,
       verified: true,
@@ -93,6 +111,9 @@ export async function POST(req: Request) {
         createdAt: order.createdAt,
         items: parsedItems,
         timeline: order.timeline || [],
+        carrier: ozonEvent?.carrier || null,
+        trackingNumber: ozonEvent?.trackingNumber || null,
+        ozonTracking,
       },
     }, {
       headers: {

@@ -3,6 +3,11 @@ import prisma from '@/lib/prisma';
 import { requirePermission, requireAnyPermission } from '@/lib/auth/rbac/serverGuard';
 import { recordStatusTransition, generateFallbackTimeline } from '@/lib/orders/timeline';
 import { createAdminNotification } from '@/lib/notificationService';
+import {
+  createOzonDeliveryNoteForParcels,
+  createOzonParcel,
+  getOzonConfig,
+} from '@/lib/ozonExpress';
 
 const extractLatestLogistics = (timeline: Array<{ carrier?: string | null; trackingNumber?: string | null }> | undefined) => {
   if (!Array.isArray(timeline) || timeline.length === 0) {
@@ -326,6 +331,135 @@ export async function PUT(request: Request) {
       },
     });
 
+    let ozonAutoPush: {
+      success: boolean;
+      trackingNumber?: string;
+      cityMatched?: string;
+      deliveryPrice?: number | null;
+      error?: string;
+    } | null = null;
+
+    // Auto-dispatch to Ozon Express when confirming an order (idempotent, non-blocking)
+    const isConfirmTransition =
+      Boolean(status && status !== currentOrder.status) &&
+      ['pending', 'unconfirmed'].includes(currentOrder.status) &&
+      ['confirmed', 'processing'].includes(status);
+
+    if (isConfirmTransition) {
+      const existingOzonTracking = updated.timeline.find(
+        (ev) => ev.carrier === 'Ozon Express' && ev.trackingNumber
+      )?.trackingNumber;
+
+      if (!existingOzonTracking) {
+        try {
+          const { config: ozonCfg } = await getOzonConfig();
+          if (
+            ozonCfg.enabled &&
+            ozonCfg.autoPushOnConfirm !== false &&
+            ozonCfg.customerId &&
+            ozonCfg.apiKey
+          ) {
+            let parsedItems: Array<{ name?: string; quantity?: number }> = [];
+            try {
+              parsedItems = JSON.parse(updated.items || '[]');
+            } catch {
+              parsedItems = [];
+            }
+            const totalQty =
+              parsedItems.reduce(
+                (sum, it) => sum + Math.max(1, Number(it?.quantity) || 1),
+                0
+              ) || 1;
+            const productSummary =
+              parsedItems
+                .map(
+                  (it) =>
+                    `${Math.max(1, Number(it?.quantity) || 1)}x ${it?.name || 'Parfum'}`
+                )
+                .join(', ') || `Commande #${updated.orderNumber}`;
+            const orderTotal = Math.max(0, Number(updated.total) || 0);
+            const orderPaid = Math.min(orderTotal, Math.max(0, Number(updated.paidAmount) || 0));
+            const codRemaining = Math.max(0, orderTotal - orderPaid);
+
+            const parcelRes = await createOzonParcel({
+              orderNumber: updated.orderNumber,
+              receiverName: updated.customerName,
+              receiverPhone: updated.customerPhone,
+              city: updated.shippingCity || 'Casablanca',
+              address: updated.shippingAddress || updated.shippingCity || 'Maroc',
+              codPrice: codRemaining,
+              declaredValue: orderTotal,
+              productName: productSummary,
+              quantity: totalQty,
+              note: updated.paymentNotes || undefined,
+            });
+
+            if (parcelRes.ok) {
+              // Immediately wrap parcel in an official Bon de ramassage (BL) so it shows under "Mes bons de ramassage"
+              const blRes = await createOzonDeliveryNoteForParcels([
+                parcelRes.trackingNumber,
+              ]).catch(() => null);
+              const blRef = blRes && blRes.ok ? blRes.ref : null;
+
+              ozonAutoPush = {
+                success: true,
+                trackingNumber: parcelRes.trackingNumber,
+                cityMatched: parcelRes.cityMatched,
+                deliveryPrice: parcelRes.deliveryPrice,
+              };
+              const ev = await prisma.orderTimelineEvent.create({
+                data: {
+                  orderId: updated.id,
+                  status: status || updated.status,
+                  title: blRef
+                    ? `Colis & BL créés sur Ozon Express (${blRef})`
+                    : 'Colis créé automatiquement sur Ozon Express',
+                  description: `N° de suivi : ${parcelRes.trackingNumber}${blRef ? ` · BL : ${blRef}` : ''} · Ville Ozon : ${parcelRes.cityMatched}${parcelRes.deliveryPrice ? ` (${parcelRes.deliveryPrice} DH)` : ''} · COD : ${codRemaining} MAD`,
+                  actorName: admin?.name || actorNameOverride || 'Admin NAY',
+                  actorRole: admin?.role || 'STAFF',
+                  carrier: 'Ozon Express',
+                  trackingNumber: parcelRes.trackingNumber,
+                  metadata: JSON.stringify({
+                    provider: 'ozon_express_auto_confirm',
+                    cityId: parcelRes.cityId,
+                    cityMatched: parcelRes.cityMatched,
+                    deliveryPrice: parcelRes.deliveryPrice,
+                    codAmount: codRemaining,
+                    ...(blRef ? { blRef } : {}),
+                  }),
+                },
+              });
+              updated.timeline.push(ev);
+            } else {
+              ozonAutoPush = {
+                success: false,
+                error: parcelRes.message,
+              };
+              const ev = await prisma.orderTimelineEvent
+                .create({
+                  data: {
+                    orderId: updated.id,
+                    status: status || updated.status,
+                    title: 'Échec envoi auto Ozon Express',
+                    description: parcelRes.message,
+                    actorName: admin?.name || actorNameOverride || 'Admin NAY',
+                    actorRole: admin?.role || 'STAFF',
+                  },
+                })
+                .catch(() => null);
+              if (ev) updated.timeline.push(ev);
+            }
+          }
+        } catch (ozonErr: any) {
+          console.error('[OzonExpress AutoPush] Error:', ozonErr);
+          ozonAutoPush = {
+            success: false,
+            error: 'Erreur technique lors de l’envoi automatique vers Ozon Express.',
+          };
+        }
+      }
+    }
+
     const updatedLogistics = extractLatestLogistics(updated.timeline);
 
     if (status && (status.toLowerCase().includes('cancel') || status.toLowerCase().includes('annul'))) {
@@ -342,6 +476,7 @@ export async function PUT(request: Request) {
       ...updated,
       ...(updatedLogistics.carrier ? { carrier: updatedLogistics.carrier } : {}),
       ...(updatedLogistics.trackingNumber ? { trackingNumber: updatedLogistics.trackingNumber } : {}),
+      ...(ozonAutoPush ? { ozonAutoPush } : {}),
     });
   } catch (error) {
     console.error('Error updating admin order:', error);

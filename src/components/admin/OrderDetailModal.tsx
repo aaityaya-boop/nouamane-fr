@@ -34,9 +34,16 @@ import {
   X,
 } from 'lucide-react';
 import { useAdminTheme } from '@/context/AdminThemeContext';
+import {
+  buildOrderWaMessage,
+  normalizePhoneForWa,
+  type WaLangKey,
+  type WaPresetKey,
+} from '@/lib/orderWhatsApp';
+import { resolveCasablancaSector } from '@/lib/ozonCasablancaSectors';
+import OrderItemsEditor from '@/components/admin/OrderItemsEditor';
 
-export type WaPresetKey = 'CONFIRM' | 'SHIPPED' | 'LOCATION' | 'UNREACHABLE' | 'ADVANCE';
-export type WaLangKey = 'fr' | 'darija' | 'ar';
+export type { WaLangKey, WaPresetKey };
 
 export interface OrderModalItem {
   name: string;
@@ -61,6 +68,7 @@ export interface OrderTimelineEntry {
   createdAt: string;
   carrier?: string | null;
   trackingNumber?: string | null;
+  metadata?: string | Record<string, unknown> | null;
 }
 
 export interface OrderDetailRecord {
@@ -153,12 +161,6 @@ const formatMAD = (amount: number) =>
     maximumFractionDigits: 0,
   }).format(amount);
 
-const normalizePhoneForWa = (phone?: string | null) => {
-  const digits = (phone || '').replace(/[^0-9]/g, '');
-  if (!digits) return '';
-  return digits.startsWith('0') ? `212${digits.slice(1)}` : digits;
-};
-
 const normalizePhoneKey = (phone?: string | null) =>
   (phone || '').replace(/\D/g, '').slice(-9);
 
@@ -168,59 +170,7 @@ const buildTrilingualWaText = (
   order: OrderDetailRecord,
   items: OrderModalItem[],
   trackingNumber?: string
-): string => {
-  const name = order.customerName || 'Client';
-  const num = order.orderNumber || '';
-  const city = order.shippingCity || 'votre ville';
-  const itemsText = items.map((i) => `${i.quantity || 1}x ${i.name}`).join(', ') || 'Parfums NAY';
-  const total = Number(order.total) || 0;
-  const paid = Math.min(total, Math.max(0, Number(order.paidAmount) || 0));
-  const remaining = Math.max(0, total - paid);
-  const trackingLine = trackingNumber?.trim() ? `\nCode suivi : ${trackingNumber.trim()}` : '';
-
-  if (lang === 'darija') {
-    switch (preset) {
-      case 'CONFIRM':
-        return `Salam ${name} ✨ m3ak Maison NAY Parfums b khossoss la commande #${num} (${itemsText}).\nMontant COD : ${remaining} MAD l ${city}.\nWach nqadro nsifto lik l'colis had simana ? Chokrane !`;
-      case 'SHIPPED':
-        return `Salam ${name} 🚚 La commande dyalk #${num} kherjat m3a l'livreur l ${city} !${trackingLine}\n\nMontant li ghadi tkhless f'yd l'livreur : *${remaining} MAD*${paid > 0 ? ` (Tassbiq ${paid} MAD mnaqqass)` : ''}.\nKhalli télépone dyalk meftouh afak !`;
-      case 'LOCATION':
-        return `Salam ${name} 📍 L'livreur dyalna kayn lyoum f ${city}. Momkin tsift lina localisation GPS hna f WhatsApp bach ywassel lik l'colis tal l'bab ? Baraka Allahou fik !`;
-      case 'UNREACHABLE':
-        return `Salam ${name} 📞 Tasselna bik 3la wad la commande NAY Parfums #${num} (${itemsText}) o ma lqinach jawab.\nAfak jawbna hna awla 3ayt lina bach n'akdo lik l'envoi qbel ma t'annula. Chokrane !`;
-      case 'ADVANCE':
-        return `Salam ${name} ✨ Chokrane 3la la commande #${num}. Bach n'confirméw l'envoi dyal ${itemsText} l ${city}, khass ghir tassbiq dyal 50 DH.\n\nRIB CIH : 230 780 4567890123 45 (NAY PARFUMS)\nAwla Wafacash / CashPlus.\nSift lina l'reçu hna f WhatsApp.`;
-    }
-  }
-
-  if (lang === 'ar') {
-    switch (preset) {
-      case 'CONFIRM':
-        return `السلام عليكم ${name} ✨ معكم دار NAY Parfums بخصوص طلبكم رقم #${num} (${itemsText}).\nالمبلغ عند الاستلام لمدينة ${city} هو ${remaining} درهم.\nهل يمكنكم تأكيد توفرّكم لاستلام الطلب هذا الأسبوع؟ شكراً لكم!`;
-      case 'SHIPPED':
-        return `السلام عليكم ${name} 🚚 تم شحن طلبكم من NAY Parfums رقم #${num} وهو في طريقه إليكم نحو ${city}.${trackingLine}\n\nالمبلغ المطلوب عند التسليم: *${remaining} درهم*${paid > 0 ? ` (بعد خصم التسبيق ${paid} درهم)` : ''}.\nالمرجو إبقاء هاتفكم متاحاً لاستقبال الموزع.`;
-      case 'LOCATION':
-        return `السلام عليكم ${name} 📍 موزع التوصيل متواجد اليوم في ${city}. المرجو مشاركة موقعكم عبر GPS هنا في واتساب لتسليمكم الطلب مباشرة إلى باب منزلكم. شكراً جزيلاً!`;
-      case 'UNREACHABLE':
-        return `السلام عليكم ${name} 📞 حاولنا الاتصال بكم بخصوص طلب NAY Parfums رقم #${num} دون رد.\nالمرجو التواصل معنا أو الرد هنا لتأكيد الطلب والحفاظ على أولوية الشحن.`;
-      case 'ADVANCE':
-        return `السلام عليكم ${name} ✨ شكراً لطلبكم #${num}. لتأكيد الشحن السريع إلى ${city}، المرجو إرسال تسبيق رمزي بقيمة 50 درهم.\n\nRIB CIH : 230 780 4567890123 45 (NAY PARFUMS)\nأو عبر وفاكاش / كاش بلوس.\nيرجى إرسال وصل التحويل هنا.`;
-    }
-  }
-
-  switch (preset) {
-    case 'CONFIRM':
-      return `Salam ${name} ✨ C'est Maison NAY Parfums concernant votre commande #${num} (${itemsText}). Nous préparons votre colis pour ${city}. Merci de nous confirmer si vous êtes disponible pour recevoir votre commande cette semaine ? Belle journée !`;
-    case 'ADVANCE':
-      return `Salam ${name} ✨ Merci pour votre commande NAY Parfums #${num}. Afin de valider l'expédition prioritaire de votre flacon de parfum, un acompte de sécurité de 50 DH (ou 100 DH) est souhaité.\n\nRIB CIH : 230 780 4567890123 45 (NAY PARFUMS)\nOu par Wafacash / CashPlus.\n\nMerci de nous transmettre le reçu de versement ici.`;
-    case 'SHIPPED':
-      return `Salam ${name} 🚚 Votre commande Maison NAY Parfums #${num} est en route avec notre livreur pour ${city} !${trackingLine}\n\nMontant exact à préparer en espèces à la livraison : *${remaining} MAD*${paid > 0 ? ` (Acompte de ${paid} MAD déjà déduit)` : ''}.\n\nMerci de garder votre téléphone joignable !`;
-    case 'LOCATION':
-      return `Salam ${name} 📍 Notre livreur est en tournée aujourd'hui à ${city}. Pourriez-vous svp nous partager votre localisation GPS WhatsApp pour vous livrer directement à votre porte ? Merci beaucoup !`;
-    case 'UNREACHABLE':
-      return `Salam ${name} 📞 Nous avons essayé de vous joindre par téléphone au sujet de votre commande NAY Parfums #${num}, sans succès.\n\nMerci de nous répondre ou de nous rappeler au plus vite afin de maintenir votre commande active avant son annulation automatique.`;
-  }
-};
+): string => buildOrderWaMessage(lang, preset, order, items, trackingNumber);
 
 export interface OrderDetailModalProps {
   order: OrderDetailRecord;
@@ -253,6 +203,7 @@ export interface OrderDetailModalProps {
     extra?: { carrier?: string; trackingNumber?: string }
   ) => Promise<void>;
   onDeleteOrder: (order: OrderDetailRecord) => void;
+  onOrderItemsUpdated?: (updatedOrder: any, message: string) => void;
   getOrderDisplayItems: (order: OrderDetailRecord) => OrderModalItem[];
   getInitials: (name: string) => string;
   getCustomerTrustScore: (order: OrderDetailRecord) => {
@@ -289,6 +240,7 @@ export default function OrderDetailModal({
   onSavePaymentAndLogistics,
   onAddTimelineNote,
   onDeleteOrder,
+  onOrderItemsUpdated,
   getOrderDisplayItems,
   getInitials,
   getCustomerTrustScore,
@@ -322,15 +274,31 @@ export default function OrderDetailModal({
   const [showAllTimeline, setShowAllTimeline] = useState(false);
   const [showCustomerHistory, setShowCustomerHistory] = useState(false);
   const [showEditClient, setShowEditClient] = useState(false);
+  const [showItemsEditor, setShowItemsEditor] = useState(false);
   const [editClientName, setEditClientName] = useState(order.customerName || '');
   const [editClientCity, setEditClientCity] = useState(order.shippingCity || '');
   const [newInternalNote, setNewInternalNote] = useState('');
   const [isLoggingQuickEvent, setIsLoggingQuickEvent] = useState(false);
+  const [ozonBusy, setOzonBusy] = useState<'ship' | 'track' | 'bl' | null>(null);
+  const [ozonBlRefOverride, setOzonBlRefOverride] = useState<string | null>(null);
+  const [ozonFeedback, setOzonFeedback] = useState<{
+    tone: 'success' | 'warning' | 'error';
+    message: string;
+  } | null>(null);
+  const [ozonCities, setOzonCities] = useState<
+    Array<{ id: string; name: string; deliveredPrice: number; refusedPrice: number; delay: string }>
+  >([]);
+  const [ozonCityId, setOzonCityId] = useState<string>('');
 
   useEffect(() => {
     try {
       const savedLang = localStorage.getItem(STORAGE_KEY_WA_LANG) as WaLangKey | null;
-      if (savedLang === 'fr' || savedLang === 'darija' || savedLang === 'ar') {
+      if (
+        savedLang === 'fr' ||
+        savedLang === 'darija' ||
+        savedLang === 'ar' ||
+        savedLang === 'en'
+      ) {
         setWaLang(savedLang);
       }
     } catch {
@@ -342,9 +310,34 @@ export default function OrderDetailModal({
     setEditClientName(order.customerName || '');
     setEditClientCity(order.shippingCity || '');
     setShowEditClient(false);
+    setShowItemsEditor(false);
     setShowCustomerHistory(false);
     setShowAdvanceEditor(false);
+    setOzonFeedback(null);
+    setOzonCityId('');
+    setOzonBlRefOverride(null);
   }, [order.id, order.customerName, order.shippingCity]);
+
+  // Load real Ozon Express city list (817 Moroccan cities & Casa districts) when Ozon is selected
+  useEffect(() => {
+    if (carrierInput !== 'Ozon Express' || ozonCities.length > 0) return;
+    let active = true;
+    fetch('/api/admin/carriers/ozon', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'cities' }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.success && Array.isArray(data.cities)) {
+          setOzonCities(data.cities);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [carrierInput, ozonCities.length]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -360,9 +353,9 @@ export default function OrderDetailModal({
 
   useEffect(() => {
     setWaMessageText(
-      buildTrilingualWaText(waLang, 'CONFIRM', order, items, order.trackingNumber || '')
+      buildTrilingualWaText(waLang, waPreset, order, items, trackingInput || order.trackingNumber || '')
     );
-  }, [order.id, waLang]);
+  }, [order.id, order.total, order.items, order.shippingCost, order.discount, waLang]);
 
   const handleSelectWaLang = (lang: WaLangKey) => {
     setWaLang(lang);
@@ -534,6 +527,168 @@ export default function OrderDetailModal({
     });
   };
 
+  const casaSectorMatch = useMemo(() => {
+    const cityNorm = (order.shippingCity || '').toLowerCase();
+    if (!cityNorm.includes('casa')) return null;
+    return resolveCasablancaSector(`${order.shippingCity || ''} ${order.shippingAddress || ''}`);
+  }, [order.shippingCity, order.shippingAddress]);
+
+  const ozonBlockedByUnknownSector =
+    Boolean(casaSectorMatch && casaSectorMatch.confidence === 'default') &&
+    !ozonCityId &&
+    !trackingInput.trim();
+
+  const ozonBlRef = useMemo(() => {
+    if (ozonBlRefOverride) return ozonBlRefOverride;
+    const tl = Array.isArray(order.timeline) ? order.timeline : [];
+    for (let i = tl.length - 1; i >= 0; i--) {
+      const metaRaw = tl[i]?.metadata;
+      if (!metaRaw) continue;
+      try {
+        const meta = typeof metaRaw === 'string' ? JSON.parse(metaRaw) : metaRaw;
+        if (meta?.blRef) return String(meta.blRef);
+      } catch {
+        // Ignore malformed metadata
+      }
+    }
+    return null;
+  }, [order.timeline, ozonBlRefOverride]);
+
+  const handleOzonCreateBl = async () => {
+    if (!trackingInput.trim()) return;
+    setOzonBusy('bl');
+    setOzonFeedback(null);
+    try {
+      const res = await fetch(`/api/admin/orders/${order.id}/ozon-bl`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trackingNumber: trackingInput.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.blRef) {
+        setOzonBlRefOverride(data.blRef);
+        setOzonFeedback({
+          tone: 'success',
+          message: data.message || `Bon de ramassage créé (${data.blRef}).`,
+        });
+      } else {
+        setOzonFeedback({
+          tone: data.maintenance ? 'warning' : 'error',
+          message: data.error || 'Impossible de créer le Bon de ramassage.',
+        });
+      }
+    } catch {
+      setOzonFeedback({
+        tone: 'error',
+        message: 'Erreur réseau lors de la création du Bon de ramassage.',
+      });
+    } finally {
+      setOzonBusy(null);
+    }
+  };
+
+  const handleOzonDispatch = async () => {
+    setOzonBusy('ship');
+    setOzonFeedback(null);
+    try {
+      const res = await fetch(`/api/admin/orders/${order.id}/ozon-ship`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          markAsShipped: true,
+          ...(ozonCityId ? { cityId: ozonCityId } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.trackingNumber) {
+        setCarrierInput('Ozon Express');
+        setTrackingInput(data.trackingNumber);
+        if (data.blRef) setOzonBlRefOverride(data.blRef);
+        setOzonFeedback({
+          tone: 'success',
+          message:
+            data.message ||
+            `Colis créé (${data.trackingNumber}) · Ville : ${data.cityMatched || order.shippingCity}.`,
+        });
+        const nextOrder = {
+          ...order,
+          status: data.newStatus || 'shipped',
+          carrier: 'Ozon Express',
+          trackingNumber: data.trackingNumber,
+        };
+        onSelectOrder(nextOrder);
+        if (onOrderItemsUpdated) {
+          onOrderItemsUpdated(
+            nextOrder,
+            `Colis Ozon Express créé (${data.trackingNumber} · ${data.cityMatched || order.shippingCity}).`
+          );
+        }
+      } else if (data.alreadyDispatched && data.trackingNumber) {
+        setCarrierInput('Ozon Express');
+        setTrackingInput(data.trackingNumber);
+        setOzonFeedback({
+          tone: 'warning',
+          message: data.error || `Colis déjà créé (${data.trackingNumber}).`,
+        });
+      } else {
+        setOzonFeedback({
+          tone: data.maintenance ? 'warning' : 'error',
+          message: data.error || 'Échec de création du colis Ozon Express.',
+        });
+      }
+    } catch {
+      setOzonFeedback({
+        tone: 'error',
+        message: 'Erreur réseau lors de l’appel à Ozon Express.',
+      });
+    } finally {
+      setOzonBusy(null);
+    }
+  };
+
+  const handleOzonLiveTracking = async () => {
+    if (!trackingInput.trim()) return;
+    setOzonBusy('track');
+    setOzonFeedback(null);
+    try {
+      const res = await fetch(
+        `/api/admin/orders/${order.id}/ozon-tracking?sync=1&tracking=${encodeURIComponent(trackingInput.trim())}`,
+        { cache: 'no-store' }
+      );
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (!data.found && data.errorMessage) {
+          setOzonFeedback({
+            tone: 'warning',
+            message: data.errorMessage,
+          });
+        } else {
+          const latestStatus =
+            data.latestStatus || 'Colis trouvé sur Ozon Express.';
+          const syncSuffix = data.syncedToStatus
+            ? ` · Statut mis à jour → ${data.syncedToStatus}`
+            : '';
+          setOzonFeedback({
+            tone: 'success',
+            message: `Statut Ozon Express : ${String(latestStatus)}${syncSuffix}`,
+          });
+        }
+      } else {
+        setOzonFeedback({
+          tone: data.maintenance ? 'warning' : 'error',
+          message: data.error || 'Suivi Ozon Express indisponible pour le moment.',
+        });
+      }
+    } catch {
+      setOzonFeedback({
+        tone: 'error',
+        message: 'Erreur réseau lors du suivi Ozon Express.',
+      });
+    } finally {
+      setOzonBusy(null);
+    }
+  };
+
   const handleSaveShippingAndTracking = async () => {
     await onSavePaymentAndLogistics({
       advancePaymentMethod: advanceMethodInput,
@@ -678,36 +833,30 @@ export default function OrderDetailModal({
                   )}
                 </button>
 
-                {/* Status Indicator + Clean Select */}
-                <div className="flex items-center gap-1.5">
+                {/* Single Crisp Status Selector Pill (No Duplicate Label) */}
+                <div className="relative inline-flex items-center">
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${statusStyle.pill}`}
+                    className={`w-1.5 h-1.5 rounded-full absolute left-2.5 pointer-events-none ${statusStyle.dot}`}
+                  />
+                  <select
+                    aria-label="Changer le statut de la commande"
+                    value={order.status}
+                    onChange={(e) => onStatusChange(order.id, e.target.value)}
+                    className={`appearance-none pl-5 pr-6 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer focus:outline-none ${statusStyle.pill}`}
                   >
-                    <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`} />
-                    <span>{statusStyle.label}</span>
-                  </span>
-
-                  <div className="relative">
-                    <select
-                      aria-label="Changer le statut de la commande"
-                      value={order.status}
-                      onChange={(e) => onStatusChange(order.id, e.target.value)}
-                      className={`appearance-none pl-2.5 pr-6 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer ${ui.input}`}
-                    >
-                      <option value="pending">En attente</option>
-                      <option value="unconfirmed">Non confirmé</option>
-                      <option value="confirmed">Confirmée</option>
-                      <option value="processing">En préparation</option>
-                      <option value="shipped">En livraison</option>
-                      <option value="delivered">Livrée &amp; Encaissée</option>
-                      <option value="refused">Refusée</option>
-                      <option value="returned">Retour</option>
-                    </select>
-                    <ChevronDown
-                      size={11}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none opacity-65"
-                    />
-                  </div>
+                    <option value="pending" className="bg-slate-900 text-white">En attente</option>
+                    <option value="unconfirmed" className="bg-slate-900 text-white">Non confirmée</option>
+                    <option value="confirmed" className="bg-slate-900 text-white">Confirmée</option>
+                    <option value="processing" className="bg-slate-900 text-white">En préparation</option>
+                    <option value="shipped" className="bg-slate-900 text-white">En livraison</option>
+                    <option value="delivered" className="bg-slate-900 text-white">Livrée &amp; Encaissée</option>
+                    <option value="refused" className="bg-slate-900 text-white">Refusée</option>
+                    <option value="returned" className="bg-slate-900 text-white">Retour</option>
+                  </select>
+                  <ChevronDown
+                    size={11}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none opacity-75"
+                  />
                 </div>
               </div>
 
@@ -924,17 +1073,30 @@ export default function OrderDetailModal({
             {(order.status === 'processing' || order.status === 'confirmed') && (
               <button
                 type="button"
-                onClick={() =>
-                  onStatusChange(order.id, 'shipped', {
-                    carrier: carrierInput,
-                    trackingNumber: trackingInput,
-                    customNote: 'Colis remis au transporteur',
-                  })
-                }
-                className={`px-4 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${ui.primaryBtn}`}
+                disabled={ozonBusy !== null || (carrierInput === 'Ozon Express' && ozonBlockedByUnknownSector)}
+                onClick={() => {
+                  if (carrierInput === 'Ozon Express' && !trackingInput.trim()) {
+                    void handleOzonDispatch();
+                  } else {
+                    onStatusChange(order.id, 'shipped', {
+                      carrier: carrierInput || 'Ozon Express',
+                      trackingNumber: trackingInput,
+                      customNote: 'Colis remis au transporteur',
+                    });
+                  }
+                }}
+                className={`px-4 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed ${ui.primaryBtn}`}
               >
                 <Truck size={13} />
-                <span>Expédier via {carrierInput || 'Cathedis'}</span>
+                <span>
+                  {ozonBusy === 'ship'
+                    ? 'Création colis Ozon…'
+                    : carrierInput === 'Ozon Express' && !trackingInput.trim()
+                    ? ozonBlockedByUnknownSector
+                      ? 'Secteur Casablanca requis'
+                      : 'Expédier via Ozon Express'
+                    : `Expédier via ${carrierInput || 'Ozon Express'}`}
+                </span>
               </button>
             )}
             {order.status === 'shipped' && (
@@ -991,7 +1153,7 @@ export default function OrderDetailModal({
               </div>
             </div>
 
-            {/* A. FRAGRANCE MANIFEST (Clean Showcase List, Zero Badge Soup) */}
+            {/* A. FRAGRANCE MANIFEST (View & Inline Edit Mode) */}
             <section className={`rounded-2xl overflow-hidden ${ui.card}`}>
               <div
                 className={`px-4 py-3 border-b flex items-center justify-between gap-2 ${ui.divider}`}
@@ -1002,16 +1164,59 @@ export default function OrderDetailModal({
                     Parfums Commandés
                   </h3>
                 </div>
-                <span className="text-[10.5px] font-mono font-bold text-sky-600 dark:text-sky-400">
-                  {formatMAD(computedSubtotal)}
-                </span>
+                <div className="flex items-center gap-2.5">
+                  <span className="text-[10.5px] font-mono font-bold text-sky-600 dark:text-sky-400">
+                    {formatMAD(computedSubtotal)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowItemsEditor((prev) => !prev)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition-colors cursor-pointer ${
+                      showItemsEditor
+                        ? 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-400/45'
+                        : ui.ghostBtn
+                    }`}
+                  >
+                    <Edit3 size={11} className="text-sky-500" />
+                    <span>{showItemsEditor ? 'Fermer' : 'Modifier'}</span>
+                  </button>
+                </div>
               </div>
 
-              <div
-                className={`divide-y ${
-                  isDark ? 'divide-white/[0.06]' : 'divide-slate-200/75'
-                } max-h-[300px] overflow-y-auto`}
-              >
+              {showItemsEditor ? (
+                <OrderItemsEditor
+                  orderId={order.id}
+                  orderNumber={order.orderNumber}
+                  initialItems={items}
+                  initialShippingCost={shippingCost}
+                  initialDiscount={discountAmt}
+                  originalTotal={total}
+                  paidAmount={paid}
+                  hasOzonTracking={Boolean(
+                    (carrierInput === 'Ozon Express' || order.carrier === 'Ozon Express') &&
+                      (trackingInput.trim() || order.trackingNumber)
+                  )}
+                  ozonTrackingNumber={trackingInput.trim() || order.trackingNumber || null}
+                  isDark={isDark}
+                  onCancel={() => setShowItemsEditor(false)}
+                  onSaved={({ updatedOrder, message }) => {
+                    setShowItemsEditor(false);
+                    onSelectOrder({
+                      ...order,
+                      ...updatedOrder,
+                      customerOrdersCount: order.customerOrdersCount,
+                    });
+                    if (onOrderItemsUpdated) {
+                      onOrderItemsUpdated(updatedOrder, message);
+                    }
+                  }}
+                />
+              ) : (
+                <div
+                  className={`divide-y ${
+                    isDark ? 'divide-white/[0.06]' : 'divide-slate-200/75'
+                  } max-h-[300px] overflow-y-auto`}
+                >
                 {items.map((item, idx) => (
                   <div
                     key={`${item.name}-${idx}`}
@@ -1112,7 +1317,8 @@ export default function OrderDetailModal({
                     </div>
                   </div>
                 ))}
-              </div>
+                </div>
+              )}
             </section>
 
             {/* B. COD LEDGER & DISPATCH BENTO PAIR */}
@@ -1368,55 +1574,267 @@ export default function OrderDetailModal({
                   </div>
                 </div>
 
-                {/* Carrier & Tracking Controls */}
-                <div className="space-y-2">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {/* Carrier & Ozon Express Executive Workstation */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2">
                     <select
                       value={carrierInput}
                       onChange={(e) => setCarrierInput(e.target.value)}
-                      className={`px-2.5 py-2 rounded-xl text-xs font-semibold ${ui.input}`}
+                      className={`flex-1 px-3 py-2 rounded-xl text-xs font-bold ${ui.input}`}
                     >
+                      <option value="Ozon Express">Ozon Express (API directe)</option>
                       <option value="Cathedis">Cathedis Express</option>
                       <option value="Amana">Amana National</option>
                       <option value="Colis Privé">Colis Privé Maroc</option>
                       <option value="Voie Express">Voie Express</option>
-                      <option value="Ozon Express">Ozon Express</option>
                       <option value="Livreur Interne">Livreur Interne NAY</option>
                     </select>
 
+                    {carrierInput === 'Ozon Express' && (
+                      <span
+                        className={`px-2 py-1 rounded-lg text-[9.5px] font-bold uppercase tracking-wider border shrink-0 ${
+                          trackingInput.trim()
+                            ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 border-emerald-500/30'
+                            : ozonBlockedByUnknownSector
+                            ? 'bg-amber-500/12 text-amber-600 dark:text-amber-300 border-amber-500/30'
+                            : 'bg-sky-500/12 text-sky-600 dark:text-sky-300 border-sky-400/30'
+                        }`}
+                      >
+                        {trackingInput.trim()
+                          ? 'Lié'
+                          : ozonBlockedByUnknownSector
+                          ? 'Secteur requis'
+                          : 'API Prête'}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Ozon Express 1-Click API Block */}
+                  {carrierInput === 'Ozon Express' && (
+                    <div className="space-y-2">
+                      {!trackingInput.trim() && casaSectorMatch && (
+                        <div
+                          className={`px-2.5 py-1.5 rounded-lg border text-[10.5px] font-medium flex items-center justify-between gap-2 ${
+                            casaSectorMatch.confidence === 'default'
+                              ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
+                              : 'bg-sky-500/10 border-sky-500/25 text-[#0284c7] dark:text-[#38bdf8]'
+                          }`}
+                        >
+                          <span className="truncate">
+                            {casaSectorMatch.confidence === 'default' ? (
+                              <>Quartier non reconnu — choisissez le secteur exact</>
+                            ) : (
+                              <>
+                                Secteur {casaSectorMatch.sectorNumber} :{' '}
+                                <strong>{casaSectorMatch.sectorNameFr}</strong>
+                                {casaSectorMatch.confidence === 'quartier'
+                                  ? ` (${casaSectorMatch.matchedQuartier})`
+                                  : ''}
+                              </>
+                            )}
+                          </span>
+                          <span className="font-mono font-bold shrink-0">
+                            {casaSectorMatch.deliveredPrice} DH
+                          </span>
+                        </div>
+                      )}
+
+                      {!trackingInput.trim() && ozonCities.length > 0 && (
+                        <select
+                          value={ozonCityId}
+                          onChange={(e) => setOzonCityId(e.target.value)}
+                          className={`w-full px-2.5 py-2 rounded-xl text-[11px] font-medium ${ui.input} ${
+                            ozonBlockedByUnknownSector ? 'border-amber-400 ring-1 ring-amber-400/40' : ''
+                          }`}
+                        >
+                          <option value="">
+                            {casaSectorMatch
+                              ? casaSectorMatch.confidence === 'default'
+                                ? 'Sélectionner obligatoirement le secteur Casablanca…'
+                                : `Auto : Casablanca – ${casaSectorMatch.sectorNameFr} (${casaSectorMatch.deliveredPrice} DH)`
+                              : `Ville Ozon : ${order.shippingCity || 'Maroc'} (auto-détectée)`}
+                          </option>
+                          {ozonCities.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name} · {c.deliveredPrice} DH{c.delay ? ` · ${c.delay}` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      {!trackingInput.trim() ? (
+                        <>
+                          <div className={`grid grid-cols-3 gap-1.5 p-2 rounded-xl text-[10px] ${ui.well}`}>
+                            <div className="min-w-0">
+                              <span className={`block uppercase tracking-wider text-[8.5px] font-bold ${ui.faint}`}>
+                                Téléphone
+                              </span>
+                              <span className="font-mono font-bold truncate block">
+                                {order.customerPhone || '—'}
+                              </span>
+                            </div>
+                            <div className="min-w-0">
+                              <span className={`block uppercase tracking-wider text-[8.5px] font-bold ${ui.faint}`}>
+                                COD
+                              </span>
+                              <span className="font-mono font-bold text-sky-600 dark:text-[#38bdf8] block">
+                                {Math.max(0, Math.round(remaining))} DH
+                              </span>
+                            </div>
+                            <div className="min-w-0">
+                              <span className={`block uppercase tracking-wider text-[8.5px] font-bold ${ui.faint}`}>
+                                Colis
+                              </span>
+                              <span className="font-semibold truncate block">
+                                Parfum · Fragile
+                              </span>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={handleOzonDispatch}
+                            disabled={ozonBusy !== null || ozonBlockedByUnknownSector}
+                            className={`w-full py-2.5 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${ui.primaryBtn}`}
+                          >
+                            <Send size={13} />
+                            <span>
+                              {ozonBusy === 'ship'
+                                ? 'Envoi vers Ozon Express…'
+                                : ozonBlockedByUnknownSector
+                                ? 'Sélectionner le secteur d’abord'
+                                : 'Créer colis Ozon Express'}
+                            </span>
+                          </button>
+                        </>
+                      ) : (
+                        <div className="space-y-2">
+                          <div className={`p-2.5 rounded-xl flex items-center justify-between gap-2 ${ui.well}`}>
+                            <div className="min-w-0">
+                              <span className={`block text-[9px] font-bold uppercase tracking-wider ${ui.faint}`}>
+                                Suivi Ozon Express
+                              </span>
+                              {trackingLookupUrl ? (
+                                <a
+                                  href={trackingLookupUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-[11.5px] font-mono font-bold text-sky-600 dark:text-[#38bdf8] hover:underline inline-flex items-center gap-1 truncate"
+                                >
+                                  <span className="truncate">{trackingInput.trim()}</span>
+                                  <ExternalLink size={10} className="shrink-0" />
+                                </a>
+                              ) : (
+                                <span className="text-[11.5px] font-mono font-bold truncate block">
+                                  {trackingInput.trim()}
+                                </span>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handleOzonLiveTracking}
+                              disabled={ozonBusy !== null}
+                              className={`py-1.5 px-3 rounded-lg text-[10.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0 ${ui.ghostBtn}`}
+                            >
+                              <RotateCcw
+                                size={11}
+                                className={ozonBusy === 'track' ? 'animate-spin text-[#0ea5e9]' : 'text-[#0ea5e9]'}
+                              />
+                              <span>{ozonBusy === 'track' ? 'Sync…' : 'Suivi API'}</span>
+                            </button>
+                          </div>
+
+                          {/* Official Bon de livraison (BL) + Printable Labels */}
+                          {ozonBlRef ? (
+                            <div className={`p-2.5 rounded-xl space-y-2 ${ui.well}`}>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className={`text-[9px] font-bold uppercase tracking-wider ${ui.faint}`}>
+                                  Bon de ramassage (BL)
+                                </span>
+                                <span className="text-[10.5px] font-mono font-bold text-emerald-600 dark:text-emerald-400 truncate">
+                                  {ozonBlRef}
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-3 gap-1.5">
+                                <a
+                                  href={`https://client.ozoneexpress.ma/pdf-delivery-note?dn-ref=${encodeURIComponent(ozonBlRef)}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className={`py-1.5 px-2 rounded-lg text-[10px] font-bold text-center inline-flex items-center justify-center gap-1 ${ui.ghostBtn}`}
+                                >
+                                  <Printer size={10} className="text-sky-500" />
+                                  <span>PDF BL</span>
+                                </a>
+                                <a
+                                  href={`https://client.ozoneexpress.ma/pdf-delivery-note-tickets?dn-ref=${encodeURIComponent(ozonBlRef)}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className={`py-1.5 px-2 rounded-lg text-[10px] font-bold text-center inline-flex items-center justify-center gap-1 ${ui.ghostBtn}`}
+                                >
+                                  <FileText size={10} className="text-sky-500" />
+                                  <span>A4</span>
+                                </a>
+                                <a
+                                  href={`https://client.ozoneexpress.ma/pdf-delivery-note-tickets-4-4?dn-ref=${encodeURIComponent(ozonBlRef)}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className={`py-1.5 px-2 rounded-lg text-[10px] font-bold text-center inline-flex items-center justify-center gap-1 ${ui.ghostBtn}`}
+                                >
+                                  <Printer size={10} className="text-sky-500" />
+                                  <span>10×10</span>
+                                </a>
+                              </div>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={handleOzonCreateBl}
+                              disabled={ozonBusy !== null}
+                              className="w-full py-2 px-3 rounded-xl bg-sky-500/12 hover:bg-[#0ea5e9] text-[#0284c7] dark:text-[#38bdf8] hover:text-white border border-sky-500/30 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <Printer size={12} />
+                              <span>
+                                {ozonBusy === 'bl'
+                                  ? 'Création du BL…'
+                                  : 'Créer Bon de ramassage (BL)'}
+                              </span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {ozonFeedback && (
+                        <div
+                          className={`px-3 py-2 rounded-xl text-[11px] font-medium border ${
+                            ozonFeedback.tone === 'success'
+                              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300'
+                              : ozonFeedback.tone === 'warning'
+                              ? 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-300'
+                              : 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:text-rose-300'
+                          }`}
+                        >
+                          {ozonFeedback.message}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Minimal Manual Tracking Row */}
+                  <div className="flex items-center gap-2 pt-1">
                     <input
                       type="text"
                       value={trackingInput}
                       onChange={(e) => setTrackingInput(e.target.value)}
-                      placeholder="N° de suivi..."
-                      className={`px-2.5 py-2 rounded-xl text-xs font-mono ${ui.input}`}
+                      placeholder="N° de suivi manuel…"
+                      className={`flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-[11px] font-mono ${ui.input}`}
                     />
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2">
-                    {trackingLookupUrl ? (
-                      <a
-                        href={trackingLookupUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[11px] font-mono font-bold text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 truncate"
-                      >
-                        <span>Suivre {trackingInput.trim()}</span>
-                        <ExternalLink size={11} />
-                      </a>
-                    ) : (
-                      <span className={`text-[10.5px] ${ui.faint}`}>
-                        Saisir un code suivi transporteur
-                      </span>
-                    )}
-
                     <button
                       type="button"
                       onClick={handleSaveShippingAndTracking}
                       disabled={isSavingPayment}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-50 shrink-0 ${ui.primaryBtn}`}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer disabled:opacity-50 shrink-0 ${ui.ghostBtn}`}
                     >
-                      {isSavingPayment ? '...' : 'Sauvegarder'}
+                      {isSavingPayment ? '...' : 'Sauver'}
                     </button>
                   </div>
                 </div>
@@ -1597,7 +2015,7 @@ export default function OrderDetailModal({
                     <h3 className="text-[11px] font-bold uppercase tracking-[0.12em]">
                       Conciergerie WhatsApp
                     </h3>
-                    <p className={`text-[10px] ${ui.faint}`}>FR · Darija · العربية</p>
+                    <p className={`text-[10px] ${ui.faint}`}>FR · Darija · العربية · EN</p>
                   </div>
                 </div>
 
@@ -1612,6 +2030,7 @@ export default function OrderDetailModal({
                       { id: 'fr', label: 'FR' },
                       { id: 'darija', label: 'Darija' },
                       { id: 'ar', label: 'العربية' },
+                      { id: 'en', label: 'EN' },
                     ] as const
                   ).map((l) => (
                     <button
@@ -1635,6 +2054,7 @@ export default function OrderDetailModal({
                 {(
                   [
                     { id: 'CONFIRM', label: 'Confirmer' },
+                    { id: 'OUT_OF_STOCK', label: 'Rupture' },
                     { id: 'SHIPPED', label: 'Expédition' },
                     { id: 'LOCATION', label: 'GPS' },
                     { id: 'UNREACHABLE', label: 'Injoignable' },
@@ -1642,6 +2062,7 @@ export default function OrderDetailModal({
                   ] as const
                 ).map((tab) => {
                   const isActive = waPreset === tab.id;
+                  const isStockTab = tab.id === 'OUT_OF_STOCK';
                   return (
                     <button
                       key={tab.id}
@@ -1649,7 +2070,9 @@ export default function OrderDetailModal({
                       onClick={() => handleSelectWaPreset(tab.id)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border ${
                         isActive
-                          ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-400/45'
+                          ? isStockTab
+                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-400/45'
+                            : 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-400/45'
                           : `${ui.ghostBtn} opacity-80 hover:opacity-100`
                       }`}
                     >
@@ -1662,11 +2085,11 @@ export default function OrderDetailModal({
               {/* Clean Editable Composer */}
               <div className={`rounded-xl p-3 space-y-2 ${ui.well}`}>
                 <textarea
-                  rows={4}
+                  rows={8}
                   dir={waLang === 'ar' ? 'rtl' : 'ltr'}
                   value={waMessageText}
                   onChange={(e) => setWaMessageText(e.target.value)}
-                  className="w-full text-[11.5px] leading-relaxed bg-transparent border-0 focus:outline-none focus:ring-0 resize-none font-sans"
+                  className="w-full min-h-[150px] max-h-[280px] text-[11.5px] leading-relaxed bg-transparent border-0 focus:outline-none focus:ring-0 resize-y font-sans"
                   placeholder="Rédigez le message WhatsApp..."
                 />
 

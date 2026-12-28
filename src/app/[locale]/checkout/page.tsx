@@ -39,6 +39,7 @@ import {
 import FreeGiftSelector from '@/components/FreeGiftSelector';
 import { useAuth } from '@/context/AuthContext';
 import PromoAuthModal from '@/components/PromoAuthModal';
+import { CASABLANCA_SECTOR_OPTIONS } from '@/lib/ozonCasablancaSectors';
 
 /* Quick-tap Moroccan cities for 1-touch mobile checkout */
 const QUICK_PICK_CITIES = [
@@ -241,6 +242,9 @@ function CheckoutPageInner() {
   // New Year Complimentary Gift Wrapping State
   const [newYearGiftWrap, setNewYearGiftWrap] = useState(true);
   const [giftNote, setGiftNote] = useState('');
+
+  // Official Ozon Express Casablanca sector (29 sectors) — eliminates address guessing
+  const [casaSector, setCasaSector] = useState('');
 
   // Form state
   const [form, setForm] = useState({
@@ -460,6 +464,17 @@ function CheckoutPageInner() {
       return;
     }
 
+    if (form.city === 'Casablanca' && !casaSector) {
+      const msg =
+        'Veuillez sélectionner votre secteur à Casablanca pour une livraison précise et rapide.';
+      setSubmitError(msg);
+      scrollToError();
+      return;
+    }
+
+    const effectiveShippingCity =
+      form.city === 'Casablanca' && casaSector ? casaSector : form.city;
+
     if (appliedPromo && !customer) {
       setPendingPromoCode(appliedPromo.code);
       setShowAuthModal(true);
@@ -477,7 +492,7 @@ function CheckoutPageInner() {
           customerEmail: trimmedEmail,
           customerPhone: fullPhoneNumber,
           shippingAddress: form.address.trim(),
-          shippingCity: form.city,
+          shippingCity: effectiveShippingCity,
           shippingPostalCode: form.postalCode.trim(),
           paymentMethod: form.paymentMethod,
           items: effectiveCart,
@@ -513,7 +528,7 @@ function CheckoutPageInner() {
         customerEmail: trimmedEmail,
         customerPhone: fullPhoneNumber,
         shippingAddress: form.address.trim(),
-        shippingCity: form.city,
+        shippingCity: effectiveShippingCity,
         shippingPostalCode: form.postalCode.trim(),
         paymentMethod: form.paymentMethod,
         items: effectiveCart,
@@ -1220,6 +1235,34 @@ function CheckoutPageInner() {
                     onChange={(v) => update('postalCode', v)}
                   />
                 </div>
+
+                {form.city === 'Casablanca' && (
+                  <div className="min-w-0 w-full">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-[#334155] mb-1.5 flex items-center gap-1.5">
+                      <span>Secteur / Quartier à Casablanca</span>
+                      <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      name="casaSector"
+                      value={casaSector}
+                      onChange={(e) => setCasaSector(e.target.value)}
+                      required
+                      className={`w-full min-w-0 max-w-full rounded-xl px-3.5 py-3 text-[16px] sm:text-[14px] bg-white font-medium text-[#0f172a] focus:outline-none focus:border-[#0ea5e9] focus:ring-3 focus:ring-[#0ea5e9]/15 transition cursor-pointer border ${
+                        !casaSector ? 'border-amber-400' : 'border-[#dcd8ce]'
+                      }`}
+                    >
+                      <option value="">— Choisissez votre secteur (ex : Maârif, Oulfa, 2 Mars…) —</option>
+                      {CASABLANCA_SECTOR_OPTIONS.map((sec) => (
+                        <option key={sec.ozonCityId} value={sec.value}>
+                          {sec.labelFr} ({sec.labelAr}){sec.hint ? ` — ${sec.hint}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-[11px] text-[#64748b] mt-1 block">
+                      Permet d&apos;affecter directement le bon livreur sur votre quartier à Casablanca.
+                    </span>
+                  </div>
+                )}
 
                 <LuxuryInput
                   label="Adresse complète"
