@@ -7,6 +7,7 @@ import {
   mapOzonStatusToNayStatus,
 } from '@/lib/ozonExpress';
 import { applyOzonStatusUpdate } from '@/lib/ozonStatusSync';
+import { recordTimelineEvent } from '@/lib/orders/timeline';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,6 +70,7 @@ export async function GET(
       (infoRes.ok && infoRes.data?.['PARCEL-INFO']?.STATUT) ||
       null;
     const latestStatus = parsed?.statusText || (infoStatus ? String(infoStatus) : null);
+    const latestComment = parsed?.latestComment || parsed?.comment || null;
     const mappedStatus = mapOzonStatusToNayStatus(latestStatus);
 
     let syncedToStatus: string | null = null;
@@ -77,12 +79,38 @@ export async function GET(
         order,
         trackingNumber,
         rawStatusText: latestStatus,
-        comment: parsed?.comment || null,
+        comment: latestComment,
         source: 'single_sync',
         actor: admin,
       });
       if (syncRes.changed) {
         syncedToStatus = syncRes.newStatus;
+      } else if (latestComment) {
+        // Persist courier comment once into the order audit timeline if not already saved
+        const normalizedComment = latestComment.toLowerCase();
+        const alreadyLogged = order.timeline.some(
+          (ev) =>
+            (ev.description || '').toLowerCase().includes(normalizedComment) ||
+            (ev.title || '').toLowerCase().includes(normalizedComment)
+        );
+        if (!alreadyLogged) {
+          await recordTimelineEvent({
+            orderId: order.id,
+            status: 'NOTE',
+            title: `Commentaire Ozon Express${latestStatus ? ` : ${latestStatus}` : ''}`,
+            description: latestComment,
+            actorId: admin?.id || null,
+            actorName: admin?.name || 'Sync Ozon',
+            actorRole: admin?.jobTitle || admin?.role || 'STAFF',
+            carrier: 'Ozon Express',
+            trackingNumber,
+            metadata: {
+              provider: 'ozon_single_sync',
+              rawStatus: latestStatus,
+              isComment: true,
+            },
+          }).catch(() => {});
+        }
       }
     }
 
@@ -91,6 +119,9 @@ export async function GET(
       trackingNumber,
       found: Boolean(parsed?.found || (infoRes.ok && infoRes.found)),
       latestStatus,
+      latestComment,
+      history: parsed?.history || [],
+      updatedAt: parsed?.updatedAt || null,
       mappedStatus,
       syncedToStatus,
       errorMessage:

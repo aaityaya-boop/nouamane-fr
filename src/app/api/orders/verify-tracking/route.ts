@@ -2,9 +2,87 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { arePhonesMatching, createInvoiceToken } from '@/lib/orderAuth';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
-import { getOzonTracking } from '@/lib/ozonExpress';
+import { getOzonTracking, mapOzonStatusToNayStatus } from '@/lib/ozonExpress';
 
 export const dynamic = 'force-dynamic';
+
+const INTERNAL_TITLE_PATTERNS = [
+  /note interne/i,
+  /acompte/i,
+  /échec envoi auto/i,
+  /echec envoi auto/i,
+  /articles de la commande modifiés/i,
+  /bordereau transporteur mis à jour/i,
+  /reçu cih|wafacash|barid|rib|marge|coût|cout/i,
+  /client injoignable lors de la tentative/i,
+  /a demandé un rappel/i,
+  /appel confirmé avec le client/i,
+];
+
+function parseEventMetadata(raw: unknown): Record<string, any> | null {
+  if (!raw) return null;
+  if (typeof raw === 'object') return raw as Record<string, any>;
+  if (typeof raw === 'string') {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function isOzonTimelineEvent(ev: any): boolean {
+  const meta = parseEventMetadata(ev?.metadata);
+  const provider = String(meta?.provider || '').toLowerCase();
+  const carrier = String(ev?.carrier || '').toLowerCase();
+  const title = String(ev?.title || '').toLowerCase();
+  return (
+    provider.startsWith('ozon_') ||
+    (carrier.includes('ozon') && (title.includes('ozon') || title.includes('commentaire')))
+  );
+}
+
+function sanitizeCustomerTimeline(events: any[]) {
+  return events
+    .filter((ev) => {
+      const status = String(ev?.status || '').toUpperCase();
+      const title = String(ev?.title || '');
+      const desc = String(ev?.description || '');
+      const isOzon = isOzonTimelineEvent(ev);
+
+      if (status === 'CALL_ATTEMPT') return false;
+      if (status === 'NOTE' && !isOzon) return false;
+      if (!isOzon && INTERNAL_TITLE_PATTERNS.some((re) => re.test(title) || re.test(desc))) {
+        return false;
+      }
+      return true;
+    })
+    .map((ev) => {
+      const isOzon = isOzonTimelineEvent(ev);
+      const rawTitle = String(ev?.title || '')
+        .replace(/^Notification Ozon Express\s*:\s*/i, 'Ozon Express : ')
+        .trim();
+      const rawDesc = ev?.description
+        ? String(ev.description)
+            .replace(/^Webhook Ozon Express\s*:\s*/i, 'Ozon Express : ')
+            .replace(/^Synchronisation auto Ozon Express\s*:\s*/i, 'Ozon Express : ')
+            .replace(/^Suivi API Ozon Express\s*:\s*/i, 'Ozon Express : ')
+            .trim()
+        : null;
+
+      return {
+        id: ev.id,
+        status: ev.status,
+        title: rawTitle || ev.status,
+        description: rawDesc,
+        carrier: ev.carrier || null,
+        trackingNumber: ev.trackingNumber || null,
+        createdAt: ev.createdAt,
+        isCarrierUpdate: isOzon,
+      };
+    });
+}
 
 export async function POST(req: Request) {
   try {
@@ -77,7 +155,11 @@ export async function POST(req: Request) {
     // Optional non-blocking live Ozon Express tracking lookup when order has an Ozon tracking number
     const ozonEvent = [...(order.timeline || [])]
       .reverse()
-      .find((ev) => ev.carrier === 'Ozon Express' && ev.trackingNumber);
+      .find(
+        (ev) =>
+          (ev.carrier || '').toLowerCase().includes('ozon') &&
+          Boolean(ev.trackingNumber?.trim())
+      );
     let ozonTracking: any = null;
     if (ozonEvent?.trackingNumber) {
       const trRes = await getOzonTracking(ozonEvent.trackingNumber).catch(() => null);
@@ -85,9 +167,40 @@ export async function POST(req: Request) {
         ozonTracking = {
           trackingNumber: ozonEvent.trackingNumber,
           statusText: trRes.parsed.statusText,
+          mappedStatus: mapOzonStatusToNayStatus(trRes.parsed.statusText),
+          comment: trRes.parsed.comment || null,
+          latestComment: trRes.parsed.latestComment || trRes.parsed.comment || null,
           updatedAt: trRes.parsed.updatedAt,
-          history: trRes.parsed.history,
+          history: trRes.parsed.history || [],
         };
+      }
+    }
+
+    const safeTimeline = sanitizeCustomerTimeline(order.timeline || []);
+
+    // Surface real courier return/refusal reason ONLY from authentic Ozon Express data
+    const effectiveStatus = String(order.status || '').toLowerCase();
+    const isReturnOrRefused =
+      effectiveStatus === 'returned' ||
+      effectiveStatus === 'refused' ||
+      ozonTracking?.mappedStatus === 'returned' ||
+      ozonTracking?.mappedStatus === 'refused';
+    let returnReason: string | null = null;
+    if (isReturnOrRefused) {
+      if (ozonTracking?.latestComment) {
+        returnReason = ozonTracking.latestComment;
+      } else {
+        const lastCarrierEv = [...safeTimeline]
+          .reverse()
+          .find(
+            (ev) =>
+              ev.isCarrierUpdate &&
+              ev.description &&
+              !/^Mise à jour reçue pour le colis/i.test(ev.description)
+          );
+        if (lastCarrierEv?.description) {
+          returnReason = lastCarrierEv.description.replace(/^Ozon Express\s*:\s*/i, '').trim() || null;
+        }
       }
     }
 
@@ -110,10 +223,11 @@ export async function POST(req: Request) {
         status: order.status,
         createdAt: order.createdAt,
         items: parsedItems,
-        timeline: order.timeline || [],
+        timeline: safeTimeline,
         carrier: ozonEvent?.carrier || null,
         trackingNumber: ozonEvent?.trackingNumber || null,
         ozonTracking,
+        returnReason,
       },
     }, {
       headers: {

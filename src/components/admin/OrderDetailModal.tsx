@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
+  AlertTriangle,
   ArrowUpRight,
   Check,
   CheckCircle2,
@@ -285,6 +286,14 @@ export default function OrderDetailModal({
     tone: 'success' | 'warning' | 'error';
     message: string;
   } | null>(null);
+  const [ozonTrackingDetails, setOzonTrackingDetails] = useState<{
+    statusText: string | null;
+    comment: string | null;
+    latestComment: string | null;
+    updatedAt: string | null;
+    mappedStatus: string | null;
+    history: Array<{ status: string; comment?: string; date?: string }>;
+  } | null>(null);
   const [ozonCities, setOzonCities] = useState<
     Array<{ id: string; name: string; deliveredPrice: number; refusedPrice: number; delay: string }>
   >([]);
@@ -314,9 +323,40 @@ export default function OrderDetailModal({
     setShowCustomerHistory(false);
     setShowAdvanceEditor(false);
     setOzonFeedback(null);
+    setOzonTrackingDetails(null);
     setOzonCityId('');
     setOzonBlRefOverride(null);
   }, [order.id, order.customerName, order.shippingCity]);
+
+  // Silently fetch live Ozon Express comments & tracking history when opening a tracked Ozon order
+  useEffect(() => {
+    const activeTracking = (order.trackingNumber || '').trim();
+    const isOzon = (order.carrier || '').toLowerCase().includes('ozon');
+    if (!activeTracking || !isOzon) return;
+    let cancelled = false;
+    fetch(
+      `/api/admin/orders/${order.id}/ozon-tracking?tracking=${encodeURIComponent(activeTracking)}`,
+      { cache: 'no-store' }
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.success || !data.found) return;
+        setOzonTrackingDetails({
+          statusText: data.latestStatus || data.parsed?.statusText || null,
+          comment: data.parsed?.comment || null,
+          latestComment: data.latestComment || data.parsed?.latestComment || data.parsed?.comment || null,
+          updatedAt: data.updatedAt || data.parsed?.updatedAt || null,
+          mappedStatus: data.mappedStatus || null,
+          history: Array.isArray(data.history || data.parsed?.history)
+            ? data.history || data.parsed?.history
+            : [],
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [order.id, order.carrier, order.trackingNumber]);
 
   // Load real Ozon Express city list (817 Moroccan cities & Casa districts) when Ozon is selected
   useEffect(() => {
@@ -665,12 +705,28 @@ export default function OrderDetailModal({
         } else {
           const latestStatus =
             data.latestStatus || 'Colis trouvé sur Ozon Express.';
+          const latestComment =
+            data.latestComment || data.parsed?.latestComment || data.parsed?.comment || null;
+          setOzonTrackingDetails({
+            statusText: data.latestStatus || data.parsed?.statusText || null,
+            comment: data.parsed?.comment || null,
+            latestComment,
+            updatedAt: data.updatedAt || data.parsed?.updatedAt || null,
+            mappedStatus: data.mappedStatus || null,
+            history: Array.isArray(data.history || data.parsed?.history)
+              ? data.history || data.parsed?.history
+              : [],
+          });
+          const commentSuffix = latestComment ? ` — « ${latestComment} »` : '';
           const syncSuffix = data.syncedToStatus
             ? ` · Statut mis à jour → ${data.syncedToStatus}`
             : '';
           setOzonFeedback({
-            tone: 'success',
-            message: `Statut Ozon Express : ${String(latestStatus)}${syncSuffix}`,
+            tone:
+              data.mappedStatus === 'returned' || data.mappedStatus === 'refused'
+                ? 'warning'
+                : 'success',
+            message: `Statut Ozon Express : ${String(latestStatus)}${commentSuffix}${syncSuffix}`,
           });
         }
       } else {
@@ -1816,6 +1872,93 @@ export default function OrderDetailModal({
                           {ozonFeedback.message}
                         </div>
                       )}
+
+                      {/* Live Ozon Express Courier Comments & Tracking History */}
+                      {ozonTrackingDetails &&
+                        (ozonTrackingDetails.latestComment ||
+                          ozonTrackingDetails.history.length > 0) && (
+                          <div className={`p-2.5 rounded-xl space-y-2 ${ui.well}`}>
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`text-[9.5px] font-bold uppercase tracking-wider flex items-center gap-1.5 ${ui.faint}`}
+                              >
+                                <MessageCircle size={10} className="text-sky-500" />
+                                <span>Commentaires &amp; Historique Ozon</span>
+                              </span>
+                              {ozonTrackingDetails.updatedAt && (
+                                <span className={`text-[9.5px] font-mono ${ui.faint}`}>
+                                  {ozonTrackingDetails.updatedAt}
+                                </span>
+                              )}
+                            </div>
+
+                            {ozonTrackingDetails.latestComment && (
+                              <div
+                                className={`p-2.5 rounded-lg border text-[11px] leading-snug flex items-start gap-2 ${
+                                  order.status === 'returned' ||
+                                  order.status === 'refused' ||
+                                  ozonTrackingDetails.mappedStatus === 'returned' ||
+                                  ozonTrackingDetails.mappedStatus === 'refused'
+                                    ? 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-200'
+                                    : 'bg-sky-500/10 border-sky-500/25 text-sky-800 dark:text-sky-200'
+                                }`}
+                              >
+                                {order.status === 'returned' ||
+                                order.status === 'refused' ||
+                                ozonTrackingDetails.mappedStatus === 'returned' ||
+                                ozonTrackingDetails.mappedStatus === 'refused' ? (
+                                  <AlertTriangle size={13} className="shrink-0 mt-0.5 text-rose-500" />
+                                ) : (
+                                  <MessageCircle size={13} className="shrink-0 mt-0.5 text-sky-500" />
+                                )}
+                                <div className="min-w-0">
+                                  <span className="block text-[9px] font-bold uppercase tracking-wider opacity-80">
+                                    {order.status === 'returned' ||
+                                    order.status === 'refused' ||
+                                    ozonTrackingDetails.mappedStatus === 'returned' ||
+                                    ozonTrackingDetails.mappedStatus === 'refused'
+                                      ? 'Motif retour / refus (Ozon)'
+                                      : 'Dernier commentaire livreur'}
+                                  </span>
+                                  <span className="font-semibold break-words">
+                                    {ozonTrackingDetails.latestComment}
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+
+                            {ozonTrackingDetails.history.length > 0 && (
+                              <div className="max-h-36 overflow-y-auto pr-1 space-y-1.5">
+                                {ozonTrackingDetails.history.map((step, i) => (
+                                  <div
+                                    key={`${step.date || ''}-${step.status}-${i}`}
+                                    className={`pl-2.5 border-l-2 space-y-0.5 text-[10.5px] ${
+                                      /retour|refus|annul/i.test(step.status)
+                                        ? 'border-rose-500/60'
+                                        : /livr|encaisse/i.test(step.status)
+                                        ? 'border-emerald-500/60'
+                                        : 'border-sky-500/40'
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="font-bold truncate">{step.status || 'Mise à jour'}</span>
+                                      {step.date && (
+                                        <span className={`text-[9.5px] font-mono shrink-0 ${ui.faint}`}>
+                                          {step.date}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {step.comment && (
+                                      <p className={`text-[10px] leading-snug break-words ${ui.muted}`}>
+                                        « {step.comment} »
+                                      </p>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
                     </div>
                   )}
 

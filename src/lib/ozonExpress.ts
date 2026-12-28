@@ -755,9 +755,41 @@ export interface ParsedOzonTracking {
   found: boolean;
   statusText: string | null;
   comment: string | null;
+  latestComment: string | null;
   updatedAt: string | null;
   history: Array<{ status: string; comment?: string; date?: string }>;
   errorMessage?: string;
+}
+
+function extractOzonComment(obj: any, statusText?: string | null): string | null {
+  if (!obj || typeof obj !== 'object') return null;
+  const raw =
+    obj.COMMENT ||
+    obj.comment ||
+    obj.NOTE ||
+    obj.note ||
+    obj.REMARK ||
+    obj.remark ||
+    obj.MOTIF ||
+    obj.motif ||
+    obj.REASON ||
+    obj.reason ||
+    obj.SITUATION ||
+    obj.situation ||
+    '';
+  const cleaned = String(raw || '').trim();
+  if (!cleaned) return null;
+  if (statusText && cleaned.toLowerCase() === statusText.trim().toLowerCase()) {
+    return null;
+  }
+  return cleaned;
+}
+
+function parseOzonTimestamp(dateStr?: string | null): number {
+  if (!dateStr) return 0;
+  const normalized = String(dateStr).trim().replace(' ', 'T');
+  const ts = Date.parse(normalized);
+  return Number.isFinite(ts) ? ts : 0;
 }
 
 export async function getOzonTracking(trackingNumber: string) {
@@ -777,27 +809,53 @@ export async function getOzonTracking(trackingNumber: string) {
   const tr = root?.TRACKING;
   const isError = String(tr?.RESULT || '').toUpperCase() === 'ERROR';
   const rawHistory = tr?.HISTORY;
-  const historyList: Array<{ status: string; comment?: string; date?: string }> = [];
+  const historyList: Array<{ status: string; comment?: string; date?: string; _ts?: number }> = [];
 
   if (rawHistory && typeof rawHistory === 'object') {
     const entries = Array.isArray(rawHistory) ? rawHistory : Object.values(rawHistory);
     for (const h of entries as any[]) {
       if (!h) continue;
+      const status = String(h.STATUT || h.STATUS || h.status || '').trim();
+      const comment = extractOzonComment(h, status) || undefined;
+      const date = h.TIME_STR || h.DATE || h.date ? String(h.TIME_STR || h.DATE || h.date).trim() : undefined;
+      if (!status && !comment) continue;
+      const numericTs =
+        typeof h.TIME === 'number' && Number.isFinite(h.TIME)
+          ? h.TIME * (h.TIME < 1e12 ? 1000 : 1)
+          : parseOzonTimestamp(date);
       historyList.push({
-        status: String(h.STATUT || h.STATUS || h.status || '').trim(),
-        comment: h.COMMENT ? String(h.COMMENT).trim() : undefined,
-        date: h.TIME_STR || h.DATE || h.date || undefined,
+        status,
+        comment,
+        date,
+        _ts: numericTs,
       });
     }
   }
 
-  const last = tr?.LAST_TRACKING || historyList[historyList.length - 1] || null;
+  // Sort newest-first when timestamps are available; otherwise keep reversed API order
+  const hasTimestamps = historyList.some((item) => (item._ts || 0) > 0);
+  const sortedHistory = hasTimestamps
+    ? [...historyList].sort((a, b) => (b._ts || 0) - (a._ts || 0))
+    : [...historyList].reverse();
+  const cleanHistory = sortedHistory.map(({ status, comment, date }) => ({
+    status,
+    ...(comment ? { comment } : {}),
+    ...(date ? { date } : {}),
+  }));
+
+  const last = tr?.LAST_TRACKING || cleanHistory[0] || null;
+  const resolvedStatusText =
+    last?.STATUT || last?.STATUS || last?.status || cleanHistory[0]?.status || null;
+  const directComment = extractOzonComment(last, resolvedStatusText);
+  const latestComment =
+    directComment || cleanHistory.find((entry) => entry.comment && entry.comment.trim())?.comment || null;
   const parsed: ParsedOzonTracking = {
     found: !isError,
-    statusText: last?.STATUT || last?.status || null,
-    comment: last?.COMMENT || last?.comment || null,
-    updatedAt: last?.TIME_STR || last?.DATE || last?.date || null,
-    history: historyList,
+    statusText: resolvedStatusText,
+    comment: directComment,
+    latestComment,
+    updatedAt: last?.TIME_STR || last?.DATE || last?.date || cleanHistory[0]?.date || null,
+    history: cleanHistory,
     errorMessage: isError ? String(tr?.MESSAGE || 'Numéro de suivi introuvable.') : undefined,
   };
 
@@ -870,10 +928,13 @@ export async function getOzonBulkTracking(trackingNumbers: string[]) {
         const cleanCode = String(code || '').trim();
         if (!cleanCode) continue;
         const isErr = String(entry.RESULT || '').toUpperCase() === 'ERROR';
+        const entryStatus = entry.STATUT ? String(entry.STATUT).trim() : null;
+        const entryComment = extractOzonComment(entry, entryStatus);
         results.set(cleanCode, {
           found: !isErr,
-          statusText: entry.STATUT ? String(entry.STATUT).trim() : null,
-          comment: entry.COMMENT ? String(entry.COMMENT).trim() : null,
+          statusText: entryStatus,
+          comment: entryComment,
+          latestComment: entryComment,
           updatedAt: entry.TIME_STR ? String(entry.TIME_STR).trim() : null,
           history: [],
           errorMessage: isErr ? String(entry.MESSAGE || 'Tracking number not found') : undefined,
@@ -887,10 +948,13 @@ export async function getOzonBulkTracking(trackingNumbers: string[]) {
       const code = String(rawMap['TRACKING-NUMBER']).trim();
       const isErr = String(rawMap.RESULT || '').toUpperCase() === 'ERROR';
       const last = rawMap.LAST_TRACKING || null;
+      const lastStatus = last?.STATUT ? String(last.STATUT).trim() : null;
+      const lastComment = extractOzonComment(last, lastStatus);
       results.set(code, {
         found: !isErr,
-        statusText: last?.STATUT || null,
-        comment: last?.COMMENT || null,
+        statusText: lastStatus,
+        comment: lastComment,
+        latestComment: lastComment,
         updatedAt: last?.TIME_STR || null,
         history: [],
         errorMessage: isErr ? String(rawMap.MESSAGE || 'Introuvable') : undefined,

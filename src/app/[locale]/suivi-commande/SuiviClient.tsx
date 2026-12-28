@@ -25,7 +25,9 @@ import {
   MessageCircle,
   ChevronDown,
   Calendar,
-  Lock
+  Lock,
+  ExternalLink,
+  AlertTriangle
 } from 'lucide-react';
 import { formatMAD } from '@/lib/products';
 import { POPULAR_COUNTRIES, ALL_COUNTRIES, type CountryCode } from '@/lib/countryCodes';
@@ -249,6 +251,17 @@ export default function SuiviClient({
 
   const currentStage = verifiedOrder ? getStatusStage(verifiedOrder.status) : 3;
   const isCOD = !verifiedOrder?.paymentMethod || verifiedOrder?.paymentMethod === 'cod';
+  const orderStatusLower = String(verifiedOrder?.status || '').toLowerCase();
+  const isReturnedOrRefused =
+    orderStatusLower === 'returned' ||
+    orderStatusLower === 'refused' ||
+    verifiedOrder?.ozonTracking?.mappedStatus === 'returned' ||
+    verifiedOrder?.ozonTracking?.mappedStatus === 'refused';
+  const courierHighlightComment: string | null =
+    verifiedOrder?.returnReason ||
+    verifiedOrder?.ozonTracking?.latestComment ||
+    verifiedOrder?.ozonTracking?.comment ||
+    null;
 
   const whatsappMessage = verifiedOrder
     ? encodeURIComponent(
@@ -483,15 +496,43 @@ export default function SuiviClient({
                 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#f1f1eb] pb-6">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                        {verifiedOrder.status === 'delivered'
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full ${
+                          orderStatusLower === 'delivered'
+                            ? 'bg-emerald-500'
+                            : isReturnedOrRefused
+                            ? 'bg-rose-500'
+                            : 'bg-[#0ea5e9] animate-pulse'
+                        }`}
+                      />
+                      <span
+                        className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                          orderStatusLower === 'delivered'
+                            ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                            : orderStatusLower === 'returned'
+                            ? 'text-rose-700 bg-rose-50 border-rose-200'
+                            : orderStatusLower === 'refused'
+                            ? 'text-amber-800 bg-amber-50 border-amber-200'
+                            : orderStatusLower === 'shipped'
+                            ? 'text-[#0284c7] bg-sky-50 border-sky-200'
+                            : 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                        }`}
+                      >
+                        {orderStatusLower === 'delivered'
                           ? 'Colis Livré & Réceptionné'
-                          : verifiedOrder.status === 'shipped'
+                          : orderStatusLower === 'returned'
+                          ? 'Colis Retourné à l’Atelier'
+                          : orderStatusLower === 'refused'
+                          ? 'Colis Refusé'
+                          : orderStatusLower === 'shipped'
                           ? 'Colis en cours d\'acheminement'
-                          : verifiedOrder.status === 'preparing' || verifiedOrder.status === 'prepared'
+                          : orderStatusLower === 'preparing' ||
+                            orderStatusLower === 'prepared' ||
+                            orderStatusLower === 'processing'
                           ? 'En cours de préparation à l\'Atelier'
+                          : orderStatusLower === 'unconfirmed' || orderStatusLower === 'pending'
+                          ? 'En attente de confirmation'
                           : 'Commande Validée & Enregistrée'}
                       </span>
                     </div>
@@ -570,6 +611,160 @@ export default function SuiviClient({
                   </div>
                 </div>
 
+                {/* COURIER COMMENT / RETURN REASON CALLOUT */}
+                {(isReturnedOrRefused || courierHighlightComment) && (
+                  <div
+                    className={`p-4 sm:p-5 rounded-2xl border flex items-start gap-3 ${
+                      isReturnedOrRefused
+                        ? 'bg-rose-50/80 border-rose-200 text-rose-900'
+                        : 'bg-sky-50/80 border-sky-200 text-[#0c4a6e]'
+                    }`}
+                  >
+                    <div
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        isReturnedOrRefused
+                          ? 'bg-rose-100 text-rose-600'
+                          : 'bg-sky-100 text-[#0284c7]'
+                      }`}
+                    >
+                      {isReturnedOrRefused ? (
+                        <AlertTriangle size={18} />
+                      ) : (
+                        <MessageCircle size={18} />
+                      )}
+                    </div>
+                    <div className="min-w-0 space-y-1 flex-1">
+                      <div className="text-[11px] font-bold uppercase tracking-wider opacity-80">
+                        {orderStatusLower === 'returned'
+                          ? 'Motif du retour (Transporteur)'
+                          : orderStatusLower === 'refused'
+                          ? 'Motif du refus (Transporteur)'
+                          : 'Commentaire du livreur · Ozon Express'}
+                      </div>
+                      <p className="text-[13px] font-semibold leading-relaxed break-words">
+                        {courierHighlightComment
+                          ? courierHighlightComment
+                          : orderStatusLower === 'returned'
+                          ? 'Le transporteur a retourné votre colis à notre atelier sans précision supplémentaire. Contactez-nous sur WhatsApp pour reprogrammer votre livraison.'
+                          : 'Le colis a été marqué comme refusé par le transporteur. Contactez-nous sur WhatsApp pour toute reprogrammation.'}
+                      </p>
+                      {verifiedOrder?.ozonTracking?.updatedAt && (
+                        <div className="text-[11px] font-mono opacity-75">
+                          Dernière mise à jour transporteur : {verifiedOrder.ozonTracking.updatedAt}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* LIVE OZON EXPRESS CARRIER TRACKING HISTORY */}
+                {verifiedOrder.ozonTracking && (
+                  <div className="p-4 sm:p-5 rounded-2xl bg-white border border-sky-200/90 shadow-2xs space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#f1f1eb]">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200 text-[#0284c7] flex items-center justify-center shrink-0">
+                          <Truck size={15} />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-[#0284c7]">
+                            Suivi transporteur en direct · Ozon Express
+                          </div>
+                          <div className="text-[12px] font-mono font-bold text-[#1A1A1A] truncate">
+                            {verifiedOrder.ozonTracking.trackingNumber}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {verifiedOrder.ozonTracking.statusText && (
+                          <span
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                              verifiedOrder.ozonTracking.mappedStatus === 'delivered'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : verifiedOrder.ozonTracking.mappedStatus === 'returned' ||
+                                  verifiedOrder.ozonTracking.mappedStatus === 'refused'
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : 'bg-sky-50 text-[#0284c7] border-sky-200'
+                            }`}
+                          >
+                            {verifiedOrder.ozonTracking.statusText}
+                          </span>
+                        )}
+                        <a
+                          href={`https://ozonexpress.ma/tracking/${encodeURIComponent(
+                            verifiedOrder.ozonTracking.trackingNumber
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#e0ddd4] text-[11px] font-bold text-[#1A1A1A] hover:bg-[#fafaf7] transition"
+                        >
+                          <span>Portail Ozon</span>
+                          <ExternalLink size={11} className="text-[#0284c7]" />
+                        </a>
+                      </div>
+                    </div>
+
+                    {Array.isArray(verifiedOrder.ozonTracking.history) &&
+                    verifiedOrder.ozonTracking.history.length > 0 ? (
+                      <div className="relative pl-5 space-y-3 before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-0.5 before:bg-sky-100">
+                        {verifiedOrder.ozonTracking.history.map((step: any, i: number) => {
+                          const isIssue = /retour|refus|annul|injoignable|absen/i.test(
+                            `${step.status || ''} ${step.comment || ''}`
+                          );
+                          const isDeliveredStep = /livr|encaisse/i.test(step.status || '');
+                          return (
+                            <div key={`${step.date || ''}-${step.status}-${i}`} className="relative">
+                              <span
+                                className={`absolute -left-5 top-1.5 w-3.5 h-3.5 rounded-full border-2 border-white shadow-2xs ${
+                                  isIssue
+                                    ? 'bg-rose-500'
+                                    : isDeliveredStep
+                                    ? 'bg-emerald-500'
+                                    : i === 0
+                                    ? 'bg-[#0ea5e9]'
+                                    : 'bg-sky-300'
+                                }`}
+                              />
+                              <div
+                                className={`rounded-xl p-3 border text-[12px] ${
+                                  isIssue
+                                    ? 'bg-rose-50/50 border-rose-200/80'
+                                    : 'bg-[#fafaf7] border-[#ece9e0]'
+                                }`}
+                              >
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                                  <span className="font-bold text-[#1A1A1A]">
+                                    {step.status || 'Mise à jour transporteur'}
+                                  </span>
+                                  {step.date && (
+                                    <span className="text-[11px] font-mono text-[#777]">
+                                      {step.date}
+                                    </span>
+                                  )}
+                                </div>
+                                {step.comment && (
+                                  <p
+                                    className={`mt-1.5 text-[12px] leading-relaxed flex items-start gap-1.5 break-words ${
+                                      isIssue ? 'text-rose-800 font-medium' : 'text-[#4A4A4A]'
+                                    }`}
+                                  >
+                                    <MessageCircle size={13} className="shrink-0 mt-0.5 opacity-75" />
+                                    <span>{step.comment}</span>
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-[12px] text-[#6B6B6B]">
+                        Votre colis est enregistré chez Ozon Express. Les prochaines étapes et commentaires du livreur s&apos;afficheront ici automatiquement.
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 {/* LIVE ADMIN TIMELINE OR STEPPER */}
                 <div className="pt-2 space-y-4">
                   <div className="flex items-center justify-between">
@@ -585,41 +780,71 @@ export default function SuiviClient({
                   {/* If custom timeline events exist from Admin panel */}
                   {verifiedOrder.timeline && verifiedOrder.timeline.length > 0 ? (
                     <div className="relative pl-6 sm:pl-8 space-y-5 before:absolute before:left-3 sm:before:left-4 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#e0ddd4]">
-                      {verifiedOrder.timeline.map((evt: any, idx: number) => (
-                        <div key={evt.id || idx} className="relative">
-                          <div className="absolute -left-6 sm:-left-8 top-1 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-[#0ea5e9] text-white flex items-center justify-center font-bold text-[11px] shadow-xs">
-                            <Check size={14} strokeWidth={3} />
-                          </div>
-                          <div className="bg-[#fafaf7] border border-[#e0ddd4] rounded-2xl p-4">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                              <span className="text-[13px] font-bold text-[#1A1A1A]">
-                                {evt.title}
-                              </span>
-                              {evt.createdAt && (
-                                <span className="text-[11px] text-[#888] font-mono">
-                                  {new Date(evt.createdAt).toLocaleDateString('fr-FR', {
-                                    day: '2-digit',
-                                    month: 'short',
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                  })}
-                                </span>
+                      {verifiedOrder.timeline.map((evt: any, idx: number) => {
+                        const evtStatus = String(evt.status || '').toLowerCase();
+                        const isEvtIssue =
+                          evtStatus === 'returned' ||
+                          evtStatus === 'refused' ||
+                          /retour|refus/i.test(evt.title || '');
+                        const isEvtDelivered = evtStatus === 'delivered' || /livr/i.test(evt.title || '');
+                        return (
+                          <div key={evt.id || idx} className="relative">
+                            <div
+                              className={`absolute -left-6 sm:-left-8 top-1 w-6 h-6 sm:w-8 sm:h-8 rounded-full text-white flex items-center justify-center font-bold text-[11px] shadow-xs ${
+                                isEvtIssue
+                                  ? 'bg-rose-500'
+                                  : isEvtDelivered
+                                  ? 'bg-emerald-500'
+                                  : 'bg-[#0ea5e9]'
+                              }`}
+                            >
+                              {isEvtIssue ? (
+                                <AlertTriangle size={14} strokeWidth={2.5} />
+                              ) : (
+                                <Check size={14} strokeWidth={3} />
                               )}
                             </div>
-                            {evt.description && (
-                              <p className="text-[12px] text-[#6B6B6B] mt-1 leading-relaxed">
-                                {evt.description}
-                              </p>
-                            )}
-                            {evt.carrier && (
-                              <div className="mt-2 text-[11px] text-[#0284c7] font-semibold flex items-center gap-1.5">
-                                <Truck size={13} />
-                                <span>Transporteur : {evt.carrier} {evt.trackingNumber ? `(Réf : ${evt.trackingNumber})` : ''}</span>
+                            <div
+                              className={`border rounded-2xl p-4 ${
+                                isEvtIssue
+                                  ? 'bg-rose-50/60 border-rose-200'
+                                  : 'bg-[#fafaf7] border-[#e0ddd4]'
+                              }`}
+                            >
+                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                                <span className="text-[13px] font-bold text-[#1A1A1A]">
+                                  {evt.title}
+                                </span>
+                                {evt.createdAt && (
+                                  <span className="text-[11px] text-[#888] font-mono">
+                                    {new Date(evt.createdAt).toLocaleDateString('fr-FR', {
+                                      day: '2-digit',
+                                      month: 'short',
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                    })}
+                                  </span>
+                                )}
                               </div>
-                            )}
+                              {evt.description && (
+                                <p
+                                  className={`text-[12px] mt-1 leading-relaxed break-words ${
+                                    isEvtIssue ? 'text-rose-800 font-medium' : 'text-[#6B6B6B]'
+                                  }`}
+                                >
+                                  {evt.description}
+                                </p>
+                              )}
+                              {evt.carrier && (
+                                <div className="mt-2 text-[11px] text-[#0284c7] font-semibold flex items-center gap-1.5">
+                                  <Truck size={13} />
+                                  <span>Transporteur : {evt.carrier} {evt.trackingNumber ? `(Réf : ${evt.trackingNumber})` : ''}</span>
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   ) : (
                     /* Default 4-Stage Progressive Timeline */
