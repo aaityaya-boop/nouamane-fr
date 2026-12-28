@@ -1,13 +1,53 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requirePermission, requireAnyPermission } from '@/lib/auth/rbac/serverGuard';
 import { recordStatusTransition, generateFallbackTimeline } from '@/lib/orders/timeline';
 import { createAdminNotification } from '@/lib/notificationService';
+import { validateAndNormalizePhone } from '@/lib/phone';
 import {
   createOzonDeliveryNoteForParcels,
   createOzonParcel,
   getOzonConfig,
 } from '@/lib/ozonExpress';
+
+const ALLOWED_MANUAL_SOURCES = new Set([
+  'whatsapp',
+  'instagram',
+  'tiktok',
+  'phone',
+  'boutique',
+  'other',
+]);
+
+const SOURCE_LABELS_FR: Record<string, string> = {
+  website: 'Site Web',
+  whatsapp: 'WhatsApp',
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+  phone: 'Téléphone',
+  boutique: 'Boutique',
+  other: 'Autre canal',
+};
+
+const extractOrderSource = (
+  timeline: Array<{ metadata?: string | null; title?: string | null }> | undefined
+): string => {
+  if (!Array.isArray(timeline) || timeline.length === 0) return 'website';
+  for (const ev of timeline) {
+    if (ev?.metadata) {
+      try {
+        const meta = typeof ev.metadata === 'string' ? JSON.parse(ev.metadata) : ev.metadata;
+        if (meta && typeof meta.source === 'string' && meta.source.trim()) {
+          return meta.source.trim().toLowerCase();
+        }
+      } catch {
+        // Ignore malformed metadata
+      }
+    }
+  }
+  return 'website';
+};
 
 const extractLatestLogistics = (timeline: Array<{ carrier?: string | null; trackingNumber?: string | null }> | undefined) => {
   if (!Array.isArray(timeline) || timeline.length === 0) {
@@ -137,12 +177,14 @@ export async function GET(request: Request) {
       );
 
       const logistics = extractLatestLogistics(timeline);
+      const orderSource = extractOrderSource(timeline);
 
       return {
         ...order,
         timeline,
         enrichedItems,
         customerOrdersCount,
+        orderSource,
         ...(logistics.carrier ? { carrier: logistics.carrier } : {}),
         ...(logistics.trackingNumber ? { trackingNumber: logistics.trackingNumber } : {}),
       };
@@ -152,6 +194,374 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error('Error fetching admin orders:', error);
     return NextResponse.json({ error: 'Failed to fetch orders' }, { status: 500 });
+  }
+}
+
+/**
+ * POST /api/admin/orders
+ * Creates a manual order directly from the Admin Panel (WhatsApp, Instagram, TikTok, Phone, Boutique).
+ */
+export async function POST(request: Request) {
+  try {
+    const { user: admin, errorResponse } = await requireAnyPermission(request, [
+      'orders.create',
+      'orders.edit',
+      'orders.confirm',
+    ]);
+    if (errorResponse || !admin) return errorResponse!;
+
+    const body = await request.json();
+    const {
+      source,
+      customerName,
+      customerPhone,
+      customerEmail,
+      shippingCity,
+      shippingAddress,
+      shippingPostalCode,
+      casablancaSectorId,
+      casablancaSectorLabel,
+      items,
+      shippingCost,
+      discount,
+      paidAmount,
+      advancePaymentMethod,
+      paymentMethod,
+      notes,
+      initialStatus,
+      pushToOzon,
+    } = body || {};
+
+    const cleanSource = String(source || 'whatsapp').trim().toLowerCase();
+    const orderSource = ALLOWED_MANUAL_SOURCES.has(cleanSource) ? cleanSource : 'whatsapp';
+    const sourceLabel = SOURCE_LABELS_FR[orderSource] || 'WhatsApp';
+
+    const cleanName = typeof customerName === 'string' ? customerName.replace(/\s+/g, ' ').trim() : '';
+    const cleanEmail = typeof customerEmail === 'string' ? customerEmail.trim().toLowerCase() : '';
+    const cleanCity = typeof shippingCity === 'string' ? shippingCity.trim() : '';
+    const cleanAddressBase =
+      typeof shippingAddress === 'string' ? shippingAddress.replace(/\s+/g, ' ').trim() : '';
+    const cleanPostal =
+      typeof shippingPostalCode === 'string' ? shippingPostalCode.trim() : '';
+    const cleanNotes = typeof notes === 'string' ? notes.trim().slice(0, 400) : '';
+
+    if (cleanName.length < 2) {
+      return NextResponse.json(
+        { success: false, error: 'Le nom complet du client est requis (min. 2 caractères).' },
+        { status: 400 }
+      );
+    }
+
+    const phoneRes = validateAndNormalizePhone(String(customerPhone || ''));
+    if (!phoneRes.isValid) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            phoneRes.error ||
+            'Numéro de téléphone invalide (ex : 06XXXXXXXX ou 07XXXXXXXX).',
+        },
+        { status: 400 }
+      );
+    }
+    const normalizedPhone = phoneRes.normalized;
+
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+      return NextResponse.json(
+        { success: false, error: 'Adresse email invalide (ou laissez le champ vide).' },
+        { status: 400 }
+      );
+    }
+
+    if (!cleanCity) {
+      return NextResponse.json(
+        { success: false, error: 'La ville de livraison est obligatoire.' },
+        { status: 400 }
+      );
+    }
+
+    const cleanSectorLabel =
+      typeof casablancaSectorLabel === 'string' ? casablancaSectorLabel.trim() : '';
+    const cleanSectorId =
+      casablancaSectorId !== undefined && casablancaSectorId !== null
+        ? String(casablancaSectorId).trim()
+        : '';
+
+    const fullAddress =
+      cleanCity.toLowerCase().includes('casa') &&
+      cleanSectorLabel &&
+      !cleanAddressBase.toLowerCase().includes(cleanSectorLabel.toLowerCase())
+        ? `${cleanAddressBase}${cleanAddressBase ? ', ' : ''}${cleanSectorLabel}`
+        : cleanAddressBase;
+
+    if (fullAddress.length < 4) {
+      return NextResponse.json(
+        { success: false, error: 'Veuillez saisir l’adresse complète du client.' },
+        { status: 400 }
+      );
+    }
+
+    if (!Array.isArray(items) || items.length === 0) {
+      return NextResponse.json(
+        { success: false, error: 'Ajoutez au moins un parfum à la commande.' },
+        { status: 400 }
+      );
+    }
+
+    const normalizedItems = items
+      .map((it: any) => {
+        const name = String(it?.name || '').trim();
+        const quantity = Math.max(1, Math.min(50, Math.floor(Number(it?.quantity) || 1)));
+        const price = Math.max(0, Number(it?.price) || 0);
+        if (!name) return null;
+        return {
+          ...(Number(it?.id) > 0 ? { id: Number(it.id) } : {}),
+          ...(it?.sku ? { sku: String(it.sku).trim() } : {}),
+          ...(it?.slug ? { slug: String(it.slug).trim() } : {}),
+          name,
+          quantity,
+          price,
+          size: String(it?.size || '100ml').trim() || '100ml',
+          ...(it?.image ? { image: String(it.image).trim() } : {}),
+          ...(it?.brandLabel ? { brandLabel: String(it.brandLabel).trim() } : {}),
+        };
+      })
+      .filter(Boolean) as Array<{
+      id?: number;
+      sku?: string;
+      slug?: string;
+      name: string;
+      quantity: number;
+      price: number;
+      size: string;
+      image?: string;
+      brandLabel?: string;
+    }>;
+
+    if (normalizedItems.length === 0) {
+      return NextResponse.json(
+        { success: false, error: 'Aucun article valide trouvé dans la commande.' },
+        { status: 400 }
+      );
+    }
+
+    const subtotal =
+      Math.round(
+        normalizedItems.reduce((sum, it) => sum + it.price * it.quantity, 0) * 100
+      ) / 100;
+    const cleanShipping = Math.max(0, Math.round((Number(shippingCost) || 0) * 100) / 100);
+    const cleanDiscount = Math.min(
+      subtotal,
+      Math.max(0, Math.round((Number(discount) || 0) * 100) / 100)
+    );
+    const total = Math.max(0, Math.round((subtotal - cleanDiscount + cleanShipping) * 100) / 100);
+    const cleanPaid = Math.min(total, Math.max(0, Math.round((Number(paidAmount) || 0) * 100) / 100));
+    const paymentStatus =
+      cleanPaid >= total && total > 0 ? 'paid' : cleanPaid > 0 ? 'partial' : 'unpaid';
+
+    const allowedStatus = initialStatus === 'processing' ? 'processing' : 'pending';
+    const orderNumber = `NF-${Date.now().toString(36).toUpperCase()}-${crypto.randomInt(100, 1000)}`;
+
+    // Link existing customer by last 9 phone digits or email if available
+    const phoneSuffix = normalizedPhone.replace(/\D/g, '').slice(-9);
+    let linkedCustomerId: string | null = null;
+    if (cleanEmail) {
+      const byEmail = await prisma.customer.findFirst({
+        where: { email: cleanEmail },
+        select: { id: true },
+      });
+      if (byEmail) linkedCustomerId = byEmail.id;
+    }
+    if (!linkedCustomerId && phoneSuffix.length >= 8) {
+      const byPhone = await prisma.customer.findFirst({
+        where: { phone: { endsWith: phoneSuffix } },
+        select: { id: true },
+      });
+      if (byPhone) linkedCustomerId = byPhone.id;
+    }
+
+    const createdOrder = await prisma.order.create({
+      data: {
+        orderNumber,
+        customerName: cleanName,
+        customerEmail: cleanEmail,
+        customerPhone: normalizedPhone,
+        shippingAddress: fullAddress,
+        shippingCity: cleanCity,
+        shippingPostalCode: cleanPostal,
+        paymentMethod: paymentMethod === 'transfer' ? 'transfer' : 'cod',
+        items: JSON.stringify(normalizedItems),
+        subtotal,
+        shippingCost: cleanShipping,
+        discount: cleanDiscount > 0 ? cleanDiscount : null,
+        total,
+        paidAmount: cleanPaid,
+        paymentStatus,
+        advancePaymentMethod:
+          cleanPaid > 0 && typeof advancePaymentMethod === 'string'
+            ? advancePaymentMethod.trim()
+            : null,
+        paymentNotes: cleanNotes || null,
+        status: allowedStatus,
+        customerId: linkedCustomerId,
+        timeline: {
+          create: {
+            status: allowedStatus,
+            title: `Commande créée via ${sourceLabel}`,
+            description: `${allowedStatus === 'processing' ? 'Confirmée et mise en préparation.' : 'En attente de traitement.'}${cleanNotes ? ` Note : ${cleanNotes}` : ''}`,
+            actorId: admin.id,
+            actorName: admin.name || 'Admin NAY',
+            actorRole: admin.jobTitle || admin.role || 'STAFF',
+            metadata: JSON.stringify({
+              source: orderSource,
+              createdManually: true,
+              ...(cleanSectorId ? { ozonCityId: cleanSectorId } : {}),
+            }),
+          },
+        },
+      },
+      include: {
+        timeline: {
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+
+    // Optional immediate dispatch to Ozon Express when logged as confirmed/processing
+    let ozonAutoPush: {
+      success: boolean;
+      trackingNumber?: string;
+      blRef?: string | null;
+      cityMatched?: string;
+      error?: string;
+    } | null = null;
+
+    if (allowedStatus === 'processing' && pushToOzon === true) {
+      try {
+        const { config: ozonCfg } = await getOzonConfig();
+        if (ozonCfg.enabled && ozonCfg.customerId && ozonCfg.apiKey) {
+          const totalQty =
+            normalizedItems.reduce((sum, it) => sum + it.quantity, 0) || 1;
+          const productSummary = normalizedItems
+            .map((it) => `${it.quantity}x ${it.name}`)
+            .join(', ');
+          const codRemaining = Math.max(0, total - cleanPaid);
+
+          const parcelRes = await createOzonParcel({
+            orderNumber: createdOrder.orderNumber,
+            receiverName: cleanName,
+            receiverPhone: normalizedPhone,
+            city: cleanCity,
+            cityId: cleanSectorId || null,
+            address: fullAddress,
+            codPrice: codRemaining,
+            declaredValue: total,
+            productName: productSummary,
+            quantity: totalQty,
+            note: cleanNotes || undefined,
+          });
+
+          if (parcelRes.ok) {
+            const blRes = await createOzonDeliveryNoteForParcels([
+              parcelRes.trackingNumber,
+            ]).catch(() => null);
+            const blRef = blRes && blRes.ok ? blRes.ref : null;
+            ozonAutoPush = {
+              success: true,
+              trackingNumber: parcelRes.trackingNumber,
+              blRef,
+              cityMatched: parcelRes.cityMatched,
+            };
+            const ev = await prisma.orderTimelineEvent.create({
+              data: {
+                orderId: createdOrder.id,
+                status: allowedStatus,
+                title: blRef
+                  ? `Colis & BL créés sur Ozon Express (${blRef})`
+                  : 'Colis créé automatiquement sur Ozon Express',
+                description: `N° de suivi : ${parcelRes.trackingNumber}${blRef ? ` · BL : ${blRef}` : ''} · Ville Ozon : ${parcelRes.cityMatched} · COD : ${codRemaining} MAD`,
+                actorId: admin.id,
+                actorName: admin.name || 'Admin NAY',
+                actorRole: admin.jobTitle || admin.role || 'STAFF',
+                carrier: 'Ozon Express',
+                trackingNumber: parcelRes.trackingNumber,
+                metadata: JSON.stringify({
+                  provider: 'ozon_express_manual_create',
+                  cityId: parcelRes.cityId,
+                  cityMatched: parcelRes.cityMatched,
+                  deliveryPrice: parcelRes.deliveryPrice,
+                  codAmount: codRemaining,
+                  ...(blRef ? { blRef } : {}),
+                }),
+              },
+            });
+            createdOrder.timeline.push(ev);
+          } else {
+            ozonAutoPush = { success: false, error: parcelRes.message };
+            const ev = await prisma.orderTimelineEvent
+              .create({
+                data: {
+                  orderId: createdOrder.id,
+                  status: allowedStatus,
+                  title: 'Échec envoi auto Ozon Express',
+                  description: parcelRes.message,
+                  actorId: admin.id,
+                  actorName: admin.name || 'Admin NAY',
+                  actorRole: admin.jobTitle || admin.role || 'STAFF',
+                },
+              })
+              .catch(() => null);
+            if (ev) createdOrder.timeline.push(ev);
+          }
+        } else {
+          ozonAutoPush = {
+            success: false,
+            error: "Ozon Express n'est pas actif ou configuré.",
+          };
+        }
+      } catch {
+        ozonAutoPush = {
+          success: false,
+          error: 'Erreur technique lors de l’envoi vers Ozon Express.',
+        };
+      }
+    }
+
+    createAdminNotification({
+      type: 'ORDER',
+      title: `Commande ${sourceLabel} #${createdOrder.orderNumber} (${total} DH)`,
+      message: `${cleanName} (${cleanCity}) — ajoutée par ${admin.name || 'Équipe NAY'}.`,
+      link: '/admin/orders',
+      metadata: {
+        orderId: createdOrder.id,
+        orderNumber: createdOrder.orderNumber,
+        source: orderSource,
+      },
+    }).catch(() => {});
+
+    const logistics = extractLatestLogistics(createdOrder.timeline);
+
+    return NextResponse.json(
+      {
+        success: true,
+        order: {
+          ...createdOrder,
+          orderSource,
+          enrichedItems: normalizedItems,
+          customerOrdersCount: 1,
+          ...(logistics.carrier ? { carrier: logistics.carrier } : {}),
+          ...(logistics.trackingNumber ? { trackingNumber: logistics.trackingNumber } : {}),
+        },
+        ozonAutoPush,
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error('Error creating manual admin order:', error);
+    return NextResponse.json(
+      { success: false, error: 'Impossible de créer la commande.' },
+      { status: 500 }
+    );
   }
 }
 

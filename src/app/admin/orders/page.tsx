@@ -56,12 +56,14 @@ import {
   DollarSign,
   HelpCircle,
   Share2,
-  Trash2
+  Trash2,
+  Plus
 } from 'lucide-react';
 import { buildOrderWaMessage, buildOrderWaUrl } from '@/lib/orderWhatsApp';
 import OrderTimelineStepper from '@/components/OrderTimelineStepper';
 import OrderTimelineFull from '@/components/OrderTimelineFull';
 import OrderDetailModal from '@/components/admin/OrderDetailModal';
+import CreateOrderModal from '@/components/admin/CreateOrderModal';
 import OrdersPickListModal from '@/components/admin/OrdersWorkstationModals';
 import OrdersCallDeskView from '@/components/admin/OrdersCallDeskView';
 
@@ -135,6 +137,71 @@ const STATUS_CLASSES: Record<string, { bg: string; text: string; border: string;
   },
 };
 
+const SOURCE_BADGE_MAP: Record<string, { label: string; cls: string }> = {
+  whatsapp: {
+    label: 'WhatsApp',
+    cls: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
+  },
+  instagram: {
+    label: 'Instagram',
+    cls: 'bg-pink-500/12 text-pink-700 dark:text-pink-300 border-pink-500/25',
+  },
+  tiktok: {
+    label: 'TikTok',
+    cls: 'bg-sky-500/12 text-[#0284c7] dark:text-[#38bdf8] border-sky-500/25',
+  },
+  phone: {
+    label: 'Tél.',
+    cls: 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/25',
+  },
+  boutique: {
+    label: 'Boutique',
+    cls: 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25',
+  },
+  other: {
+    label: 'Manuel',
+    cls: 'bg-slate-500/12 text-slate-700 dark:text-slate-300 border-slate-400/25',
+  },
+};
+
+function InstagramGlyph({ size = 10, className = '' }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
+      <circle cx="12" cy="12" r="4.2" />
+      <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function OrderSourceBadge({ source }: { source?: string | null }) {
+  const key = (source || 'website').toLowerCase();
+  if (key === 'website') return null;
+  const cfg = SOURCE_BADGE_MAP[key];
+  if (!cfg) return null;
+  return (
+    <span
+      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[9.5px] font-bold uppercase tracking-wider shrink-0 ${cfg.cls}`}
+    >
+      {key === 'instagram' && <InstagramGlyph size={9} />}
+      {key === 'whatsapp' && <MessageCircle size={9} />}
+      {key === 'phone' && <Phone size={9} />}
+      <span>{cfg.label}</span>
+    </span>
+  );
+}
+
 const normalizePhoneKey = (phone?: string | null) => (phone || '').replace(/\D/g, '').slice(-9);
 
 const formatRelativeAge = (dateStr: string, nowMs: number) => {
@@ -184,8 +251,10 @@ function OrdersPageContent() {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [workspaceMode, setWorkspaceMode] = useState<'REGISTRY' | 'CALL_DESK'>('REGISTRY');
   const [showPickListModal, setShowPickListModal] = useState<boolean>(false);
+  const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
   const [showCityInsights, setShowCityInsights] = useState<boolean>(false);
   const [riskFilter, setRiskFilter] = useState<'ALL' | 'OVERDUE' | 'REPEAT' | 'AT_RISK' | 'SECURED'>('ALL');
+  const [sourceFilter, setSourceFilter] = useState<string>('ALL');
 
   useEffect(() => {
     setMounted(true);
@@ -792,6 +861,11 @@ function OrdersPageContent() {
         return false;
       }
 
+      if (sourceFilter !== 'ALL') {
+        const orderSrc = (o.orderSource || 'website').toLowerCase();
+        if (orderSrc !== sourceFilter) return false;
+      }
+
       if (paymentFilter === 'UNPAID') {
         const paid = Number(o.paidAmount) || 0;
         if (paid > 0) return false;
@@ -858,7 +932,7 @@ function OrdersPageContent() {
       return [...list].sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9));
     }
     return list;
-  }, [orders, search, activeTab, cityFilter, paymentFilter, riskFilter, sortBy, phoneStatsMap, nowMs]);
+  }, [orders, search, activeTab, cityFilter, sourceFilter, paymentFilter, riskFilter, sortBy, phoneStatsMap, nowMs]);
 
   // Key Metrics & Rates
   const totalOrdersCount = orders.length;
@@ -1339,6 +1413,7 @@ function OrdersPageContent() {
   const hasActiveFilters =
     Boolean(search) ||
     cityFilter !== 'ALL' ||
+    sourceFilter !== 'ALL' ||
     paymentFilter !== 'ALL' ||
     riskFilter !== 'ALL' ||
     activeTab !== 'ALL' ||
@@ -1431,6 +1506,17 @@ function OrdersPageContent() {
               )}
             </button>
           </div>
+
+          {/* Primary Create Manual Order CTA (WhatsApp / Instagram / Phone / Boutique) */}
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            className="h-9 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-gradient-to-r from-[#0ea5e9] to-[#0284c7] hover:from-[#38bdf8] hover:to-[#0ea5e9] text-white text-xs font-bold shadow-md shadow-sky-500/20 transition-all cursor-pointer active:scale-[0.98]"
+            title="Ajouter une commande WhatsApp, Instagram, Téléphone ou Boutique"
+          >
+            <Plus size={14} strokeWidth={2.5} />
+            <span>Nouvelle commande</span>
+          </button>
 
           {/* Atelier Pick List & Carrier Manifest */}
           <button
@@ -2298,6 +2384,23 @@ function OrdersPageContent() {
 
               <div className="relative">
                 <select
+                  value={sourceFilter}
+                  onChange={(e) => setSourceFilter(e.target.value)}
+                  className="h-9 appearance-none text-xs bg-slate-50/90 dark:bg-[#070a11] border border-slate-200/85 dark:border-white/[0.08] rounded-xl pl-3 pr-8 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0ea5e9] cursor-pointer font-medium"
+                >
+                  <option value="ALL">Tous canaux</option>
+                  <option value="website">Site Web</option>
+                  <option value="whatsapp">WhatsApp</option>
+                  <option value="instagram">Instagram</option>
+                  <option value="tiktok">TikTok</option>
+                  <option value="phone">Téléphone</option>
+                  <option value="boutique">Boutique</option>
+                </select>
+                <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              </div>
+
+              <div className="relative">
+                <select
                   value={paymentFilter}
                   onChange={(e) => setPaymentFilter(e.target.value as any)}
                   className="h-9 appearance-none text-xs bg-slate-50/90 dark:bg-[#070a11] border border-slate-200/85 dark:border-white/[0.08] rounded-xl pl-3 pr-8 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0ea5e9] cursor-pointer font-medium"
@@ -2349,6 +2452,7 @@ function OrdersPageContent() {
                   onClick={() => {
                     setSearch('');
                     setCityFilter('ALL');
+                    setSourceFilter('ALL');
                     setPaymentFilter('ALL');
                     setRiskFilter('ALL');
                     setActiveTab('ALL');
@@ -2445,6 +2549,7 @@ function OrdersPageContent() {
                         <span className="tabular-nums text-xs font-extrabold text-slate-900 dark:text-white truncate">
                           #{order.orderNumber}
                         </span>
+                        <OrderSourceBadge source={order.orderSource} />
                         <span className="text-[10px] tabular-nums text-slate-400 shrink-0">
                           {formattedDate}
                         </span>
@@ -2654,6 +2759,7 @@ function OrdersPageContent() {
                         <td className="py-3.5 px-3 whitespace-nowrap">
                           <div className="text-[13px] font-semibold tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5 tabular-nums">
                             <span>#{order.orderNumber}</span>
+                            <OrderSourceBadge source={order.orderSource} />
                             <button
                               type="button"
                               onClick={(e) => handleCopyRef(order.orderNumber, e)}
@@ -3184,6 +3290,23 @@ function OrdersPageContent() {
               paymentSavedMessage={paymentSavedMessage}
             />
           )}
+        </AnimatePresence>,
+        document.body
+      )}
+
+      {/* ── MODAL 0: CREATE MANUAL ORDER (WHATSAPP / INSTAGRAM) ───── */}
+      {mounted && showCreateModal && createPortal(
+        <AnimatePresence>
+          <CreateOrderModal
+            onClose={() => setShowCreateModal(false)}
+            onCreated={async ({ order: newOrder, message }) => {
+              setShowCreateModal(false);
+              setOrders((prev) => [newOrder, ...prev.filter((o) => o.id !== newOrder.id)]);
+              setDeleteSuccessMessage(message);
+              setTimeout(() => setDeleteSuccessMessage(null), 6000);
+              await fetchOrders();
+            }}
+          />
         </AnimatePresence>,
         document.body
       )}
