@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getOzonConfig } from '@/lib/ozonExpress';
+import { extractOzonLivreur, getOzonConfig } from '@/lib/ozonExpress';
 import { applyOzonStatusUpdate } from '@/lib/ozonStatusSync';
 
 export const dynamic = 'force-dynamic';
@@ -75,12 +75,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, ignored: true });
     }
 
+    const livreur = extractOzonLivreur(payload, `${situationText} ${comment}`, order.customerPhone);
+
     const result = await applyOzonStatusUpdate({
       order,
       trackingNumber,
       rawStatusText: situationText || orderStatusCode,
       rawStatusCode: orderStatusCode,
       comment,
+      livreurName: livreur.name,
+      livreurPhone: livreur.phone,
       source: 'webhook',
       logNoteEvenIfUnchanged: true,
     });

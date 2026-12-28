@@ -96,6 +96,10 @@ export interface OrderDetailRecord {
   status: string;
   carrier?: string | null;
   trackingNumber?: string | null;
+  ozonStatus?: string | null;
+  ozonStage?: string | null;
+  livreurName?: string | null;
+  livreurPhone?: string | null;
   createdAt: string;
   timeline?: OrderTimelineEntry[];
   customerOrdersCount?: number;
@@ -288,12 +292,27 @@ export default function OrderDetailModal({
   } | null>(null);
   const [ozonTrackingDetails, setOzonTrackingDetails] = useState<{
     statusText: string | null;
+    ozonStage?: string | null;
+    ozonShortLabel?: string | null;
+    ozonTone?: string | null;
     comment: string | null;
     latestComment: string | null;
+    livreurName: string | null;
+    livreurPhone: string | null;
     updatedAt: string | null;
     mappedStatus: string | null;
-    history: Array<{ status: string; comment?: string; date?: string }>;
+    history: Array<{
+      status: string;
+      comment?: string;
+      date?: string;
+      livreurName?: string;
+      livreurPhone?: string;
+    }>;
   } | null>(null);
+  const [showLivreurEditor, setShowLivreurEditor] = useState(false);
+  const [livreurNameInput, setLivreurNameInput] = useState(order.livreurName || '');
+  const [livreurPhoneInput, setLivreurPhoneInput] = useState(order.livreurPhone || '');
+  const [isSavingLivreur, setIsSavingLivreur] = useState(false);
   const [ozonCities, setOzonCities] = useState<
     Array<{ id: string; name: string; deliveredPrice: number; refusedPrice: number; delay: string }>
   >([]);
@@ -324,9 +343,12 @@ export default function OrderDetailModal({
     setShowAdvanceEditor(false);
     setOzonFeedback(null);
     setOzonTrackingDetails(null);
+    setShowLivreurEditor(false);
+    setLivreurNameInput(order.livreurName || '');
+    setLivreurPhoneInput(order.livreurPhone || '');
     setOzonCityId('');
     setOzonBlRefOverride(null);
-  }, [order.id, order.customerName, order.shippingCity]);
+  }, [order.id, order.customerName, order.shippingCity, order.livreurName, order.livreurPhone]);
 
   // Silently fetch live Ozon Express comments & tracking history when opening a tracked Ozon order
   useEffect(() => {
@@ -343,14 +365,21 @@ export default function OrderDetailModal({
         if (cancelled || !data?.success || !data.found) return;
         setOzonTrackingDetails({
           statusText: data.latestStatus || data.parsed?.statusText || null,
+          ozonStage: data.ozonStage || null,
+          ozonShortLabel: data.ozonShortLabel || null,
+          ozonTone: data.ozonTone || null,
           comment: data.parsed?.comment || null,
           latestComment: data.latestComment || data.parsed?.latestComment || data.parsed?.comment || null,
+          livreurName: data.livreurName || data.parsed?.livreurName || null,
+          livreurPhone: data.livreurPhone || data.parsed?.livreurPhone || null,
           updatedAt: data.updatedAt || data.parsed?.updatedAt || null,
           mappedStatus: data.mappedStatus || null,
           history: Array.isArray(data.history || data.parsed?.history)
             ? data.history || data.parsed?.history
             : [],
         });
+        if (data.livreurName) setLivreurNameInput(data.livreurName);
+        if (data.livreurPhone) setLivreurPhoneInput(data.livreurPhone);
       })
       .catch(() => {});
     return () => {
@@ -709,14 +738,21 @@ export default function OrderDetailModal({
             data.latestComment || data.parsed?.latestComment || data.parsed?.comment || null;
           setOzonTrackingDetails({
             statusText: data.latestStatus || data.parsed?.statusText || null,
+            ozonStage: data.ozonStage || null,
+            ozonShortLabel: data.ozonShortLabel || null,
+            ozonTone: data.ozonTone || null,
             comment: data.parsed?.comment || null,
             latestComment,
+            livreurName: data.livreurName || data.parsed?.livreurName || null,
+            livreurPhone: data.livreurPhone || data.parsed?.livreurPhone || null,
             updatedAt: data.updatedAt || data.parsed?.updatedAt || null,
             mappedStatus: data.mappedStatus || null,
             history: Array.isArray(data.history || data.parsed?.history)
               ? data.history || data.parsed?.history
               : [],
           });
+          if (data.livreurName) setLivreurNameInput(data.livreurName);
+          if (data.livreurPhone) setLivreurPhoneInput(data.livreurPhone);
           const commentSuffix = latestComment ? ` — « ${latestComment} »` : '';
           const syncSuffix = data.syncedToStatus
             ? ` · Statut mis à jour → ${data.syncedToStatus}`
@@ -742,6 +778,71 @@ export default function OrderDetailModal({
       });
     } finally {
       setOzonBusy(null);
+    }
+  };
+
+  const activeLivreurName =
+    ozonTrackingDetails?.livreurName || order.livreurName || null;
+  const activeLivreurPhone =
+    ozonTrackingDetails?.livreurPhone || order.livreurPhone || null;
+  const activeOzonStatusLabel =
+    ozonTrackingDetails?.statusText || order.ozonStatus || null;
+
+  const handleSaveLivreurInfo = async () => {
+    if (!livreurPhoneInput.trim() && !livreurNameInput.trim()) return;
+    setIsSavingLivreur(true);
+    try {
+      const res = await fetch(`/api/admin/orders/${order.id}/ozon-tracking`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          livreurName: livreurNameInput.trim(),
+          livreurPhone: livreurPhoneInput.trim(),
+          trackingNumber: trackingInput.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setOzonTrackingDetails((prev) => ({
+          statusText: prev?.statusText || order.ozonStatus || null,
+          ozonStage: prev?.ozonStage || order.ozonStage || null,
+          ozonShortLabel: prev?.ozonShortLabel || null,
+          ozonTone: prev?.ozonTone || null,
+          comment: prev?.comment || null,
+          latestComment: prev?.latestComment || null,
+          livreurName: data.livreurName,
+          livreurPhone: data.livreurPhone,
+          updatedAt: prev?.updatedAt || null,
+          mappedStatus: prev?.mappedStatus || null,
+          history: prev?.history || [],
+        }));
+        const nextOrder = {
+          ...order,
+          livreurName: data.livreurName,
+          livreurPhone: data.livreurPhone,
+        };
+        onSelectOrder(nextOrder);
+        if (onOrderItemsUpdated) {
+          onOrderItemsUpdated(nextOrder, 'Coordonnées du livreur enregistrées.');
+        }
+        setShowLivreurEditor(false);
+        setOzonFeedback({
+          tone: 'success',
+          message: `Livreur enregistré : ${[data.livreurName, data.livreurPhone].filter(Boolean).join(' · ')}`,
+        });
+      } else {
+        setOzonFeedback({
+          tone: 'error',
+          message: data.error || 'Impossible d’enregistrer le livreur.',
+        });
+      }
+    } catch {
+      setOzonFeedback({
+        tone: 'error',
+        message: 'Erreur réseau lors de la sauvegarde du livreur.',
+      });
+    } finally {
+      setIsSavingLivreur(false);
     }
   };
 
@@ -1870,6 +1971,122 @@ export default function OrderDetailModal({
                           }`}
                         >
                           {ozonFeedback.message}
+                        </div>
+                      )}
+
+                      {/* Live Ozon Express Status Pill + Assigned Livreur Phone Card */}
+                      {trackingInput.trim() && (
+                        <div className={`p-2.5 rounded-xl space-y-2 ${ui.well}`}>
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className={`text-[9.5px] font-bold uppercase tracking-wider ${ui.faint}`}>
+                              Statut Ozon &amp; Livreur
+                            </span>
+                            {activeOzonStatusLabel && (
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                  /livr|encaisse/i.test(activeOzonStatusLabel)
+                                    ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                                    : /retour|refus|annul|hors zone/i.test(activeOzonStatusLabel)
+                                    ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                                    : /pas de r|injoignable|report|boite/i.test(activeOzonStatusLabel)
+                                    ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                                    : /distribution/i.test(activeOzonStatusLabel)
+                                    ? 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/30'
+                                    : 'bg-sky-500/12 text-[#0284c7] dark:text-[#38bdf8] border-sky-500/30'
+                                }`}
+                              >
+                                {activeOzonStatusLabel}
+                              </span>
+                            )}
+                          </div>
+
+                          {activeLivreurPhone || activeLivreurName ? (
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-bold truncate">
+                                  {activeLivreurName || 'Livreur Ozon Express'}
+                                </div>
+                                {activeLivreurPhone && (
+                                  <a
+                                    href={`tel:${activeLivreurPhone}`}
+                                    className="text-[11.5px] font-mono font-bold text-sky-600 dark:text-[#38bdf8] hover:underline"
+                                  >
+                                    {activeLivreurPhone}
+                                  </a>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                {activeLivreurPhone && (
+                                  <>
+                                    <a
+                                      href={`tel:${activeLivreurPhone}`}
+                                      className="px-2 py-1 rounded-lg bg-sky-500/12 text-[#0284c7] dark:text-[#38bdf8] border border-sky-500/25 text-[10px] font-bold inline-flex items-center gap-1"
+                                    >
+                                      <Phone size={10} />
+                                      <span>Appeler</span>
+                                    </a>
+                                    <a
+                                      href={`https://wa.me/${normalizePhoneForWa(activeLivreurPhone)}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="px-2 py-1 rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-[10px] font-bold inline-flex items-center gap-1"
+                                    >
+                                      <MessageCircle size={10} />
+                                      <span>WA</span>
+                                    </a>
+                                  </>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => setShowLivreurEditor((v) => !v)}
+                                  className={`p-1 rounded-lg cursor-pointer ${ui.ghostBtn}`}
+                                  title="Modifier livreur"
+                                >
+                                  <Edit3 size={10} />
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`text-[10.5px] ${ui.muted}`}>
+                                N° du livreur non transmis par Ozon pour ce colis.
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setShowLivreurEditor((v) => !v)}
+                                className="text-[10px] font-bold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer shrink-0"
+                              >
+                                {showLivreurEditor ? 'Fermer' : '+ Ajouter'}
+                              </button>
+                            </div>
+                          )}
+
+                          {showLivreurEditor && (
+                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-1.5 pt-1">
+                              <input
+                                type="text"
+                                value={livreurNameInput}
+                                onChange={(e) => setLivreurNameInput(e.target.value)}
+                                placeholder="Nom livreur"
+                                className={`sm:col-span-5 px-2 py-1.5 rounded-lg text-[11px] ${ui.input}`}
+                              />
+                              <input
+                                type="tel"
+                                value={livreurPhoneInput}
+                                onChange={(e) => setLivreurPhoneInput(e.target.value)}
+                                placeholder="06XXXXXXXX"
+                                className={`sm:col-span-5 px-2 py-1.5 rounded-lg text-[11px] font-mono ${ui.input}`}
+                              />
+                              <button
+                                type="button"
+                                onClick={handleSaveLivreurInfo}
+                                disabled={isSavingLivreur}
+                                className={`sm:col-span-2 px-2 py-1.5 rounded-lg text-[10.5px] font-bold cursor-pointer disabled:opacity-50 ${ui.primaryBtn}`}
+                              >
+                                {isSavingLivreur ? '...' : 'OK'}
+                              </button>
+                            </div>
+                          )}
                         </div>
                       )}
 

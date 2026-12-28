@@ -704,6 +704,41 @@ export default function SuiviClient({
                       </div>
                     </div>
 
+                    {/* Assigned Livreur Contact Card (Only when Ozon/Admin provided real info) */}
+                    {(verifiedOrder.ozonTracking.livreurPhone ||
+                      verifiedOrder.ozonTracking.livreurName) && (
+                      <div className="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-xl bg-white border border-sky-200 text-[#0284c7] flex items-center justify-center shrink-0">
+                            <Phone size={15} />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-bold uppercase tracking-wider text-[#0284c7]">
+                              Livreur assigné · Ozon Express
+                            </span>
+                            <div className="text-[13px] font-bold text-[#1A1A1A] truncate">
+                              {verifiedOrder.ozonTracking.livreurName || 'Coursier Ozon Express'}
+                              {verifiedOrder.ozonTracking.livreurPhone && (
+                                <span className="ml-2 font-mono text-[#0284c7]">
+                                  {verifiedOrder.ozonTracking.livreurPhone}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {verifiedOrder.ozonTracking.livreurPhone && (
+                          <a
+                            href={`tel:${verifiedOrder.ozonTracking.livreurPhone}`}
+                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0ea5e9] hover:bg-[#0284c7] text-white text-[12px] font-bold shadow-xs transition shrink-0"
+                          >
+                            <Phone size={13} />
+                            <span>Appeler le livreur</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
+
                     {Array.isArray(verifiedOrder.ozonTracking.history) &&
                     verifiedOrder.ozonTracking.history.length > 0 ? (
                       <div className="relative pl-5 space-y-3 before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-0.5 before:bg-sky-100">

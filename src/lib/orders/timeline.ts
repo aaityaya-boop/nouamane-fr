@@ -58,6 +58,7 @@ export async function recordStatusTransition({
   carrier,
   trackingNumber,
   customNote,
+  metadata,
 }: {
   orderId: string;
   oldStatus?: string;
@@ -66,6 +67,7 @@ export async function recordStatusTransition({
   carrier?: string;
   trackingNumber?: string;
   customNote?: string;
+  metadata?: Record<string, any> | null;
 }) {
   const actorName = actor?.name || 'Administrateur NAY';
   const actorRole = actor ? (actor.jobTitle || (actor.role === 'OWNER' ? 'Propriétaire NAY' : actor.role)) : 'Administration';
@@ -137,6 +139,7 @@ export async function recordStatusTransition({
     actorAvatar,
     carrier,
     trackingNumber,
+    metadata,
   });
 }
 

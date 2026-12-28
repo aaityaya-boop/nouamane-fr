@@ -6,6 +6,7 @@ import { recordStatusTransition, generateFallbackTimeline } from '@/lib/orders/t
 import { createAdminNotification } from '@/lib/notificationService';
 import { validateAndNormalizePhone } from '@/lib/phone';
 import {
+  classifyOzonStatus,
   createOzonDeliveryNoteForParcels,
   createOzonParcel,
   getOzonConfig,
@@ -47,6 +48,42 @@ const extractOrderSource = (
     }
   }
   return 'website';
+};
+
+const extractOzonSnapshot = (
+  timeline: Array<{ metadata?: string | null; carrier?: string | null; trackingNumber?: string | null }> | undefined
+) => {
+  let ozonStatus: string | null = null;
+  let ozonStage: string | null = null;
+  let livreurName: string | null = null;
+  let livreurPhone: string | null = null;
+  if (!Array.isArray(timeline) || timeline.length === 0) {
+    return { ozonStatus, ozonStage, livreurName, livreurPhone };
+  }
+  for (let i = timeline.length - 1; i >= 0; i--) {
+    const ev = timeline[i];
+    if (!ev?.metadata) continue;
+    try {
+      const meta = typeof ev.metadata === 'string' ? JSON.parse(ev.metadata) : ev.metadata;
+      if (!ozonStatus && typeof meta?.rawStatus === 'string' && meta.rawStatus.trim()) {
+        ozonStatus = meta.rawStatus.trim();
+        ozonStage =
+          typeof meta?.ozonStage === 'string' && meta.ozonStage.trim()
+            ? meta.ozonStage.trim()
+            : classifyOzonStatus(ozonStatus).stage;
+      }
+      if (!livreurName && typeof meta?.livreurName === 'string' && meta.livreurName.trim()) {
+        livreurName = meta.livreurName.trim();
+      }
+      if (!livreurPhone && typeof meta?.livreurPhone === 'string' && meta.livreurPhone.trim()) {
+        livreurPhone = meta.livreurPhone.trim();
+      }
+      if (ozonStatus && livreurName && livreurPhone) break;
+    } catch {
+      // Ignore malformed metadata
+    }
+  }
+  return { ozonStatus, ozonStage, livreurName, livreurPhone };
 };
 
 const extractLatestLogistics = (timeline: Array<{ carrier?: string | null; trackingNumber?: string | null }> | undefined) => {
@@ -178,6 +215,7 @@ export async function GET(request: Request) {
 
       const logistics = extractLatestLogistics(timeline);
       const orderSource = extractOrderSource(timeline);
+      const ozonSnap = extractOzonSnapshot(timeline);
 
       return {
         ...order,
@@ -185,6 +223,10 @@ export async function GET(request: Request) {
         enrichedItems,
         customerOrdersCount,
         orderSource,
+        ...(ozonSnap.ozonStatus ? { ozonStatus: ozonSnap.ozonStatus } : {}),
+        ...(ozonSnap.ozonStage ? { ozonStage: ozonSnap.ozonStage } : {}),
+        ...(ozonSnap.livreurName ? { livreurName: ozonSnap.livreurName } : {}),
+        ...(ozonSnap.livreurPhone ? { livreurPhone: ozonSnap.livreurPhone } : {}),
         ...(logistics.carrier ? { carrier: logistics.carrier } : {}),
         ...(logistics.trackingNumber ? { trackingNumber: logistics.trackingNumber } : {}),
       };

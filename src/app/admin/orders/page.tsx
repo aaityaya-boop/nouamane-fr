@@ -137,6 +137,41 @@ const STATUS_CLASSES: Record<string, { bg: string; text: string; border: string;
   },
 };
 
+const OZON_FILTER_OPTIONS: Array<{ id: string; label: string }> = [
+  { id: 'new_parcel', label: 'Ozon : Nouveau Colis' },
+  { id: 'picked_up', label: 'Ozon : Ramassé' },
+  { id: 'in_transit', label: 'Ozon : Expédié / Transit' },
+  { id: 'at_hub', label: 'Ozon : Reçu agence' },
+  { id: 'out_for_delivery', label: 'Ozon : Mise en distribution' },
+  { id: 'no_answer', label: 'Ozon : Pas de réponse / Injoignable' },
+  { id: 'postponed', label: 'Ozon : Reporté' },
+  { id: 'delivered', label: 'Ozon : Livré' },
+  { id: 'refused', label: 'Ozon : Refusé' },
+  { id: 'returned', label: 'Ozon : En retour / Retourné' },
+  { id: 'cancelled', label: 'Ozon : Annulé' },
+  { id: 'issue', label: 'Ozon : Incident / Hors zone' },
+];
+
+function getOzonStatusPillCls(statusText?: string | null): string {
+  const s = (statusText || '').toLowerCase();
+  if (/livr|encaiss/.test(s)) {
+    return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25';
+  }
+  if (/retour|refus|annul|hors zone/.test(s)) {
+    return 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25';
+  }
+  if (/pas de r|injoignable|report|boite|programm/.test(s)) {
+    return 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25';
+  }
+  if (/distribution/.test(s)) {
+    return 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/25';
+  }
+  if (/ramass|picked/.test(s)) {
+    return 'bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border-sky-500/25';
+  }
+  return 'bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-400/25';
+}
+
 const SOURCE_BADGE_MAP: Record<string, { label: string; cls: string }> = {
   whatsapp: {
     label: 'WhatsApp',
@@ -255,6 +290,7 @@ function OrdersPageContent() {
   const [showCityInsights, setShowCityInsights] = useState<boolean>(false);
   const [riskFilter, setRiskFilter] = useState<'ALL' | 'OVERDUE' | 'REPEAT' | 'AT_RISK' | 'SECURED'>('ALL');
   const [sourceFilter, setSourceFilter] = useState<string>('ALL');
+  const [ozonStageFilter, setOzonStageFilter] = useState<string>('ALL');
 
   useEffect(() => {
     setMounted(true);
@@ -866,6 +902,10 @@ function OrdersPageContent() {
         if (orderSrc !== sourceFilter) return false;
       }
 
+      if (ozonStageFilter !== 'ALL') {
+        if ((o.ozonStage || '').toLowerCase() !== ozonStageFilter) return false;
+      }
+
       if (paymentFilter === 'UNPAID') {
         const paid = Number(o.paidAmount) || 0;
         if (paid > 0) return false;
@@ -932,7 +972,7 @@ function OrdersPageContent() {
       return [...list].sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9));
     }
     return list;
-  }, [orders, search, activeTab, cityFilter, sourceFilter, paymentFilter, riskFilter, sortBy, phoneStatsMap, nowMs]);
+  }, [orders, search, activeTab, cityFilter, sourceFilter, ozonStageFilter, paymentFilter, riskFilter, sortBy, phoneStatsMap, nowMs]);
 
   // Key Metrics & Rates
   const totalOrdersCount = orders.length;
@@ -1414,6 +1454,7 @@ function OrdersPageContent() {
     Boolean(search) ||
     cityFilter !== 'ALL' ||
     sourceFilter !== 'ALL' ||
+    ozonStageFilter !== 'ALL' ||
     paymentFilter !== 'ALL' ||
     riskFilter !== 'ALL' ||
     activeTab !== 'ALL' ||
@@ -2401,6 +2442,22 @@ function OrdersPageContent() {
 
               <div className="relative">
                 <select
+                  value={ozonStageFilter}
+                  onChange={(e) => setOzonStageFilter(e.target.value)}
+                  className="h-9 appearance-none text-xs bg-slate-50/90 dark:bg-[#070a11] border border-slate-200/85 dark:border-white/[0.08] rounded-xl pl-3 pr-8 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0ea5e9] cursor-pointer font-medium"
+                >
+                  <option value="ALL">Tous statuts Ozon</option>
+                  {OZON_FILTER_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              </div>
+
+              <div className="relative">
+                <select
                   value={paymentFilter}
                   onChange={(e) => setPaymentFilter(e.target.value as any)}
                   className="h-9 appearance-none text-xs bg-slate-50/90 dark:bg-[#070a11] border border-slate-200/85 dark:border-white/[0.08] rounded-xl pl-3 pr-8 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0ea5e9] cursor-pointer font-medium"
@@ -2453,6 +2510,7 @@ function OrdersPageContent() {
                     setSearch('');
                     setCityFilter('ALL');
                     setSourceFilter('ALL');
+                    setOzonStageFilter('ALL');
                     setPaymentFilter('ALL');
                     setRiskFilter('ALL');
                     setActiveTab('ALL');
@@ -2610,6 +2668,31 @@ function OrdersPageContent() {
                       </span>
                       {itemsSummary}
                     </div>
+
+                    {(order.ozonStatus || order.livreurPhone) && (
+                      <div
+                        className="flex items-center justify-between gap-2 flex-wrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {order.ozonStatus && (
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-bold ${getOzonStatusPillCls(order.ozonStatus)}`}
+                          >
+                            <Truck size={10} />
+                            <span>{order.ozonStatus}</span>
+                          </span>
+                        )}
+                        {order.livreurPhone && (
+                          <a
+                            href={`tel:${order.livreurPhone}`}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8] border border-sky-500/20 text-[10px] font-mono font-bold"
+                          >
+                            <Phone size={9} />
+                            <span>Livreur : {order.livreurPhone}</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-4 gap-2 pt-0.5" onClick={(e) => e.stopPropagation()}>
                       {order.customerPhone ? (
@@ -2899,6 +2982,30 @@ function OrdersPageContent() {
                               <ChevronDown size={11} className="text-slate-400" />
                             </button>
                           </div>
+                          {(order.ozonStatus || order.livreurPhone) && (
+                            <div className="mt-1 flex flex-col gap-0.5">
+                              {order.ozonStatus && (
+                                <span
+                                  className={`inline-flex w-fit items-center gap-1 px-1.5 py-0.5 rounded-md border text-[9.5px] font-bold max-w-[160px] truncate ${getOzonStatusPillCls(order.ozonStatus)}`}
+                                  title={`Statut Ozon Express : ${order.ozonStatus}`}
+                                >
+                                  <Truck size={9} className="shrink-0" />
+                                  <span className="truncate">{order.ozonStatus}</span>
+                                </span>
+                              )}
+                              {order.livreurPhone && (
+                                <a
+                                  href={`tel:${order.livreurPhone}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="inline-flex w-fit items-center gap-1 text-[10px] font-mono font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline"
+                                  title={order.livreurName ? `Livreur : ${order.livreurName}` : 'Appeler le livreur Ozon'}
+                                >
+                                  <Phone size={9} />
+                                  <span>{order.livreurPhone}</span>
+                                </a>
+                              )}
+                            </div>
+                          )}
                         </td>
 
                         {/* Actions (Calm, Hover-Polished Cluster) */}

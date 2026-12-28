@@ -757,8 +757,220 @@ export interface ParsedOzonTracking {
   comment: string | null;
   latestComment: string | null;
   updatedAt: string | null;
-  history: Array<{ status: string; comment?: string; date?: string }>;
+  livreurName: string | null;
+  livreurPhone: string | null;
+  history: Array<{
+    status: string;
+    comment?: string;
+    date?: string;
+    livreurName?: string;
+    livreurPhone?: string;
+  }>;
   errorMessage?: string;
+}
+
+export type OzonStatusStage =
+  | 'new_parcel'
+  | 'picked_up'
+  | 'in_transit'
+  | 'at_hub'
+  | 'out_for_delivery'
+  | 'no_answer'
+  | 'postponed'
+  | 'delivered'
+  | 'refused'
+  | 'returned'
+  | 'cancelled'
+  | 'issue'
+  | 'other';
+
+export interface OzonStatusMeta {
+  stage: OzonStatusStage;
+  label: string;
+  shortLabel: string;
+  tone: 'slate' | 'sky' | 'indigo' | 'purple' | 'amber' | 'emerald' | 'rose';
+}
+
+export const OZON_STATUS_FILTERS: Array<{ id: OzonStatusStage; label: string }> = [
+  { id: 'new_parcel', label: 'Nouveau Colis' },
+  { id: 'picked_up', label: 'Ramassé' },
+  { id: 'in_transit', label: 'Expédié / Transit' },
+  { id: 'at_hub', label: 'Reçu agence' },
+  { id: 'out_for_delivery', label: 'Mise en distribution' },
+  { id: 'no_answer', label: 'Pas de réponse / Injoignable' },
+  { id: 'postponed', label: 'Reporté' },
+  { id: 'delivered', label: 'Livré' },
+  { id: 'refused', label: 'Refusé' },
+  { id: 'returned', label: 'En retour / Retourné' },
+  { id: 'cancelled', label: 'Annulé' },
+  { id: 'issue', label: 'Incident / Hors zone' },
+];
+
+export function classifyOzonStatus(rawStatus?: string | null): OzonStatusMeta {
+  const original = (rawStatus || '').trim();
+  const s = original
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  if (!s) {
+    return { stage: 'other', label: 'En attente Ozon', shortLabel: 'Ozon', tone: 'slate' };
+  }
+  if (/nouveau\s*colis|attente\s*de?\s*ramass|pret\s*pour\s*ramass|en\s*attente\s*pickup|created/.test(s)) {
+    return { stage: 'new_parcel', label: original, shortLabel: 'Nouveau', tone: 'slate' };
+  }
+  if (/ramass|picked\s*up|collected|enleve/.test(s)) {
+    return { stage: 'picked_up', label: original, shortLabel: 'Ramassé', tone: 'sky' };
+  }
+  if (/mise\s*en\s*distribution|en\s*cours\s*de\s*livraison|out\s*for\s*delivery|chez\s*le\s*livreur|sorti\s*livraison/.test(s)) {
+    return { stage: 'out_for_delivery', label: original, shortLabel: 'Distribution', tone: 'indigo' };
+  }
+  if (/recu|arriv|agence|hub|tri|depot|centre/.test(s)) {
+    return { stage: 'at_hub', label: original, shortLabel: 'Agence', tone: 'purple' };
+  }
+  if (/expedi|transit|en\s*route|in\s*transit|en\s*cours\s*d'envoi|sent|envoye/.test(s)) {
+    return { stage: 'in_transit', label: original, shortLabel: 'Transit', tone: 'purple' };
+  }
+  if (/pas\s*de\s*reponse|injoignable|boite\s*vocale|ferme|ne\s*repond|no\s*answer|unreachable|occup/.test(s)) {
+    return { stage: 'no_answer', label: original, shortLabel: 'Injoignable', tone: 'amber' };
+  }
+  if (/report|programm|plus\s*tard|demain|postponed|reschedul/.test(s)) {
+    return { stage: 'postponed', label: original, shortLabel: 'Reporté', tone: 'amber' };
+  }
+  if (/\blivre\b|\blivree\b|\blivraison\s*effectuee\b|\bdelivered\b|\bencaisse\b|\bpaye\b/.test(s)) {
+    return { stage: 'delivered', label: original, shortLabel: 'Livré', tone: 'emerald' };
+  }
+  if (/\brefuse\b|\brefusee\b|\brefused\b/.test(s)) {
+    return { stage: 'refused', label: original, shortLabel: 'Refusé', tone: 'rose' };
+  }
+  if (/\bretour\b|\bretourne\b|\bretournee\b|\ben\s*retour\b|\breturned\b/.test(s)) {
+    return { stage: 'returned', label: original, shortLabel: 'Retour', tone: 'rose' };
+  }
+  if (/\bannul|\bcancel/.test(s)) {
+    return { stage: 'cancelled', label: original, shortLabel: 'Annulé', tone: 'rose' };
+  }
+  if (/hors\s*zone|adresse\s*(incorrecte|erronee|introuvable)|interdit|endommage|perdu/.test(s)) {
+    return { stage: 'issue', label: original, shortLabel: 'Incident', tone: 'rose' };
+  }
+  return { stage: 'other', label: original, shortLabel: original.slice(0, 14), tone: 'sky' };
+}
+
+function normalizeMoroccanPhoneCandidate(raw?: unknown): string | null {
+  if (!raw) return null;
+  const digits = String(raw).replace(/[^\d+]/g, '');
+  if (!digits) return null;
+  let cleaned = digits.replace(/^\+/, '');
+  if (cleaned.startsWith('00212')) cleaned = `0${cleaned.slice(5)}`;
+  else if (cleaned.startsWith('212') && cleaned.length >= 11) cleaned = `0${cleaned.slice(3)}`;
+  if (/^0[567]\d{8}$/.test(cleaned)) {
+    return cleaned;
+  }
+  return null;
+}
+
+export function extractOzonLivreur(
+  obj: any,
+  fallbackText?: string | null,
+  excludePhone?: string | null
+): { name: string | null; phone: string | null } {
+  const excludeNorm = normalizeMoroccanPhoneCandidate(excludePhone);
+  let name: string | null = null;
+  let phone: string | null = null;
+
+  if (obj && typeof obj === 'object') {
+    const nestedLivreur =
+      (obj.LIVREUR && typeof obj.LIVREUR === 'object' ? obj.LIVREUR : null) ||
+      (obj.livreur && typeof obj.livreur === 'object' ? obj.livreur : null) ||
+      (obj.DRIVER && typeof obj.DRIVER === 'object' ? obj.DRIVER : null) ||
+      (obj.driver && typeof obj.driver === 'object' ? obj.driver : null) ||
+      (obj['DELIVERY-MAN'] && typeof obj['DELIVERY-MAN'] === 'object' ? obj['DELIVERY-MAN'] : null) ||
+      (obj.DELIVERY_MAN && typeof obj.DELIVERY_MAN === 'object' ? obj.DELIVERY_MAN : null) ||
+      null;
+
+    const nameCandidates = [
+      obj.LIVREUR_NAME,
+      obj['LIVREUR-NAME'],
+      obj.NOM_LIVREUR,
+      obj.DRIVER_NAME,
+      obj['DRIVER-NAME'],
+      obj.DELIVERY_MAN_NAME,
+      obj['DELIVERY-MAN-NAME'],
+      obj.COURIER_NAME,
+      obj.DISTRIBUTEUR,
+      obj.AGENT,
+      obj.livreurName,
+      obj.driverName,
+      typeof obj.LIVREUR === 'string' ? obj.LIVREUR : null,
+      typeof obj.livreur === 'string' ? obj.livreur : null,
+      typeof obj.DRIVER === 'string' ? obj.DRIVER : null,
+      typeof obj.driver === 'string' ? obj.driver : null,
+      nestedLivreur?.NAME,
+      nestedLivreur?.name,
+      nestedLivreur?.FULLNAME,
+    ];
+    for (const c of nameCandidates) {
+      const s = typeof c === 'string' ? c.trim() : '';
+      if (s && s.length >= 2 && !/^0[567]\d{8}$/.test(s.replace(/\s+/g, ''))) {
+        name = s;
+        break;
+      }
+    }
+
+    const phoneCandidates = [
+      obj.LIVREUR_PHONE,
+      obj['LIVREUR-PHONE'],
+      obj.LIVREUR_TEL,
+      obj['LIVREUR-TEL'],
+      obj.TEL_LIVREUR,
+      obj.PHONE_LIVREUR,
+      obj.TELEPHONE_LIVREUR,
+      obj.DRIVER_PHONE,
+      obj['DRIVER-PHONE'],
+      obj.DRIVER_TEL,
+      obj.DELIVERY_MAN_PHONE,
+      obj['DELIVERY-MAN-PHONE'],
+      obj.DELIVERY_PHONE,
+      obj.COURIER_PHONE,
+      obj.livreurPhone,
+      obj.driverPhone,
+      obj.deliveryPhone,
+      nestedLivreur?.PHONE,
+      nestedLivreur?.TEL,
+      nestedLivreur?.phone,
+      nestedLivreur?.tel,
+    ];
+    for (const c of phoneCandidates) {
+      const p = normalizeMoroccanPhoneCandidate(c);
+      if (p && p !== excludeNorm) {
+        phone = p;
+        break;
+      }
+    }
+  }
+
+  // Fallback: extract real Moroccan phone from courier comment/note text if present
+  if (!phone && fallbackText) {
+    const matches = String(fallbackText).match(/(?:\+?212|00212|0)[\s.\-]?[567](?:[\s.\-]?\d){8}/g) || [];
+    for (const m of matches) {
+      const p = normalizeMoroccanPhoneCandidate(m);
+      if (p && p !== excludeNorm) {
+        phone = p;
+        break;
+      }
+    }
+  }
+
+  if (!name && fallbackText) {
+    const nameMatch = String(fallbackText).match(
+      /(?:livreur|driver|coursier|distrib(?:uteur)?)\s*[:\-–]\s*([A-Za-zÀ-ÿ\u0600-\u06FF\s]{2,32})/i
+    );
+    if (nameMatch?.[1]) {
+      const cleaned = nameMatch[1].replace(/\b(tel|tél|phone|num|n°|0[567]\d*).*$/i, '').trim();
+      if (cleaned.length >= 2) name = cleaned;
+    }
+  }
+
+  return { name, phone };
 }
 
 function extractOzonComment(obj: any, statusText?: string | null): string | null {
@@ -809,7 +1021,14 @@ export async function getOzonTracking(trackingNumber: string) {
   const tr = root?.TRACKING;
   const isError = String(tr?.RESULT || '').toUpperCase() === 'ERROR';
   const rawHistory = tr?.HISTORY;
-  const historyList: Array<{ status: string; comment?: string; date?: string; _ts?: number }> = [];
+  const historyList: Array<{
+    status: string;
+    comment?: string;
+    date?: string;
+    livreurName?: string;
+    livreurPhone?: string;
+    _ts?: number;
+  }> = [];
 
   if (rawHistory && typeof rawHistory === 'object') {
     const entries = Array.isArray(rawHistory) ? rawHistory : Object.values(rawHistory);
@@ -818,7 +1037,8 @@ export async function getOzonTracking(trackingNumber: string) {
       const status = String(h.STATUT || h.STATUS || h.status || '').trim();
       const comment = extractOzonComment(h, status) || undefined;
       const date = h.TIME_STR || h.DATE || h.date ? String(h.TIME_STR || h.DATE || h.date).trim() : undefined;
-      if (!status && !comment) continue;
+      const liv = extractOzonLivreur(h, comment);
+      if (!status && !comment && !liv.phone) continue;
       const numericTs =
         typeof h.TIME === 'number' && Number.isFinite(h.TIME)
           ? h.TIME * (h.TIME < 1e12 ? 1000 : 1)
@@ -827,6 +1047,8 @@ export async function getOzonTracking(trackingNumber: string) {
         status,
         comment,
         date,
+        ...(liv.name ? { livreurName: liv.name } : {}),
+        ...(liv.phone ? { livreurPhone: liv.phone } : {}),
         _ts: numericTs,
       });
     }
@@ -837,10 +1059,12 @@ export async function getOzonTracking(trackingNumber: string) {
   const sortedHistory = hasTimestamps
     ? [...historyList].sort((a, b) => (b._ts || 0) - (a._ts || 0))
     : [...historyList].reverse();
-  const cleanHistory = sortedHistory.map(({ status, comment, date }) => ({
+  const cleanHistory = sortedHistory.map(({ status, comment, date, livreurName, livreurPhone }) => ({
     status,
     ...(comment ? { comment } : {}),
     ...(date ? { date } : {}),
+    ...(livreurName ? { livreurName } : {}),
+    ...(livreurPhone ? { livreurPhone } : {}),
   }));
 
   const last = tr?.LAST_TRACKING || cleanHistory[0] || null;
@@ -849,12 +1073,26 @@ export async function getOzonTracking(trackingNumber: string) {
   const directComment = extractOzonComment(last, resolvedStatusText);
   const latestComment =
     directComment || cleanHistory.find((entry) => entry.comment && entry.comment.trim())?.comment || null;
+  const rootLivreur = extractOzonLivreur(tr, directComment || latestComment);
+  const lastLivreur = extractOzonLivreur(last, directComment);
+  const livreurName =
+    lastLivreur.name ||
+    rootLivreur.name ||
+    cleanHistory.find((e) => e.livreurName)?.livreurName ||
+    null;
+  const livreurPhone =
+    lastLivreur.phone ||
+    rootLivreur.phone ||
+    cleanHistory.find((e) => e.livreurPhone)?.livreurPhone ||
+    null;
   const parsed: ParsedOzonTracking = {
     found: !isError,
     statusText: resolvedStatusText,
     comment: directComment,
     latestComment,
     updatedAt: last?.TIME_STR || last?.DATE || last?.date || cleanHistory[0]?.date || null,
+    livreurName,
+    livreurPhone,
     history: cleanHistory,
     errorMessage: isError ? String(tr?.MESSAGE || 'Numéro de suivi introuvable.') : undefined,
   };
@@ -930,12 +1168,15 @@ export async function getOzonBulkTracking(trackingNumbers: string[]) {
         const isErr = String(entry.RESULT || '').toUpperCase() === 'ERROR';
         const entryStatus = entry.STATUT ? String(entry.STATUT).trim() : null;
         const entryComment = extractOzonComment(entry, entryStatus);
+        const entryLiv = extractOzonLivreur(entry, entryComment);
         results.set(cleanCode, {
           found: !isErr,
           statusText: entryStatus,
           comment: entryComment,
           latestComment: entryComment,
           updatedAt: entry.TIME_STR ? String(entry.TIME_STR).trim() : null,
+          livreurName: entryLiv.name,
+          livreurPhone: entryLiv.phone,
           history: [],
           errorMessage: isErr ? String(entry.MESSAGE || 'Tracking number not found') : undefined,
         });
@@ -950,12 +1191,15 @@ export async function getOzonBulkTracking(trackingNumbers: string[]) {
       const last = rawMap.LAST_TRACKING || null;
       const lastStatus = last?.STATUT ? String(last.STATUT).trim() : null;
       const lastComment = extractOzonComment(last, lastStatus);
+      const lastLiv = extractOzonLivreur(last, lastComment);
       results.set(code, {
         found: !isErr,
         statusText: lastStatus,
         comment: lastComment,
         latestComment: lastComment,
         updatedAt: last?.TIME_STR || null,
+        livreurName: lastLiv.name,
+        livreurPhone: lastLiv.phone,
         history: [],
         errorMessage: isErr ? String(rawMap.MESSAGE || 'Introuvable') : undefined,
       });

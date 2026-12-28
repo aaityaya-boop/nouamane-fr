@@ -2,7 +2,11 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { arePhonesMatching, createInvoiceToken } from '@/lib/orderAuth';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
-import { getOzonTracking, mapOzonStatusToNayStatus } from '@/lib/ozonExpress';
+import {
+  classifyOzonStatus,
+  getOzonTracking,
+  mapOzonStatusToNayStatus,
+} from '@/lib/ozonExpress';
 
 export const dynamic = 'force-dynamic';
 
@@ -160,18 +164,51 @@ export async function POST(req: Request) {
           (ev.carrier || '').toLowerCase().includes('ozon') &&
           Boolean(ev.trackingNumber?.trim())
       );
+    // Extract any saved livreur info from timeline metadata (webhook/manual/sync)
+    let savedLivName: string | null = null;
+    let savedLivPhone: string | null = null;
+    for (let i = (order.timeline || []).length - 1; i >= 0; i--) {
+      const meta = parseEventMetadata(order.timeline[i]?.metadata);
+      if (!savedLivName && typeof meta?.livreurName === 'string' && meta.livreurName.trim()) {
+        savedLivName = meta.livreurName.trim();
+      }
+      if (!savedLivPhone && typeof meta?.livreurPhone === 'string' && meta.livreurPhone.trim()) {
+        savedLivPhone = meta.livreurPhone.trim();
+      }
+      if (savedLivName && savedLivPhone) break;
+    }
+
     let ozonTracking: any = null;
     if (ozonEvent?.trackingNumber) {
       const trRes = await getOzonTracking(ozonEvent.trackingNumber).catch(() => null);
       if (trRes && trRes.ok && trRes.parsed?.found) {
+        const stageMeta = classifyOzonStatus(trRes.parsed.statusText);
         ozonTracking = {
           trackingNumber: ozonEvent.trackingNumber,
           statusText: trRes.parsed.statusText,
+          ozonStage: stageMeta.stage,
+          ozonTone: stageMeta.tone,
           mappedStatus: mapOzonStatusToNayStatus(trRes.parsed.statusText),
           comment: trRes.parsed.comment || null,
           latestComment: trRes.parsed.latestComment || trRes.parsed.comment || null,
+          livreurName: trRes.parsed.livreurName || savedLivName || null,
+          livreurPhone: trRes.parsed.livreurPhone || savedLivPhone || null,
           updatedAt: trRes.parsed.updatedAt,
           history: trRes.parsed.history || [],
+        };
+      } else if (savedLivName || savedLivPhone) {
+        ozonTracking = {
+          trackingNumber: ozonEvent.trackingNumber,
+          statusText: null,
+          ozonStage: 'other',
+          ozonTone: 'sky',
+          mappedStatus: null,
+          comment: null,
+          latestComment: null,
+          livreurName: savedLivName,
+          livreurPhone: savedLivPhone,
+          updatedAt: null,
+          history: [],
         };
       }
     }

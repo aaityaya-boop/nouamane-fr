@@ -75,7 +75,9 @@ export async function POST(request: Request) {
         order,
         trackingNumber: tracking,
         rawStatusText: tr.statusText,
-        comment: tr.comment,
+        comment: tr.latestComment || tr.comment,
+        livreurName: tr.livreurName,
+        livreurPhone: tr.livreurPhone,
         source: 'bulk_sync',
         actor: admin,
       });

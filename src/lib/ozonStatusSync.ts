@@ -1,5 +1,5 @@
 import prisma from '@/lib/prisma';
-import { mapOzonStatusToNayStatus } from '@/lib/ozonExpress';
+import { classifyOzonStatus, mapOzonStatusToNayStatus } from '@/lib/ozonExpress';
 import { recordStatusTransition, recordTimelineEvent } from '@/lib/orders/timeline';
 import { createAdminNotification } from '@/lib/notificationService';
 import type { AdminUserSafe } from '@/lib/auth/adminAuth';
@@ -18,6 +18,8 @@ export interface ApplyOzonStatusInput {
   rawStatusText: string;
   rawStatusCode?: string | null;
   comment?: string | null;
+  livreurName?: string | null;
+  livreurPhone?: string | null;
   source: 'webhook' | 'bulk_sync' | 'single_sync';
   actor?: AdminUserSafe | null;
   logNoteEvenIfUnchanged?: boolean;
@@ -86,27 +88,77 @@ async function adjustStockForTransition(
 export async function applyOzonStatusUpdate(
   input: ApplyOzonStatusInput
 ): Promise<ApplyOzonStatusResult> {
-  const { order, trackingNumber, rawStatusText, rawStatusCode, comment, source, actor } = input;
+  const {
+    order,
+    trackingNumber,
+    rawStatusText,
+    rawStatusCode,
+    comment,
+    livreurName,
+    livreurPhone,
+    source,
+    actor,
+  } = input;
   const label = (rawStatusText || rawStatusCode || '').trim();
+  const stageMeta = classifyOzonStatus(label);
   const mappedStatus =
     mapOzonStatusToNayStatus(rawStatusText) || mapOzonStatusToNayStatus(rawStatusCode);
 
-  if (input.logNoteEvenIfUnchanged && label) {
+  const metaPayload = {
+    provider: `ozon_${source}`,
+    rawStatus: label,
+    ozonStage: stageMeta.stage,
+    rawCode: rawStatusCode || null,
+    ...(livreurName ? { livreurName } : {}),
+    ...(livreurPhone ? { livreurPhone } : {}),
+  };
+
+  // Check if this exact raw Ozon status / livreur info is already saved on the latest Ozon event
+  let shouldLogRawMilestone = Boolean(input.logNoteEvenIfUnchanged && label);
+  if (!shouldLogRawMilestone && label) {
+    const lastOzonEvent = await prisma.orderTimelineEvent
+      .findFirst({
+        where: { orderId: order.id, trackingNumber },
+        orderBy: { createdAt: 'desc' },
+        select: { metadata: true, title: true },
+      })
+      .catch(() => null);
+    let prevRaw = '';
+    let prevPhone = '';
+    if (lastOzonEvent?.metadata) {
+      try {
+        const parsedMeta = JSON.parse(lastOzonEvent.metadata);
+        prevRaw = String(parsedMeta?.rawStatus || '').trim().toLowerCase();
+        prevPhone = String(parsedMeta?.livreurPhone || '').trim();
+      } catch {
+        // Ignore
+      }
+    }
+    const rawChanged = prevRaw !== label.toLowerCase();
+    const phoneAdded = Boolean(livreurPhone && livreurPhone !== prevPhone);
+    shouldLogRawMilestone = rawChanged || phoneAdded;
+  }
+
+  // Persist every new Ozon milestone (e.g. Nouveau Colis -> Ramassé -> Reçu -> Mise en distribution -> Pas de réponse)
+  if (shouldLogRawMilestone && (!mappedStatus || mappedStatus === order.status || FINAL_LOCKED_STATUSES.has(order.status))) {
+    const descParts: string[] = [];
+    if (comment?.trim()) descParts.push(comment.trim());
+    if (livreurName || livreurPhone) {
+      descParts.push(
+        `Livreur : ${[livreurName, livreurPhone].filter(Boolean).join(' · ')}`
+      );
+    }
     await recordTimelineEvent({
       orderId: order.id,
       status: 'NOTE',
-      title: `Notification Ozon Express : ${label}`,
-      description: comment?.trim() || `Mise à jour reçue pour le colis ${trackingNumber}.`,
+      title: `Ozon Express : ${label}`,
+      description: descParts.join(' — ') || `Mise à jour reçue pour le colis ${trackingNumber}.`,
       actorId: actor?.id || null,
       actorName: source === 'webhook' ? 'Ozon Express (Auto)' : actor?.name || 'Sync Ozon',
       actorRole: source === 'webhook' ? 'CARRIER' : actor?.jobTitle || actor?.role || 'STAFF',
       carrier: 'Ozon Express',
       trackingNumber,
-      metadata: {
-        provider: `ozon_${source}`,
-        rawStatus: label,
-        rawCode: rawStatusCode || null,
-      },
+      metadata: metaPayload,
     }).catch(() => {});
   }
 
@@ -136,6 +188,16 @@ export async function applyOzonStatusUpdate(
       ? 'Synchronisation auto Ozon Express'
       : 'Suivi API Ozon Express';
 
+  const transitionDetails = [
+    `${sourceLabel} : ${label}`,
+    comment?.trim() ? comment.trim() : null,
+    livreurName || livreurPhone
+      ? `Livreur : ${[livreurName, livreurPhone].filter(Boolean).join(' · ')}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' — ');
+
   await recordStatusTransition({
     orderId: order.id,
     oldStatus: order.status,
@@ -143,7 +205,8 @@ export async function applyOzonStatusUpdate(
     actor: actor || null,
     carrier: 'Ozon Express',
     trackingNumber,
-    customNote: `${sourceLabel} : ${label}${comment?.trim() ? ` — ${comment.trim()}` : ''}`,
+    customNote: transitionDetails,
+    metadata: metaPayload,
   }).catch(() => {});
 
   // Real-time team alerts for key logistics outcomes
